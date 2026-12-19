@@ -31,10 +31,13 @@ export default async function Home() {
           <a href="#feed">FIL</a>
           <a href="/galerie">GALERIE</a>
           {isLoggedIn ? (
-            <a href="/publier">PUBLIER</a>
-          ) : (
-            <a href="/connexion">CONNEXION</a>
-          )}
+  <>
+    <a href="/publier">PUBLIER</a>
+    <a href="/compte">MON COMPTE</a>
+  </>
+) : (
+  <a href="/connexion">CONNEXION</a>
+)}
         </nav>
       </header>
 
