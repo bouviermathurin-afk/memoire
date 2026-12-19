@@ -37,7 +37,30 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
         onClick={toggleSound}
         aria-label={muted ? "Activer le son" : "Couper le son"}
       >
-        {muted ? "🔇" : "🔊"}
+        <svg
+          viewBox="0 0 24 24"
+          width="30"
+          height="30"
+          fill="none"
+          stroke="white"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+          {muted ? (
+            <>
+              <path d="m17 9 5 6" />
+              <path d="m22 9-5 6" />
+            </>
+          ) : (
+            <>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+              <path d="M19 5a10 10 0 0 1 0 14" />
+            </>
+          )}
+        </svg>
       </button>
 
       <style jsx>{`
@@ -60,17 +83,30 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
 
         .soundButton {
           position: absolute;
-          right: 25px;
-          top: 25px;
+          right: 6vw;
+          bottom: 25px;
           z-index: 5;
-          width: 45px;
-          height: 45px;
-          border: 1px solid rgba(255, 255, 255, 0.3);
-          border-radius: 50%;
-          background: rgba(0, 0, 0, 0.65);
+          width: 42px;
+          height: 42px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+          border: none;
+          background: transparent;
           color: white;
-          font-size: 20px;
           cursor: pointer;
+        }
+
+        .soundButton svg {
+          display: block;
+        }
+
+        @media (max-width: 600px) {
+          .soundButton {
+            right: 12px;
+            bottom: 20px;
+          }
         }
       `}</style>
     </div>
