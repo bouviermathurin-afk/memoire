@@ -41,6 +41,7 @@ export default async function Home() {
           <nav>
             <a href="/">ACCUEIL</a>
             <a href="/galerie">GALERIE</a>
+            <a href="/decouvrir">DÉCOUVRIR</a>
 
             {isLoggedIn ? (
               <>
@@ -104,16 +105,16 @@ export default async function Home() {
         <Feed initialPosts={posts} />
 
         <footer
-  style={{
-    background: "#000",
-    position: "relative",
-    zIndex: 2,
-    padding: "35px 20px",
-    color: "white",
-  }}
->
-  MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
-</footer>
+          style={{
+            background: "#000",
+            position: "relative",
+            zIndex: 2,
+            padding: "35px 20px",
+            color: "white",
+          }}
+        >
+          MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
+        </footer>
       </div>
     </main>
   );
