@@ -122,17 +122,19 @@ export default function Connexion() {
   }
 
   return (
-    <main className="auth">
-      <a className="brand" href="/">
-        MÉMOIRE<span>.</span>
-      </a>
+    <main className="auth" style={{ minHeight: "100vh" }}>
+      <header className="top">
+        <a className="brand" href="/">
+          MÉMOIRE<span>.</span>
+        </a>
 
-      <nav style={{ margin: "25px 0 35px", display: "flex", justifyContent: "center", gap: "20px", flexWrap: "wrap" }}>
-        <a href="/">ACCUEIL</a>
-        <a href="/galerie">GALERIE</a>
-        <a href="/decouvrir">DÉCOUVRIR</a>
-        <a href="/connexion">CONNEXION</a>
-      </nav>
+        <nav>
+          <a href="/">ACCUEIL</a>
+          <a href="/galerie">GALERIE</a>
+          <a href="/decouvrir">DÉCOUVRIR</a>
+          <a href="/connexion">CONNEXION</a>
+        </nav>
+      </header>
 
       <h1>
         {mode === "signup" ? "Créer un compte" : "Connexion"}
