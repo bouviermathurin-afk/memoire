@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import VideoPlayer from "./VideoPlayer";
 
 type Post = {
   id: string;
@@ -262,14 +263,7 @@ export default function Decouvrir() {
             <article className="discoverPost" key={post.id}>
               <div className="discoverMedia">
                 {post.media_type === "video" ? (
-                  <video
-                    src={post.media_url}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                  />
+                  <VideoPlayer src={post.media_url} />
                 ) : (
                   <img
                     src={post.media_url}
@@ -392,8 +386,7 @@ export default function Decouvrir() {
           padding: 15px;
         }
 
-        .discoverMedia img,
-        .discoverMedia video {
+        .discoverMedia img {
           display: block;
           width: 100%;
           height: 100%;
@@ -537,6 +530,12 @@ export default function Decouvrir() {
           .discoverMedia {
             padding: 5px;
           }
+        }
+      `}</style>
+    </main>
+  );
+}
+
         }
       `}</style>
     </main>
