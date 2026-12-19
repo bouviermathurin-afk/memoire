@@ -1,0 +1,12 @@
+import { createClient } from "@/lib/supabase/server";
+import Feed from "@/components/Feed";
+export const dynamic = "force-dynamic";
+export default async function Home() {
+  let posts:any[] = [];
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.from("posts").select("id,caption,city,created_at,media_url,media_type,profiles(username)").eq("published",true).order("created_at",{ascending:false}).limit(30);
+    posts = data ?? [];
+  } catch {}
+  return <main><header className="top"><a className="brand" href="/">MÉMOIRE<span>.</span></a><nav><a href="#feed">FIL</a><a href="/galerie">GALERIE</a><a href="/connexion">CONNEXION</a></nav></header><section className="intro"><p className="eyebrow">ARCHIVES DOCUMENTAIRES INDÉPENDANTES</p><h1>Les images<br/>restent.</h1><p className="muted">Témoignages visuels. Sans commentaire imposé.</p></section><Feed initialPosts={posts}/><footer> MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span></footer></main>;
+}
