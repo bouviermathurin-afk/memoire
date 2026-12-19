@@ -17,7 +17,7 @@ export default function ParallaxBackground() {
           const scrollPosition = window.scrollY;
 
           backgroundRef.current.style.transform =
-            `translate3d(0, ${scrollPosition * 0.35}px, 0)`;
+            `translate3d(0, ${-scrollPosition * 0.35}px, 0)`;
         }
 
         frame = 0;
