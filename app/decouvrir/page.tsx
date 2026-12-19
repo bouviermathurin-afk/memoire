@@ -96,7 +96,6 @@ export default function Decouvrir() {
 
       setPosts(postsWithUsernames);
 
-      // Récupération des mentions J'aime
       const postIds = postsWithUsernames.map((post) => post.id);
 
       const { data: likes } = await supabase
@@ -232,8 +231,15 @@ export default function Decouvrir() {
           <a href="/decouvrir" className="active">
             DÉCOUVRIR
           </a>
-          <a href="/publier">PUBLIER</a>
-          <a href="/compte">MON COMPTE</a>
+
+          {currentUserId ? (
+            <>
+              <a href="/publier">PUBLIER</a>
+              <a href="/compte">MON COMPTE</a>
+            </>
+          ) : (
+            <a href="/connexion">CONNEXION</a>
+          )}
         </nav>
       </header>
 
