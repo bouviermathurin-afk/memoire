@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VideoPlayer from "./VideoPlayer";
+import { usePostViews } from "./usePostViews";
 
 type Post = {
   id: string;
@@ -27,6 +28,11 @@ export default function Decouvrir() {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const {
+    initializeViewedPosts,
+    markAsViewed,
+  } = usePostViews(currentUserId);
+
   useEffect(() => {
     async function loadPosts() {
       const supabase = createClient();
@@ -35,7 +41,28 @@ export default function Decouvrir() {
         data: { user },
       } = await supabase.auth.getUser();
 
-      setCurrentUserId(user?.id || null);
+      const userId = user?.id || null;
+      setCurrentUserId(userId);
+
+      let viewedIds: string[] = [];
+
+      // Récupération des publications déjà vues par cet utilisateur.
+      if (userId) {
+        const { data: views, error: viewsError } = await supabase
+          .from("post_views")
+          .select("post_id")
+          .eq("user_id", userId);
+
+        if (viewsError) {
+          setError(viewsError.message);
+          setLoading(false);
+          return;
+        }
+
+        viewedIds = (views || []).map((view) => view.post_id);
+      }
+
+      initializeViewedPosts(viewedIds);
 
       const { data: publications, error: postsError } = await supabase
         .from("posts")
@@ -78,41 +105,47 @@ export default function Decouvrir() {
         };
       });
 
-      for (let i = postsWithUsernames.length - 1; i > 0; i--) {
+      // Une publication déjà vue est retirée du fil de découverte.
+      const unseenPosts = userId
+        ? postsWithUsernames.filter((post) => !viewedIds.includes(post.id))
+        : postsWithUsernames;
+
+      // Mélange des publications restantes pour varier le fil.
+      for (let i = unseenPosts.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [
-          postsWithUsernames[i],
-          postsWithUsernames[j],
-        ] = [
-          postsWithUsernames[j],
-          postsWithUsernames[i],
+
+        [unseenPosts[i], unseenPosts[j]] = [
+          unseenPosts[j],
+          unseenPosts[i],
         ];
       }
 
-      setPosts(postsWithUsernames);
+      setPosts(unseenPosts);
 
-      const postIds = postsWithUsernames.map((post) => post.id);
+      if (unseenPosts.length > 0) {
+        const postIds = unseenPosts.map((post) => post.id);
 
-      const { data: likes } = await supabase
-        .from("likes")
-        .select("post_id,user_id")
-        .in("post_id", postIds);
+        const { data: likes } = await supabase
+          .from("likes")
+          .select("post_id,user_id")
+          .in("post_id", postIds);
 
-      if (likes) {
-        const counts: Record<string, number> = {};
+        if (likes) {
+          const counts: Record<string, number> = {};
 
-        likes.forEach((like) => {
-          counts[like.post_id] = (counts[like.post_id] || 0) + 1;
-        });
+          likes.forEach((like) => {
+            counts[like.post_id] = (counts[like.post_id] || 0) + 1;
+          });
 
-        setLikeCounts(counts);
+          setLikeCounts(counts);
 
-        if (user) {
-          setLikedPosts(
-            likes
-              .filter((like) => like.user_id === user.id)
-              .map((like) => like.post_id)
-          );
+          if (user) {
+            setLikedPosts(
+              likes
+                .filter((like) => like.user_id === user.id)
+                .map((like) => like.post_id)
+            );
+          }
         }
       }
 
@@ -120,37 +153,79 @@ export default function Decouvrir() {
     }
 
     loadPosts();
-  }, []);
+  }, [initializeViewedPosts]);
 
+  // Détection des publications visibles.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const videos = container.querySelectorAll("video");
+    const timers = new Map<Element, number>();
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          const video = entry.target as HTMLVideoElement;
+          const article = entry.target as HTMLElement;
+          const video = article.querySelector("video");
 
           if (entry.isIntersecting) {
-            video.play().catch(() => {});
+            // Une photo est enregistrée dès qu'elle apparaît dans le fil.
+            if (!video) {
+              const postId = article.dataset.postId;
+              if (postId) {
+                markAsViewed(postId);
+              }
+              return;
+            }
+
+            // Une vidéo doit être regardée pendant 2 secondes.
+            video.play().then(() => {
+              if (timers.has(article)) return;
+
+              const timer = window.setTimeout(() => {
+                if (!video.paused) {
+                  const postId = article.dataset.postId;
+                  if (postId) {
+                    markAsViewed(postId);
+                  }
+                }
+
+                timers.delete(article);
+              }, 2000);
+
+              timers.set(article, timer);
+            }).catch(() => {});
           } else {
-            video.pause();
-            video.currentTime = 0;
+            const timer = timers.get(article);
+
+            if (timer !== undefined) {
+              window.clearTimeout(timer);
+              timers.delete(article);
+            }
+
+            if (video) {
+              video.pause();
+              video.currentTime = 0;
+            }
           }
         });
       },
       {
         root: container,
-        threshold: 0.65,
+        threshold: 0.1,
       }
     );
 
-    videos.forEach((video) => observer.observe(video));
+    const articles = container.querySelectorAll(".discoverPost");
+    articles.forEach((article) => observer.observe(article));
 
-    return () => observer.disconnect();
-  }, [posts]);
+    return () => {
+      observer.disconnect();
+
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, [posts, markAsViewed]);
 
   async function toggleLike(postId: string) {
     if (!currentUserId) {
@@ -249,12 +324,18 @@ export default function Decouvrir() {
         <div className="status">{error}</div>
       ) : posts.length === 0 ? (
         <div className="status">
-          Aucune publication pour le moment.
+          {currentUserId
+            ? "Vous avez découvert toutes les archives disponibles."
+            : "Aucune publication pour le moment."}
         </div>
       ) : (
         <div className="discoverFeed" ref={containerRef}>
           {posts.map((post) => (
-            <article className="discoverPost" key={post.id}>
+            <article
+              className="discoverPost"
+              key={post.id}
+              data-post-id={post.id}
+            >
               <div className="discoverMedia">
                 {post.media_type === "video" ? (
                   <VideoPlayer src={post.media_url} />
