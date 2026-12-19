@@ -127,6 +127,14 @@ export default function Connexion() {
         MÉMOIRE<span>.</span>
       </a>
 
+      <nav style={{ marginBottom: "30px" }}>
+        <a href="/">ACCUEIL</a>
+        {" "}
+        <a href="/galerie">GALERIE</a>
+        {" "}
+        <a href="/decouvrir">DÉCOUVRIR</a>
+      </nav>
+
       <h1>
         {mode === "signup" ? "Créer un compte" : "Connexion"}
       </h1>
@@ -188,3 +196,4 @@ export default function Connexion() {
     </main>
   );
 }
+
