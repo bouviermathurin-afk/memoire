@@ -23,8 +23,8 @@ export default async function Compte() {
     .from("posts")
     .select("id,caption,city,created_at,media_url,media_type,profiles(username)")
     .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
-
+.eq("published", true)
+.order("created_at", { ascending: false });
   return (
     <main>
       <header className="top">
