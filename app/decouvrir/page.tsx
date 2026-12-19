@@ -531,13 +531,13 @@ export default function Decouvrir() {
             padding: 5px;
           }
         }
-      </style>
+      '</style>
     </main>
   );
 }
 
         }
-      </style>
+      '</style>
     </main>
   );
 }
