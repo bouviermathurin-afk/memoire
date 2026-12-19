@@ -7,6 +7,7 @@ import VideoPlayer from "./VideoPlayer";
 import { usePostViews } from "./usePostViews";
 import { useDiscoverPosts } from "./useDiscoverPosts";
 import { useDiscoverLikes } from "./useDiscoverLikes";
+import { useDiscoverSaves } from "./useDiscoverSaves";
 
 export default function Decouvrir() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -14,17 +15,10 @@ export default function Decouvrir() {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const {
-    posts,
-    loading,
-    error,
-    loadPosts,
-  } = useDiscoverPosts();
+  const { posts, loading, error, loadPosts } = useDiscoverPosts();
 
-  const {
-    initializeViewedPosts,
-    markAsViewed,
-  } = usePostViews(currentUserId);
+  const { initializeViewedPosts, markAsViewed } =
+    usePostViews(currentUserId);
 
   const {
     likeCounts,
@@ -33,6 +27,13 @@ export default function Decouvrir() {
     loadLikes,
     toggleLike,
   } = useDiscoverLikes(currentUserId);
+
+  const {
+    savedPosts,
+    savingPost,
+    loadSavedPosts,
+    toggleSave,
+  } = useDiscoverSaves(currentUserId);
 
   // Récupération du compte connecté.
   useEffect(() => {
@@ -50,7 +51,7 @@ export default function Decouvrir() {
     loadUser();
   }, []);
 
-  // Chargement des publications et de l'historique.
+  // Chargement des publications, des vues, des J’aime et des enregistrements.
   useEffect(() => {
     if (!userLoaded) return;
 
@@ -77,19 +78,27 @@ export default function Decouvrir() {
 
       await loadPosts(currentUserId);
 
-      // Les J’aime sont chargés à partir des publications disponibles.
-      const { data: publications } = await supabase
-        .from("posts")
-        .select("id")
-        .eq("published", true)
-        .order("created_at", { ascending: false })
-        .limit(200);
+      const { data: publications, error: publicationsError } =
+        await supabase
+          .from("posts")
+          .select("id")
+          .eq("published", true)
+          .order("created_at", { ascending: false })
+          .limit(200);
+
+      if (publicationsError) {
+        console.error("Erreur de chargement des publications :", publicationsError);
+        return;
+      }
 
       const availableIds = (publications || [])
         .map((post) => post.id)
         .filter((id) => !viewedIds.includes(id));
 
-      await loadLikes(availableIds);
+      await Promise.all([
+        loadLikes(availableIds),
+        loadSavedPosts(availableIds),
+      ]);
     }
 
     initializeFeed();
@@ -99,11 +108,13 @@ export default function Decouvrir() {
     initializeViewedPosts,
     loadPosts,
     loadLikes,
+    loadSavedPosts,
   ]);
 
   // Détection des photos et vidéos visibles.
   useEffect(() => {
     const container = containerRef.current;
+
     if (!container || loading || posts.length === 0) return;
 
     const timers = new Map<Element, number>();
@@ -253,26 +264,68 @@ export default function Decouvrir() {
                 )}
               </div>
 
-              <button
-                type="button"
-                className={`likeButton ${
-                  likedPosts.includes(post.id) ? "liked" : ""
-                }`}
-                onClick={() => toggleLike(post.id)}
-                disabled={likingPost === post.id}
-                aria-label={
-                  likedPosts.includes(post.id)
-                    ? "Retirer votre J'aime"
-                    : "Aimer cette publication"
-                }
-              >
-                <span className="heart">
-                  {likedPosts.includes(post.id) ? "♥" : "♡"}
-                </span>
-                <span className="likeCount">
-                  {likeCounts[post.id] || 0}
-                </span>
-              </button>
+              <div className="discoverActions">
+                <button
+                  type="button"
+                  className={`likeButton ${
+                    likedPosts.includes(post.id) ? "liked" : ""
+                  }`}
+                  onClick={() => toggleLike(post.id)}
+                  disabled={likingPost === post.id}
+                  aria-label={
+                    likedPosts.includes(post.id)
+                      ? "Retirer votre J'aime"
+                      : "Aimer cette publication"
+                  }
+                >
+                  <span className="heart">
+                    {likedPosts.includes(post.id) ? "♥" : "♡"}
+                  </span>
+                  <span className="likeCount">
+                    {likeCounts[post.id] || 0}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`saveButton ${
+                    savedPosts.includes(post.id) ? "saved" : ""
+                  }`}
+                  onClick={() => toggleSave(post.id)}
+                  disabled={savingPost === post.id}
+                  aria-label={
+                    savedPosts.includes(post.id)
+                      ? "Retirer des publications enregistrées"
+                      : "Enregistrer cette publication"
+                  }
+                  title={
+                    savedPosts.includes(post.id)
+                      ? "Publication enregistrée"
+                      : "Enregistrer"
+                  }
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="29"
+                    height="29"
+                    fill={savedPosts.includes(post.id) ? "currentColor" : "none"}
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+                  </svg>
+
+                  <span className="saveLabel">
+                    {savingPost === post.id
+                      ? "..."
+                      : savedPosts.includes(post.id)
+                        ? "ENREGISTRÉ"
+                        : "ENREGISTRER"}
+                  </span>
+                </button>
+              </div>
 
               <div className="discoverCounter">
                 <span>ARCHIVE</span>
@@ -370,7 +423,7 @@ export default function Decouvrir() {
           position: absolute;
           z-index: 2;
           left: 6vw;
-          right: 100px;
+          right: 110px;
           bottom: 35px;
           max-width: 650px;
           pointer-events: none;
@@ -395,21 +448,36 @@ export default function Decouvrir() {
           color: #eee;
         }
 
-        .likeButton {
+        .discoverActions {
           position: absolute;
           z-index: 3;
           right: 6vw;
-          bottom: 105px;
+          bottom: 95px;
           display: flex;
           flex-direction: column;
           align-items: center;
+          gap: 20px;
+        }
+
+        .likeButton,
+        .saveButton {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
           gap: 5px;
-          padding: 10px;
+          padding: 8px;
           border: none;
           background: transparent;
           color: white;
           cursor: pointer;
           font-family: inherit;
+        }
+
+        .likeButton:disabled,
+        .saveButton:disabled {
+          opacity: 0.5;
+          cursor: wait;
         }
 
         .heart {
@@ -429,6 +497,25 @@ export default function Decouvrir() {
         .likeCount {
           font: 11px 'DM Mono', monospace;
           color: white;
+        }
+
+        .saveButton {
+          color: white;
+          transition: color 0.2s ease;
+        }
+
+        .saveButton.saved {
+          color: #ff4058;
+        }
+
+        .saveButton:active svg {
+          transform: scale(1.15);
+        }
+
+        .saveLabel {
+          font: 8px 'DM Mono', monospace;
+          letter-spacing: 0.5px;
+          white-space: nowrap;
         }
 
         .discoverCounter {
@@ -473,18 +560,19 @@ export default function Decouvrir() {
 
           .discoverInfo {
             left: 20px;
-            right: 75px;
+            right: 85px;
             bottom: 25px;
+          }
+
+          .discoverActions {
+            right: 12px;
+            bottom: 85px;
+            gap: 16px;
           }
 
           .discoverCounter {
             right: 18px;
             bottom: 30px;
-          }
-
-          .likeButton {
-            right: 12px;
-            bottom: 95px;
           }
 
           .discoverMedia {
