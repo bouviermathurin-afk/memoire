@@ -5,57 +5,68 @@ import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VideoPlayer from "./VideoPlayer";
 import { usePostViews } from "./usePostViews";
-
-type Post = {
-  id: string;
-  user_id: string;
-  media_url: string;
-  media_type: string;
-  caption: string | null;
-  city: string | null;
-  event_date: string | null;
-  username: string;
-};
+import { useDiscoverPosts } from "./useDiscoverPosts";
+import { useDiscoverLikes } from "./useDiscoverLikes";
 
 export default function Decouvrir() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
-  const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [likingPost, setLikingPost] = useState<string | null>(null);
+  const [userLoaded, setUserLoaded] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const {
+    posts,
+    loading,
+    error,
+    loadPosts,
+  } = useDiscoverPosts();
 
   const {
     initializeViewedPosts,
     markAsViewed,
   } = usePostViews(currentUserId);
 
+  const {
+    likeCounts,
+    likedPosts,
+    likingPost,
+    loadLikes,
+    toggleLike,
+  } = useDiscoverLikes(currentUserId);
+
+  // Récupération du compte connecté.
   useEffect(() => {
-    async function loadPosts() {
+    async function loadUser() {
       const supabase = createClient();
 
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
-      const userId = user?.id || null;
-      setCurrentUserId(userId);
+      setCurrentUserId(user?.id || null);
+      setUserLoaded(true);
+    }
+
+    loadUser();
+  }, []);
+
+  // Chargement des publications et de l'historique.
+  useEffect(() => {
+    if (!userLoaded) return;
+
+    async function initializeFeed() {
+      const supabase = createClient();
 
       let viewedIds: string[] = [];
 
-      // Récupération des publications déjà vues par cet utilisateur.
-      if (userId) {
+      if (currentUserId) {
         const { data: views, error: viewsError } = await supabase
           .from("post_views")
           .select("post_id")
-          .eq("user_id", userId);
+          .eq("user_id", currentUserId);
 
         if (viewsError) {
-          setError(viewsError.message);
-          setLoading(false);
+          console.error("Erreur historique :", viewsError.message);
           return;
         }
 
@@ -64,101 +75,36 @@ export default function Decouvrir() {
 
       initializeViewedPosts(viewedIds);
 
-      const { data: publications, error: postsError } = await supabase
+      await loadPosts(currentUserId);
+
+      // Les J’aime sont chargés à partir des publications disponibles.
+      const { data: publications } = await supabase
         .from("posts")
-        .select("id,user_id,media_url,media_type,caption,city,event_date")
+        .select("id")
         .eq("published", true)
         .order("created_at", { ascending: false })
         .limit(200);
 
-      if (postsError) {
-        setError(postsError.message);
-        setLoading(false);
-        return;
-      }
+      const availableIds = (publications || [])
+        .map((post) => post.id)
+        .filter((id) => !viewedIds.includes(id));
 
-      if (!publications || publications.length === 0) {
-        setPosts([]);
-        setLoading(false);
-        return;
-      }
-
-      const userIds = [...new Set(publications.map((post) => post.user_id))];
-
-      const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id,username")
-        .in("id", userIds);
-
-      if (profilesError) {
-        setError(profilesError.message);
-        setLoading(false);
-        return;
-      }
-
-      const postsWithUsernames: Post[] = publications.map((post) => {
-        const profile = profiles?.find((item) => item.id === post.user_id);
-
-        return {
-          ...post,
-          username: profile?.username || "archive",
-        };
-      });
-
-      // Une publication déjà vue est retirée du fil de découverte.
-      const unseenPosts = userId
-        ? postsWithUsernames.filter((post) => !viewedIds.includes(post.id))
-        : postsWithUsernames;
-
-      // Mélange des publications restantes pour varier le fil.
-      for (let i = unseenPosts.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-
-        [unseenPosts[i], unseenPosts[j]] = [
-          unseenPosts[j],
-          unseenPosts[i],
-        ];
-      }
-
-      setPosts(unseenPosts);
-
-      if (unseenPosts.length > 0) {
-        const postIds = unseenPosts.map((post) => post.id);
-
-        const { data: likes } = await supabase
-          .from("likes")
-          .select("post_id,user_id")
-          .in("post_id", postIds);
-
-        if (likes) {
-          const counts: Record<string, number> = {};
-
-          likes.forEach((like) => {
-            counts[like.post_id] = (counts[like.post_id] || 0) + 1;
-          });
-
-          setLikeCounts(counts);
-
-          if (user) {
-            setLikedPosts(
-              likes
-                .filter((like) => like.user_id === user.id)
-                .map((like) => like.post_id)
-            );
-          }
-        }
-      }
-
-      setLoading(false);
+      await loadLikes(availableIds);
     }
 
-    loadPosts();
-  }, [initializeViewedPosts]);
+    initializeFeed();
+  }, [
+    userLoaded,
+    currentUserId,
+    initializeViewedPosts,
+    loadPosts,
+    loadLikes,
+  ]);
 
-  // Détection des publications visibles.
+  // Détection des photos et vidéos visibles.
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || loading || posts.length === 0) return;
 
     const timers = new Map<Element, number>();
 
@@ -169,25 +115,19 @@ export default function Decouvrir() {
           const video = article.querySelector("video");
 
           if (entry.isIntersecting) {
-            // Une photo est enregistrée dès qu'elle apparaît dans le fil.
             if (!video) {
               const postId = article.dataset.postId;
-              if (postId) {
-                markAsViewed(postId);
-              }
+              if (postId) markAsViewed(postId);
               return;
             }
 
-            // Une vidéo doit être regardée pendant 2 secondes.
             video.play().then(() => {
               if (timers.has(article)) return;
 
               const timer = window.setTimeout(() => {
                 if (!video.paused) {
                   const postId = article.dataset.postId;
-                  if (postId) {
-                    markAsViewed(postId);
-                  }
+                  if (postId) markAsViewed(postId);
                 }
 
                 timers.delete(article);
@@ -216,71 +156,16 @@ export default function Decouvrir() {
       }
     );
 
-    const articles = container.querySelectorAll(".discoverPost");
-    articles.forEach((article) => observer.observe(article));
+    container.querySelectorAll(".discoverPost").forEach((article) => {
+      observer.observe(article);
+    });
 
     return () => {
       observer.disconnect();
-
       timers.forEach((timer) => window.clearTimeout(timer));
       timers.clear();
     };
-  }, [posts, markAsViewed]);
-
-  async function toggleLike(postId: string) {
-    if (!currentUserId) {
-      alert("Connectez-vous pour aimer une publication.");
-      return;
-    }
-
-    if (likingPost) return;
-
-    const supabase = createClient();
-    const alreadyLiked = likedPosts.includes(postId);
-
-    setLikingPost(postId);
-
-    if (alreadyLiked) {
-      const { error } = await supabase
-        .from("likes")
-        .delete()
-        .eq("post_id", postId)
-        .eq("user_id", currentUserId);
-
-      if (error) {
-        alert("Impossible de retirer votre J'aime : " + error.message);
-      } else {
-        setLikedPosts((previous) =>
-          previous.filter((id) => id !== postId)
-        );
-
-        setLikeCounts((previous) => ({
-          ...previous,
-          [postId]: Math.max((previous[postId] || 0) - 1, 0),
-        }));
-      }
-    } else {
-      const { error } = await supabase
-        .from("likes")
-        .insert({
-          post_id: postId,
-          user_id: currentUserId,
-        });
-
-      if (error) {
-        alert("Impossible d'ajouter votre J'aime : " + error.message);
-      } else {
-        setLikedPosts((previous) => [...previous, postId]);
-
-        setLikeCounts((previous) => ({
-          ...previous,
-          [postId]: (previous[postId] || 0) + 1,
-        }));
-      }
-    }
-
-    setLikingPost(null);
-  }
+  }, [posts, loading, markAsViewed]);
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
@@ -318,7 +203,7 @@ export default function Decouvrir() {
         <span>FAITES DÉFILER ↓</span>
       </div>
 
-      {loading ? (
+      {!userLoaded || loading ? (
         <div className="status">Chargement des archives...</div>
       ) : error ? (
         <div className="status">{error}</div>
