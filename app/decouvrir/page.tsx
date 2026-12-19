@@ -12,10 +12,7 @@ type Post = {
   caption: string | null;
   city: string | null;
   event_date: string | null;
-  profiles?:
-    | { username: string }[]
-    | { username: string }
-    | null;
+  username: string;
 };
 
 export default function Decouvrir() {
@@ -28,29 +25,65 @@ export default function Decouvrir() {
     async function loadPosts() {
       const supabase = createClient();
 
-      const { data, error } = await supabase
+      const { data: publications, error: postsError } = await supabase
         .from("posts")
         .select(
-          "id,user_id,media_url,media_type,caption,city,event_date,profiles(username)"
+          "id,user_id,media_url,media_type,caption,city,event_date"
         )
         .eq("published", true)
         .order("created_at", { ascending: false })
         .limit(200);
 
-      if (error) {
-        setError(error.message);
+      if (postsError) {
+        setError(postsError.message);
         setLoading(false);
         return;
       }
 
-      const shuffled = [...((data || []) as Post[])];
-
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      if (!publications || publications.length === 0) {
+        setPosts([]);
+        setLoading(false);
+        return;
       }
 
-      setPosts(shuffled);
+      const userIds = [
+        ...new Set(publications.map((post) => post.user_id)),
+      ];
+
+      const { data: profiles, error: profilesError } = await supabase
+        .from("profiles")
+        .select("id,username")
+        .in("id", userIds);
+
+      if (profilesError) {
+        setError(profilesError.message);
+        setLoading(false);
+        return;
+      }
+
+      const postsWithUsernames: Post[] = publications.map((post) => {
+        const profile = profiles?.find(
+          (item) => item.id === post.user_id
+        );
+
+        return {
+          ...post,
+          username: profile?.username || "archive",
+        };
+      });
+
+      for (let i = postsWithUsernames.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [
+          postsWithUsernames[i],
+          postsWithUsernames[j],
+        ] = [
+          postsWithUsernames[j],
+          postsWithUsernames[i],
+        ];
+      }
+
+      setPosts(postsWithUsernames);
       setLoading(false);
     }
 
@@ -91,14 +124,6 @@ export default function Decouvrir() {
     if (!date) return "Date non renseignée";
 
     return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
-  }
-
-  function getUsername(post: Post) {
-    if (Array.isArray(post.profiles)) {
-      return post.profiles[0]?.username || "archive";
-    }
-
-    return post.profiles?.username || "archive";
   }
 
   return (
@@ -159,7 +184,7 @@ export default function Decouvrir() {
 
               <div className="discoverInfo">
                 <p className="discoverAuthor">
-                  @{getUsername(post)}
+                  @{post.username}
                 </p>
 
                 <p className="discoverDate">
@@ -325,6 +350,8 @@ export default function Decouvrir() {
           justify-content: center;
           color: #888;
           font-size: 13px;
+          padding: 20px;
+          text-align: center;
         }
 
         @media (max-width: 600px) {
