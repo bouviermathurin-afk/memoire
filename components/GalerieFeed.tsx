@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type Post = {
@@ -38,7 +39,6 @@ export default function GalerieFeed({
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
-
     return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
   }
 
@@ -272,9 +272,7 @@ export default function GalerieFeed({
                     }}
                   />
 
-                  {message && (
-                    <p className="notice">{message}</p>
-                  )}
+                  {message && <p className="notice">{message}</p>}
 
                   <button
                     type="button"
@@ -334,26 +332,30 @@ export default function GalerieFeed({
         .galleryGrid {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
+          gap: 14px;
+          align-items: start;
         }
 
         .galleryItem {
           display: block;
           width: 100%;
+          height: auto;
           padding: 0;
           border: 0;
-          background: #141414;
-          aspect-ratio: 1;
+          background: transparent;
           overflow: hidden;
           cursor: pointer;
+          border-radius: 6px;
+          line-height: 0;
         }
 
         .galleryItem img,
         .galleryItem video {
           display: block;
           width: 100%;
-          height: 100%;
-          object-fit: cover;
+          height: auto;
+          object-fit: contain;
+          border-radius: 6px;
         }
 
         .galleryOverlay {
@@ -386,14 +388,19 @@ export default function GalerieFeed({
           align-items: center;
           justify-content: center;
           background: #050505;
+          overflow: hidden;
+          padding: 8px;
         }
 
         .galleryMedia img,
         .galleryMedia video {
           display: block;
+          width: 100%;
+          height: auto;
           max-width: 100%;
           max-height: 80vh;
           object-fit: contain;
+          border-radius: 6px;
         }
 
         .galleryDetails {
@@ -499,7 +506,7 @@ export default function GalerieFeed({
   );
 }
 
-const fieldStyle: React.CSSProperties = {
+const fieldStyle: CSSProperties = {
   display: "block",
   width: "100%",
   marginTop: "8px",
