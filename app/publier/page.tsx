@@ -3,13 +3,13 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import ParallaxBackground from "@/components/ParallaxBackground";
 
 export default function Publier() {
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [city, setCity] = useState("");
   const [msg, setMsg] = useState("");
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
     async function checkUser() {
@@ -18,10 +18,7 @@ export default function Publier() {
 
       if (!user) {
         window.location.href = "/connexion";
-        return;
       }
-
-      setIsLoggedIn(true);
     }
 
     checkUser();
@@ -29,7 +26,6 @@ export default function Publier() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-
     if (!file) return;
 
     setMsg("Envoi…");
@@ -66,7 +62,9 @@ export default function Publier() {
       city: city || null,
     });
 
-    setMsg(ins.error ? ins.error.message : "Publication envoyée.");
+    setMsg(
+      ins.error ? ins.error.message : "Publication envoyée."
+    );
 
     if (!ins.error) {
       setFile(null);
@@ -76,50 +74,120 @@ export default function Publier() {
   }
 
   return (
-    <main className="auth">
-      <header className="top">
-        <a className="brand" href="/">
-          MÉMOIRE<span>.</span>
-        </a>
+    <main style={{ minHeight: "100vh", position: "relative" }}>
+      <ParallaxBackground />
 
-        <nav>
-          <a href="/">ACCUEIL</a>
-          <a href="/galerie">GALERIE</a>
-          {isLoggedIn && (
-            <>
-              <a href="/publier">PUBLIER</a>
-              <a href="/compte">MON COMPTE</a>
-            </>
-          )}
-        </nav>
-      </header>
+      <div style={{ position: "relative", zIndex: 1 }}>
+        <header className="top">
+          <a className="brand" href="/">
+            MÉMOIRE<span>.</span>
+          </a>
 
-      <h1>Publier</h1>
+          <nav>
+            <a href="/">ACCUEIL</a>
+            <a href="/galerie">GALERIE</a>
+            <a href="/publier">PUBLIER</a>
+            <a href="/compte">MON COMPTE</a>
+          </nav>
+        </header>
 
-      <form onSubmit={submit}>
-        <input
-          type="file"
-          accept="image/*,video/*"
-          required
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
-        />
+        <section className="intro">
+          <p className="eyebrow">CONTRIBUER AUX ARCHIVES</p>
+          <h1>Publier.</h1>
+          <p className="muted">
+            Partagez vos photos et vidéos des manifestations.
+          </p>
+        </section>
 
-        <input
-          placeholder="Ville (facultatif)"
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-        />
+        <section
+          style={{
+            maxWidth: "650px",
+            margin: "0 auto",
+            padding: "55px 24px 90px",
+          }}
+        >
+          <form
+            onSubmit={submit}
+            style={{
+              display: "grid",
+              gap: "18px",
+            }}
+          >
+            <label className="eyebrow">
+              PHOTO OU VIDÉO
+            </label>
 
-        <textarea
-          placeholder="Légende (facultatif)"
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-        />
+            <input
+              type="file"
+              accept="image/*,video/*"
+              required
+              onChange={(e) =>
+                setFile(e.target.files?.[0] || null)
+              }
+              style={{
+                width: "100%",
+                padding: "18px",
+                background: "#141414",
+                border: "1px solid #292929",
+                color: "white",
+              }}
+            />
 
-        <button className="button">ENVOYER</button>
-      </form>
+            <label className="eyebrow">
+              LIEU
+            </label>
 
-      <p className="notice">{msg}</p>
+            <input
+              placeholder="Ville (facultatif)"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "15px",
+                background: "#141414",
+                border: "1px solid #292929",
+                color: "white",
+              }}
+            />
+
+            <label className="eyebrow">
+              LÉGENDE
+            </label>
+
+            <textarea
+              placeholder="Ajoutez une légende (facultatif)"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              style={{
+                width: "100%",
+                minHeight: "130px",
+                padding: "15px",
+                background: "#141414",
+                border: "1px solid #292929",
+                color: "white",
+                fontFamily: "Manrope, Arial, sans-serif",
+              }}
+            />
+
+            <button className="button" type="submit">
+              ENVOYER LA PUBLICATION
+            </button>
+          </form>
+
+          <p className="notice">{msg}</p>
+        </section>
+
+        <footer
+          style={{
+            background: "#000",
+            position: "relative",
+            padding: "35px 6vw",
+          }}
+        >
+          MÉMOIRE.
+          <span>Documenter. Archiver. Transmettre.</span>
+        </footer>
+      </div>
     </main>
   );
 }
