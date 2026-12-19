@@ -537,7 +537,7 @@ export default function Decouvrir() {
 }
 
         }
-      `}</style>
+      </style>
     </main>
   );
 }
