@@ -4,18 +4,23 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+type ProfileField = "username" | "email" | "password" | null;
+
 export default function Compte() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
-  const [newUsername, setNewUsername] = useState("");
   const [userId, setUserId] = useState("");
-  const [profileMessage, setProfileMessage] = useState("");
-  const [savingUsername, setSavingUsername] = useState(false);
 
   const [posts, setPosts] = useState<any[]>([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<any>(null);
+
+  const [activeField, setActiveField] = useState<ProfileField>(null);
+  const [newValue, setNewValue] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [profileMessage, setProfileMessage] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const [editDate, setEditDate] = useState("");
   const [editCity, setEditCity] = useState("");
@@ -45,16 +50,11 @@ export default function Compte() {
         .eq("id", user.id)
         .maybeSingle();
 
-      const currentUsername = profile?.username || "";
-
-      setUsername(currentUsername);
-      setNewUsername(currentUsername);
+      setUsername(profile?.username || "");
 
       const { data, error } = await supabase
         .from("posts")
-        .select(
-          "id,caption,city,created_at,event_date,media_url,media_type"
-        )
+        .select("id,caption,city,created_at,event_date,media_url,media_type")
         .eq("user_id", user.id)
         .eq("published", true)
         .order("created_at", { ascending: false });
@@ -71,82 +71,145 @@ export default function Compte() {
     loadAccount();
   }, []);
 
-  async function saveUsername() {
-    const cleanUsername = newUsername.trim().toLowerCase();
-
-    if (!/^[a-z0-9._]{3,20}$/.test(cleanUsername)) {
-      setProfileMessage(
-        "Le pseudo doit contenir entre 3 et 20 caractères : lettres, chiffres, points ou tirets bas."
-      );
-      return;
-    }
-
-    if (!userId) return;
-
-    setSavingUsername(true);
+  function openProfileEditor(field: ProfileField) {
+    setActiveField(field);
     setProfileMessage("");
+    setConfirmPassword("");
+
+    if (field === "username") setNewValue(username);
+    if (field === "email") setNewValue(email);
+    if (field === "password") setNewValue("");
+  }
+
+  async function saveProfile() {
+    if (!activeField || savingProfile) return;
 
     const supabase = createClient();
+    setSavingProfile(true);
+    setProfileMessage("");
 
-    const { data: existingUser, error: searchError } = await supabase
-      .from("profiles")
-      .select("id")
-      .ilike("username", cleanUsername)
-      .neq("id", userId)
-      .maybeSingle();
+    if (activeField === "username") {
+      const cleanUsername = newValue.trim().toLowerCase();
 
-    if (searchError) {
-      setProfileMessage("Erreur : " + searchError.message);
-      setSavingUsername(false);
+      if (!/^[a-z0-9._]{3,20}$/.test(cleanUsername)) {
+        setProfileMessage(
+          "Le pseudo doit contenir entre 3 et 20 caractères : lettres, chiffres, points ou tirets bas."
+        );
+        setSavingProfile(false);
+        return;
+      }
+
+      const { data: existingUser, error: searchError } = await supabase
+        .from("profiles")
+        .select("id")
+        .ilike("username", cleanUsername)
+        .neq("id", userId)
+        .maybeSingle();
+
+      if (searchError) {
+        setProfileMessage("Erreur : " + searchError.message);
+        setSavingProfile(false);
+        return;
+      }
+
+      if (existingUser) {
+        setProfileMessage("Ce pseudo est déjà utilisé.");
+        setSavingProfile(false);
+        return;
+      }
+
+      const { error } = await supabase
+        .from("profiles")
+        .upsert(
+          {
+            id: userId,
+            username: cleanUsername,
+          },
+          { onConflict: "id" }
+        );
+
+      if (error) {
+        setProfileMessage("Erreur : " + error.message);
+        setSavingProfile(false);
+        return;
+      }
+
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: { username: cleanUsername },
+      });
+
+      setUsername(cleanUsername);
+      setSavingProfile(false);
+
+      if (metadataError) {
+        setProfileMessage(
+          "Pseudo enregistré, mais les informations du compte n'ont pas été actualisées."
+        );
+        return;
+      }
+
+      setActiveField(null);
       return;
     }
 
-    if (existingUser) {
-      setProfileMessage("Ce pseudo est déjà utilisé.");
-      setSavingUsername(false);
-      return;
-    }
+    if (activeField === "email") {
+      const cleanEmail = newValue.trim().toLowerCase();
 
-    const { error } = await supabase
-      .from("profiles")
-      .upsert(
-        {
-          id: userId,
-          username: cleanUsername,
-        },
-        {
-          onConflict: "id",
-        }
-      );
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        setProfileMessage("Entre une adresse e-mail valide.");
+        setSavingProfile(false);
+        return;
+      }
 
-    if (error) {
-      setProfileMessage("Erreur : " + error.message);
-      setSavingUsername(false);
-      return;
-    }
+      const { error } = await supabase.auth.updateUser({
+        email: cleanEmail,
+      });
 
-    const { error: metadataError } = await supabase.auth.updateUser({
-      data: { username: cleanUsername },
-    });
+      setSavingProfile(false);
 
-    setSavingUsername(false);
+      if (error) {
+        setProfileMessage("Erreur : " + error.message);
+        return;
+      }
 
-    setUsername(cleanUsername);
-    setNewUsername(cleanUsername);
-
-    if (metadataError) {
       setProfileMessage(
-        "Pseudo enregistré dans le profil, mais les métadonnées n'ont pas été actualisées."
+        "Demande enregistrée. Consulte ta boîte mail pour confirmer le changement d'adresse si Supabase le demande."
       );
       return;
     }
 
-    setProfileMessage("Ton pseudo a bien été enregistré.");
+    if (activeField === "password") {
+      if (newValue.length < 6) {
+        setProfileMessage("Le mot de passe doit contenir au moins 6 caractères.");
+        setSavingProfile(false);
+        return;
+      }
+
+      if (newValue !== confirmPassword) {
+        setProfileMessage("Les deux mots de passe ne correspondent pas.");
+        setSavingProfile(false);
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: newValue,
+      });
+
+      setSavingProfile(false);
+
+      if (error) {
+        setProfileMessage("Erreur : " + error.message);
+        return;
+      }
+
+      setActiveField(null);
+      setNewValue("");
+      setConfirmPassword("");
+    }
   }
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
-
     return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
   }
 
@@ -292,6 +355,13 @@ export default function Compte() {
     setMessage("Publication supprimée.");
   }
 
+  const modalTitle =
+    activeField === "username"
+      ? "MODIFIER LE PSEUDO"
+      : activeField === "email"
+      ? "MODIFIER L'ADRESSE E-MAIL"
+      : "MODIFIER LE MOT DE PASSE";
+
   return (
     <main style={{ minHeight: "100vh" }}>
       <header className="top">
@@ -310,66 +380,59 @@ export default function Compte() {
       <section className="intro">
         <p className="eyebrow">ESPACE PERSONNEL</p>
         <h1>Mon compte.</h1>
-        <p className="muted">
-          {username || "Membre de MÉMOIRE"}
-        </p>
-        <p className="muted">{email}</p>
+        <p className="muted">{username || "Membre de MÉMOIRE"}</p>
       </section>
 
       <section
         style={{
-          maxWidth: "650px",
+          maxWidth: "980px",
           margin: "0 auto",
-          padding: "30px 24px 45px",
+          padding: "35px 24px 50px",
           borderBottom: "1px solid #292929",
+          textAlign: "left",
         }}
       >
         <p className="eyebrow">MON PROFIL</p>
 
-        <h2
-          style={{
-            fontSize: "16px",
-            letterSpacing: "1px",
-            marginBottom: "20px",
-          }}
-        >
-          MON PSEUDO
-        </h2>
+        <div style={{ marginTop: "25px" }}>
+          <div style={profileRowStyle}>
+            <span style={profileLabelStyle}>Username</span>
+            <span style={profileValueStyle}>
+              {username ? `@${username}` : "Non renseigné"}
+            </span>
+            <button
+              type="button"
+              style={modifyButtonStyle}
+              onClick={() => openProfileEditor("username")}
+            >
+              MODIFIER
+            </button>
+          </div>
 
-        <input
-          type="text"
-          minLength={3}
-          maxLength={20}
-          placeholder="Choisis ton pseudo"
-          value={newUsername}
-          onChange={(e) => setNewUsername(e.target.value)}
-          style={fieldStyle}
-        />
+          <div style={profileRowStyle}>
+            <span style={profileLabelStyle}>Adresse e-mail</span>
+            <span style={profileValueStyle}>{email}</span>
+            <button
+              type="button"
+              style={modifyButtonStyle}
+              onClick={() => openProfileEditor("email")}
+            >
+              MODIFIER
+            </button>
+          </div>
 
-        <p
-          style={{
-            color: "#777",
-            fontSize: "11px",
-            lineHeight: 1.6,
-          }}
-        >
-          Entre 3 et 20 caractères : lettres, chiffres, points ou tirets bas.
-          Ton pseudo sera visible publiquement sur tes publications.
-        </p>
-
-        <button
-          type="button"
-          className="button"
-          onClick={saveUsername}
-          disabled={savingUsername}
-          style={{ marginTop: "10px" }}
-        >
-          {savingUsername ? "ENREGISTREMENT..." : "ENREGISTRER MON PSEUDO"}
-        </button>
-
-        {profileMessage && (
-          <p className="notice">{profileMessage}</p>
-        )}
+          <div style={profileRowStyle}>
+            <span style={profileLabelStyle}>Mot de passe</span>
+            <span style={profileValueStyle}>••••••••••</span>
+            <button
+              type="button"
+              style={modifyButtonStyle}
+              onClick={() => openProfileEditor("password")}
+            >
+              MODIFIER
+            </button>
+          </div>
+        </div>
       </section>
 
       <section style={{ padding: "30px 6vw 90px" }}>
@@ -446,6 +509,106 @@ export default function Compte() {
         )}
       </section>
 
+      {activeField && (
+        <div
+          onClick={() => setActiveField(null)}
+          style={overlayStyle}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={profileModalStyle}
+          >
+            <div style={modalHeaderStyle}>
+              <strong>{modalTitle}</strong>
+              <button
+                type="button"
+                onClick={() => setActiveField(null)}
+                style={closeButtonStyle}
+              >
+                ×
+              </button>
+            </div>
+
+            {activeField === "username" && (
+              <>
+                <label className="eyebrow">NOUVEAU PSEUDO</label>
+                <input
+                  type="text"
+                  minLength={3}
+                  maxLength={20}
+                  placeholder="Ton nouveau pseudo"
+                  value={newValue}
+                  onChange={(e) => setNewValue(e.target.value)}
+                  style={fieldStyle}
+                />
+                <p className="notice">
+                  Entre 3 et 20 caractères : lettres minuscules, chiffres,
+                  points ou tirets bas.
+                </p>
+              </>
+            )}
+
+            {activeField === "email" && (
+              <>
+                <label className="eyebrow">NOUVELLE ADRESSE E-MAIL</label>
+                <input
+                  type="email"
+                  placeholder="nouvelle-adresse@exemple.fr"
+                  value={newValue}
+                  onChange={(e) => setNewValue(e.target.value)}
+                  style={fieldStyle}
+                />
+                <p className="notice">
+                  Une confirmation par e-mail peut être nécessaire pour
+                  finaliser le changement.
+                </p>
+              </>
+            )}
+
+            {activeField === "password" && (
+              <>
+                <label className="eyebrow">NOUVEAU MOT DE PASSE</label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Nouveau mot de passe"
+                  value={newValue}
+                  onChange={(e) => setNewValue(e.target.value)}
+                  style={fieldStyle}
+                />
+
+                <label className="eyebrow" style={{ display: "block", marginTop: "20px" }}>
+                  CONFIRMER LE MOT DE PASSE
+                </label>
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Confirmer le mot de passe"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  style={fieldStyle}
+                />
+                <p className="notice">6 caractères minimum.</p>
+              </>
+            )}
+
+            {profileMessage && (
+              <p className="notice">{profileMessage}</p>
+            )}
+
+            <button
+              type="button"
+              className="button"
+              onClick={saveProfile}
+              disabled={savingProfile}
+              style={{ width: "100%", marginTop: "20px" }}
+            >
+              {savingProfile ? "ENREGISTREMENT..." : "ENREGISTRER"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {selectedPost && (
         <div
           onClick={() => setSelectedPost(null)}
@@ -520,53 +683,24 @@ export default function Compte() {
                 minWidth: 0,
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  borderBottom: "1px solid #292929",
-                  paddingBottom: "18px",
-                  marginBottom: "22px",
-                }}
-              >
+              <div style={modalHeaderStyle}>
                 <div>
                   <strong style={{ fontSize: "14px" }}>
                     {username || "Membre de MÉMOIRE"}
                   </strong>
-                  <p
-                    style={{
-                      fontSize: "11px",
-                      color: "#888",
-                      margin: "5px 0 0",
-                    }}
-                  >
-                    MODIFIER LA PUBLICATION
-                  </p>
+                  <p className="notice">MODIFIER LA PUBLICATION</p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setSelectedPost(null)}
-                  style={{
-                    background: "transparent",
-                    color: "white",
-                    border: "none",
-                    fontSize: "25px",
-                    cursor: "pointer",
-                  }}
+                  style={closeButtonStyle}
                 >
                   ×
                 </button>
               </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gap: "17px",
-                  flex: 1,
-                }}
-              >
+              <div style={{ display: "grid", gap: "17px", flex: 1 }}>
                 <div>
                   <label className="eyebrow">DATE</label>
                   <input
@@ -615,18 +749,10 @@ export default function Compte() {
                   DATE ACTUELLE : {formatDate(selectedPost.event_date)}
                 </div>
 
-                {message && (
-                  <p className="notice">{message}</p>
-                )}
+                {message && <p className="notice">{message}</p>}
               </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gap: "12px",
-                  marginTop: "25px",
-                }}
-              >
+              <div style={{ display: "grid", gap: "12px", marginTop: "25px" }}>
                 <button
                   type="button"
                   className="button"
@@ -670,9 +796,87 @@ export default function Compte() {
           </div>
         </div>
       )}
+
+      <style jsx>{`
+        @media (max-width: 700px) {
+          .profile-row {
+            grid-template-columns: 1fr auto !important;
+          }
+          .profile-value {
+            grid-column: 1 / -1;
+            grid-row: 2;
+          }
+        }
+      `}</style>
     </main>
   );
 }
+
+const profileRowStyle: React.CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "180px minmax(0, 1fr) auto",
+  alignItems: "center",
+  gap: "18px",
+  padding: "19px 0",
+  borderBottom: "1px solid #292929",
+};
+
+const profileLabelStyle: React.CSSProperties = {
+  fontSize: "13px",
+  color: "#f4f4f4",
+};
+
+const profileValueStyle: React.CSSProperties = {
+  fontSize: "12px",
+  color: "#888",
+  overflowWrap: "anywhere",
+};
+
+const modifyButtonStyle: React.CSSProperties = {
+  background: "transparent",
+  border: "1px solid #444",
+  color: "#ddd",
+  padding: "10px 13px",
+  font: "10px 'DM Mono', monospace",
+  letterSpacing: "1px",
+  cursor: "pointer",
+};
+
+const overlayStyle: React.CSSProperties = {
+  position: "fixed",
+  inset: 0,
+  zIndex: 1100,
+  background: "rgba(0,0,0,0.88)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: "20px",
+};
+
+const profileModalStyle: React.CSSProperties = {
+  width: "100%",
+  maxWidth: "460px",
+  background: "#111",
+  border: "1px solid #333",
+  padding: "28px",
+};
+
+const modalHeaderStyle: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  borderBottom: "1px solid #292929",
+  paddingBottom: "18px",
+  marginBottom: "22px",
+};
+
+const closeButtonStyle: React.CSSProperties = {
+  background: "transparent",
+  color: "white",
+  border: "none",
+  fontSize: "25px",
+  cursor: "pointer",
+};
 
 const fieldStyle: React.CSSProperties = {
   display: "block",
