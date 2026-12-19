@@ -12,33 +12,21 @@ type Post = {
   caption: string | null;
   city: string | null;
   event_date: string | null;
-  profiles?: { username: string } | null;
+  profiles?:
+    | { username: string }[]
+    | { username: string }
+    | null;
 };
 
 export default function Decouvrir() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [username, setUsername] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function loadPosts() {
       const supabase = createClient();
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("username")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        setUsername(profile?.username || "");
-      }
 
       const { data, error } = await supabase
         .from("posts")
@@ -55,7 +43,7 @@ export default function Decouvrir() {
         return;
       }
 
-      const shuffled = [...(data || [])];
+      const shuffled = [...((data || []) as Post[])];
 
       for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -103,6 +91,14 @@ export default function Decouvrir() {
     if (!date) return "Date non renseignée";
 
     return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
+  }
+
+  function getUsername(post: Post) {
+    if (Array.isArray(post.profiles)) {
+      return post.profiles[0]?.username || "archive";
+    }
+
+    return post.profiles?.username || "archive";
   }
 
   return (
@@ -163,7 +159,7 @@ export default function Decouvrir() {
 
               <div className="discoverInfo">
                 <p className="discoverAuthor">
-                  @{post.profiles?.username || "archive"}
+                  @{getUsername(post)}
                 </p>
 
                 <p className="discoverDate">
@@ -173,7 +169,9 @@ export default function Decouvrir() {
                 </p>
 
                 {post.caption && (
-                  <p className="discoverCaption">{post.caption}</p>
+                  <p className="discoverCaption">
+                    {post.caption}
+                  </p>
                 )}
 
                 <p className="discoverSignature">
