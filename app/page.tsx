@@ -28,7 +28,7 @@ export default async function Home() {
           </a>
 
           <nav>
-            <a href="/">ACCUEIL</a>
+            <a href="/" className="active">ACCUEIL</a>
             <a href="/galerie">GALERIE</a>
             <a href="/decouvrir">DÉCOUVRIR</a>
 
