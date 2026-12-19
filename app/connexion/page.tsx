@@ -5,53 +5,32 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function Connexion() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"login" | "signup">("signup");
   const [message, setMessage] = useState("");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setMessage("Connexion…");
+    setMessage("Chargement…");
 
-    const s = createClient();
-    const cleanUsername = username.trim().toLowerCase();
-
-    if (!/^[a-z0-9._-]{3,24}$/.test(cleanUsername)) {
-      setMessage("Le pseudo doit contenir 3 à 24 caractères : lettres, chiffres, points, tirets ou underscores.");
-      return;
-    }
-
-    if (password.length < 8) {
-      setMessage("Le mot de passe doit contenir au moins 8 caractères.");
-      return;
-    }
-
-    // Adresse technique interne : aucune adresse e-mail n'est demandée.
-    const email = `${cleanUsername}@memoire.example.com`;
+    const supabase = createClient();
 
     const result =
       mode === "signup"
-        ? await s.auth.signUp({
-            email,
+        ? await supabase.auth.signUp({ email: email.trim(), password })
+        : await supabase.auth.signInWithPassword({
+            email: email.trim(),
             password,
-            options: {
-              data: { username: cleanUsername },
-            },
-          })
-        : await s.auth.signInWithPassword({ email, password });
+          });
 
     if (result.error) {
-      setMessage(
-        mode === "signup"
-          ? result.error.message
-          : "Pseudo ou mot de passe incorrect."
-      );
+      setMessage(result.error.message);
       return;
     }
 
     if (mode === "signup" && !result.data.session) {
-      setMessage("Compte créé. La confirmation e-mail doit être désactivée dans Supabase pour permettre la connexion sans e-mail.");
+      setMessage("Compte créé ! Consulte ta boîte mail pour confirmer ton adresse.");
       return;
     }
 
@@ -60,20 +39,16 @@ export default function Connexion() {
 
   return (
     <main className="auth">
-      <a className="brand" href="/">
-        MÉMOIRE<span>.</span>
-      </a>
-
+      <a className="brand" href="/">MÉMOIRE<span>.</span></a>
       <h1>{mode === "signup" ? "Créer un compte" : "Connexion"}</h1>
 
       <form onSubmit={submit}>
         <input
           required
-          minLength={3}
-          maxLength={24}
-          placeholder="Pseudo"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          type="email"
+          placeholder="Adresse e-mail"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
 
         <input
