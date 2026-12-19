@@ -1,8 +1,16 @@
 
+"use client";
+
+import { useState } from "react";
 import CompteParametres from "./CompteParametres";
 import ComptePublications from "./ComptePublications";
+import CompteEnregistres from "./CompteEnregistres";
+
+type Onglet = "parametres" | "publications" | "enregistres";
 
 export default function ComptePage() {
+  const [onglet, setOnglet] = useState<Onglet>("publications");
+
   return (
     <main style={{ minHeight: "100vh", position: "relative" }}>
       <header className="top">
@@ -27,9 +35,39 @@ export default function ComptePage() {
         </p>
       </section>
 
-      <CompteParametres />
+      <div className="accountTabs">
+        <button
+          type="button"
+          className={onglet === "publications" ? "selected" : ""}
+          onClick={() => setOnglet("publications")}
+        >
+          MES PUBLICATIONS
+        </button>
 
-      <ComptePublications />
+        <button
+          type="button"
+          className={onglet === "enregistres" ? "selected" : ""}
+          onClick={() => setOnglet("enregistres")}
+        >
+          ENREGISTRÉS
+        </button>
+
+        <button
+          type="button"
+          className={onglet === "parametres" ? "selected" : ""}
+          onClick={() => setOnglet("parametres")}
+        >
+          PARAMÈTRES
+        </button>
+      </div>
+
+      <section className="accountContent">
+        {onglet === "publications" && <ComptePublications />}
+
+        {onglet === "enregistres" && <CompteEnregistres />}
+
+        {onglet === "parametres" && <CompteParametres />}
+      </section>
 
       <footer
         style={{
@@ -41,6 +79,65 @@ export default function ComptePage() {
       >
         MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
       </footer>
+
+      <style jsx>{`
+        .accountTabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 28px;
+          margin: 35px 6vw;
+          border-bottom: 1px solid #333;
+        }
+
+        .accountTabs button {
+          position: relative;
+          padding: 14px 0;
+          border: none;
+          background: transparent;
+          color: #888;
+          font: 10px 'DM Mono', monospace;
+          letter-spacing: 1px;
+          cursor: pointer;
+        }
+
+        .accountTabs button:hover {
+          color: white;
+        }
+
+        .accountTabs button.selected {
+          color: white;
+        }
+
+        .accountTabs button.selected::after {
+          content: "";
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: -1px;
+          height: 2px;
+          background: #e63946;
+        }
+
+        .accountContent {
+          margin: 35px 6vw;
+          min-height: 250px;
+        }
+
+        @media (max-width: 600px) {
+          .accountTabs {
+            gap: 18px;
+            margin: 25px 20px;
+          }
+
+          .accountTabs button {
+            font-size: 9px;
+          }
+
+          .accountContent {
+            margin: 25px 20px;
+          }
+        }
+      `}</style>
     </main>
   );
 }
