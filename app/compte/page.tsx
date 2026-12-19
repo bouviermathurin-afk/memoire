@@ -15,7 +15,7 @@ export default function ComptePage() {
           <a href="/galerie">GALERIE</a>
           <a href="/decouvrir">DÉCOUVRIR</a>
           <a href="/publier">PUBLIER</a>
-          <a href="/compte">MON COMPTE</a>
+          <a href="/compte" className="active">MON COMPTE</a>
         </nav>
       </header>
 
