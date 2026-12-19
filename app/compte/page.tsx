@@ -7,11 +7,10 @@ import { createClient } from "@/lib/supabase/client";
 export default function Compte() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState("");
   const [posts, setPosts] = useState<any[]>([]);
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [selectedPost, setSelectedPost] = useState<any>(null);
 
   useEffect(() => {
     async function loadAccount() {
@@ -44,14 +43,9 @@ export default function Compte() {
         .order("created_at", { ascending: false });
 
       if (error) {
-        setMessage("Erreur de chargement : " + error.message);
+        setMessage("Erreur : " + error.message);
       } else {
-        setPosts(
-          (data || []).map((post: any) => ({
-            ...post,
-            profiles: { username: profile?.username || "" },
-          }))
-        );
+        setPosts(data || []);
       }
 
       setLoading(false);
@@ -60,36 +54,13 @@ export default function Compte() {
     loadAccount();
   }, []);
 
-  async function changePassword(e: React.FormEvent) {
-    e.preventDefault();
-
-    if (password.length < 6) {
-      setMessage("Le mot de passe doit contenir au moins 6 caractères.");
-      return;
-    }
-
-    setMessage("Modification en cours...");
-
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.updateUser({
-      password: password,
-    });
-
-    if (error) {
-      setMessage("Erreur : " + error.message);
-    } else {
-      setMessage("Ton mot de passe a bien été modifié.");
-      setPassword("");
-    }
-  }
-
   return (
     <main>
       <header className="top">
         <a className="brand" href="/">
           MÉMOIRE<span>.</span>
         </a>
+
         <nav>
           <a href="/">FIL</a>
           <a href="/galerie">GALERIE</a>
@@ -104,60 +75,68 @@ export default function Compte() {
           {username || "Membre de MÉMOIRE"}
         </p>
         <p className="muted">{email}</p>
-
-        <form onSubmit={changePassword}>
-          <h2>Modifier mon mot de passe</h2>
-
-          <input
-            type={showPassword ? "text" : "password"}
-            placeholder="Nouveau mot de passe"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={6}
-          />
-
-          <button
-            type="button"
-            className="button"
-            onClick={() => setShowPassword(!showPassword)}
-          >
-            {showPassword ? "Masquer" : "Voir le mot de passe"}
-          </button>
-
-          <button type="submit" className="button">
-            Modifier mon mot de passe
-          </button>
-        </form>
-
-        <p className="notice">{message}</p>
       </section>
 
-      <section id="feed">
+      <section id="feed" style={{ padding: "20px" }}>
         <h2>Mes publications</h2>
 
         {loading ? (
           <p className="muted">Chargement...</p>
+        ) : message ? (
+          <p className="notice">{message}</p>
         ) : posts.length > 0 ? (
-          <div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+              gap: "14px",
+              alignItems: "start",
+              marginTop: "24px",
+            }}
+          >
             {posts.map((post) => (
-              <article key={post.id}>
+              <button
+                key={post.id}
+                type="button"
+                onClick={() => setSelectedPost(post)}
+                aria-label="Ouvrir la publication"
+                style={{
+                  padding: 0,
+                  border: "none",
+                  background: "transparent",
+                  cursor: "pointer",
+                  width: "100%",
+                  overflow: "hidden",
+                  borderRadius: "8px",
+                }}
+              >
                 {post.media_type === "video" ? (
                   <video
                     src={post.media_url}
-                    controls
-                    style={{ maxWidth: "100%" }}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      height: "auto",
+                      objectFit: "contain",
+                    }}
                   />
                 ) : (
                   <img
                     src={post.media_url}
-                    alt={post.caption || "Publication"}
-                    style={{ maxWidth: "100%" }}
+                    alt={post.caption || "Ma publication"}
+                    loading="lazy"
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      height: "auto",
+                      objectFit: "contain",
+                    }}
                   />
                 )}
-                {post.caption && <p>{post.caption}</p>}
-                {post.city && <p className="muted">{post.city}</p>}
-              </article>
+              </button>
             ))}
           </div>
         ) : (
@@ -166,6 +145,84 @@ export default function Compte() {
           </p>
         )}
       </section>
+
+      {selectedPost && (
+        <div
+          onClick={() => setSelectedPost(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0,0,0,0.92)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+            overflowY: "auto",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "800px",
+              color: "white",
+              textAlign: "center",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedPost(null)}
+              style={{
+                display: "block",
+                marginLeft: "auto",
+                marginBottom: "12px",
+                background: "transparent",
+                color: "white",
+                border: "none",
+                fontSize: "28px",
+                cursor: "pointer",
+              }}
+            >
+              ✕
+            </button>
+
+            {selectedPost.media_type === "video" ? (
+              <video
+                src={selectedPost.media_url}
+                controls
+                autoPlay
+                playsInline
+                style={{
+                  maxWidth: "100%",
+                  maxHeight: "70vh",
+                  objectFit: "contain",
+                }}
+              />
+            ) : (
+              <img
+                src={selectedPost.media_url}
+                alt={selectedPost.caption || "Publication"}
+                style={{
+                  maxWidth: "100%",
+                  maxHeight: "70vh",
+                  objectFit: "contain",
+                }}
+              />
+            )}
+
+            {selectedPost.caption && (
+              <p>{selectedPost.caption}</p>
+            )}
+
+            {selectedPost.city && (
+              <p style={{ opacity: 0.7 }}>
+                {selectedPost.city}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }
