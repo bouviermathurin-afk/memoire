@@ -1,3 +1,4 @@
+
 import { createClient } from "@/lib/supabase/server";
 import Feed from "@/components/Feed";
 
@@ -10,7 +11,10 @@ export default async function Home() {
   try {
     const supabase = await createClient();
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     isLoggedIn = !!user;
 
     const { data } = await supabase
@@ -24,27 +28,56 @@ export default async function Home() {
   } catch {}
 
   return (
-    <main>
+    <main
+      style={{
+        minHeight: "100vh",
+        backgroundImage: `
+          linear-gradient(
+            rgba(0,0,0,0.65),
+            rgba(0,0,0,0.65)
+          ),
+          url("/fond.jpg")
+        `,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundAttachment: "fixed",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
       <header className="top">
-        <a className="brand" href="/">MÉMOIRE<span>.</span></a>
+        <a className="brand" href="/">
+          MÉMOIRE<span>.</span>
+        </a>
+
         <nav>
-          <a href="#feed">FIL</a>
+          <a href="/">ACCUEIL</a>
           <a href="/galerie">GALERIE</a>
+
           {isLoggedIn ? (
-  <>
-    <a href="/publier">PUBLIER</a>
-    <a href="/compte">MON COMPTE</a>
-  </>
-) : (
-  <a href="/connexion">CONNEXION</a>
-)}
+            <>
+              <a href="/publier">PUBLIER</a>
+              <a href="/compte">MON COMPTE</a>
+            </>
+          ) : (
+            <a href="/connexion">CONNEXION</a>
+          )}
         </nav>
       </header>
 
       <section className="intro">
-        <p className="eyebrow">ARCHIVES DOCUMENTAIRES INDÉPENDANTES</p>
-        <h1>Les images<br />restent.</h1>
-        <p className="muted">Témoignages visuels. Sans commentaire imposé.</p>
+        <p className="eyebrow">
+          ARCHIVES DOCUMENTAIRES INDÉPENDANTES
+        </p>
+
+        <h1>
+          Les images
+          <br />
+          restent.
+        </h1>
+
+        <p className="muted">
+          Témoignages visuels. Sans censure.
+        </p>
       </section>
 
       <Feed initialPosts={posts} />
