@@ -19,7 +19,7 @@ export default async function Compte() {
     .eq("id", user.id)
     .maybeSingle();
 
-  const { data: posts } = await supabase
+  const { data: posts, error: postsError } = await supabase
     .from("posts")
     .select("id,caption,city,created_at,media_url,media_type,profiles(username)")
     .eq("user_id", user.id)
