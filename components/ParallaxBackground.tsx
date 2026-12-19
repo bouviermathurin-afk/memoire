@@ -7,21 +7,17 @@ export default function ParallaxBackground() {
   const backgroundRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let frame = 0;
-
     const updateBackground = () => {
-      if (frame) return;
+      if (!backgroundRef.current) return;
 
-      frame = requestAnimationFrame(() => {
-        if (backgroundRef.current) {
-          const scrollPosition = window.scrollY;
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
 
-          backgroundRef.current.style.transform =
-            `translate3d(0, ${-scrollPosition * 0.35}px, 0)`;
-        }
+      const progress =
+        maxScroll > 0 ? window.scrollY / maxScroll : 0;
 
-        frame = 0;
-      });
+      backgroundRef.current.style.backgroundPosition =
+        `center ${progress * 100}%`;
     };
 
     window.addEventListener("scroll", updateBackground, {
@@ -32,10 +28,6 @@ export default function ParallaxBackground() {
 
     return () => {
       window.removeEventListener("scroll", updateBackground);
-
-      if (frame) {
-        cancelAnimationFrame(frame);
-      }
     };
   }, []);
 
@@ -44,7 +36,7 @@ export default function ParallaxBackground() {
       ref={backgroundRef}
       style={{
         position: "fixed",
-        inset: "-100px 0",
+        inset: 0,
         zIndex: 0,
         pointerEvents: "none",
         backgroundImage: `
@@ -54,10 +46,9 @@ export default function ParallaxBackground() {
           ),
           url("/fond.jpg")
         `,
-        backgroundSize: "cover",
+        backgroundSize: "100% 100%, cover",
         backgroundPosition: "center top",
         backgroundRepeat: "no-repeat",
-        willChange: "transform",
       }}
     />
   );
