@@ -199,9 +199,7 @@ export default function Decouvrir() {
                   </p>
                 )}
 
-                <p className="discoverSignature">
-                  MÉMOIRE. · DOCUMENTATION ET ARCHIVES
-                </p>
+                
               </div>
 
               <div className="discoverCounter">
