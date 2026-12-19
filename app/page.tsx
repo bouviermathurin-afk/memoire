@@ -103,9 +103,17 @@ export default async function Home() {
 
         <Feed initialPosts={posts} />
 
-        <footer>
-          MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
-        </footer>
+        <footer
+  style={{
+    background: "#000",
+    position: "relative",
+    zIndex: 2,
+    padding: "35px 20px",
+    color: "white",
+  }}
+>
+  MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
+</footer>
       </div>
     </main>
   );
