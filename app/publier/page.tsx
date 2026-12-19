@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function Publier() {
@@ -10,6 +10,8 @@ export default function Publier() {
   const [city, setCity] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [msg, setMsg] = useState("");
+
+  const backgroundRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function checkUser() {
@@ -22,6 +24,31 @@ export default function Publier() {
     }
 
     checkUser();
+  }, []);
+
+  useEffect(() => {
+    const updateBackground = () => {
+      if (!backgroundRef.current) return;
+
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+
+      const progress =
+        maxScroll > 0 ? window.scrollY / maxScroll : 0;
+
+      backgroundRef.current.style.backgroundPosition =
+        `center top, center ${progress * 100}%`;
+    };
+
+    window.addEventListener("scroll", updateBackground, {
+      passive: true,
+    });
+
+    updateBackground();
+
+    return () => {
+      window.removeEventListener("scroll", updateBackground);
+    };
   }, []);
 
   async function submit(e: React.FormEvent) {
@@ -84,6 +111,7 @@ export default function Publier() {
   return (
     <main style={{ minHeight: "100vh", position: "relative" }}>
       <div
+        ref={backgroundRef}
         style={{
           position: "fixed",
           inset: 0,
@@ -97,7 +125,7 @@ export default function Publier() {
             url("/fond-publier.jpg")
           `,
           backgroundSize: "100% 100%, cover",
-          backgroundPosition: "center top",
+          backgroundPosition: "center top, center top",
           backgroundRepeat: "no-repeat",
         }}
       />
@@ -228,7 +256,9 @@ export default function Publier() {
           style={{
             background: "#000",
             position: "relative",
+            zIndex: 2,
             padding: "35px 6vw",
+            color: "white",
           }}
         >
           MÉMOIRE.
