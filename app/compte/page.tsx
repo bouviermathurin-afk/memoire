@@ -68,7 +68,8 @@ export default function Compte() {
     return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
   }
 
-  function openEdit(post: any) {
+  function openPost(post: any) {
+    setSelectedPost(post);
     setEditDate(post.event_date || "");
     setEditCity(post.city || "");
     setEditCaption(post.caption || "");
@@ -128,14 +129,14 @@ export default function Compte() {
     );
 
     setSelectedPost(updatedPost);
-    setMessage("Publication modifiée avec succès.");
+    setMessage("Modifications enregistrées.");
   }
 
   async function deletePost() {
     if (!selectedPost || deleting) return;
 
     const confirmed = window.confirm(
-      "Voulez-vous vraiment supprimer définitivement cette publication ? Cette action est irréversible."
+      "Voulez-vous vraiment supprimer définitivement cette publication ?"
     );
 
     if (!confirmed) return;
@@ -154,7 +155,6 @@ export default function Compte() {
       return;
     }
 
-    // Récupération du chemin du fichier dans le bucket archives.
     let storagePath = "";
 
     try {
@@ -168,32 +168,27 @@ export default function Compte() {
         );
       }
     } catch {
-      setMessage("Impossible de retrouver le fichier à supprimer.");
+      setMessage("Impossible de retrouver le fichier.");
       setDeleting(false);
       return;
     }
 
     if (!storagePath) {
-      setMessage("Chemin du fichier introuvable. Suppression annulée.");
+      setMessage("Chemin du fichier introuvable.");
       setDeleting(false);
       return;
     }
 
-    // Suppression du fichier dans Supabase Storage.
     const { error: storageError } = await supabase.storage
       .from("archives")
       .remove([storagePath]);
 
     if (storageError) {
-      setMessage(
-        "Erreur lors de la suppression du fichier : " +
-          storageError.message
-      );
+      setMessage("Erreur fichier : " + storageError.message);
       setDeleting(false);
       return;
     }
 
-    // Suppression de la publication appartenant à l'utilisateur.
     const { error: postError } = await supabase
       .from("posts")
       .delete()
@@ -203,10 +198,7 @@ export default function Compte() {
     setDeleting(false);
 
     if (postError) {
-      setMessage(
-        "Le fichier a été supprimé, mais la publication n'a pas pu être supprimée : " +
-          postError.message
-      );
+      setMessage("Erreur publication : " + postError.message);
       return;
     }
 
@@ -219,7 +211,7 @@ export default function Compte() {
   }
 
   return (
-    <main>
+    <main style={{ minHeight: "100vh" }}>
       <header className="top">
         <a className="brand" href="/">
           MÉMOIRE<span>.</span>
@@ -242,10 +234,18 @@ export default function Compte() {
         <p className="muted">{email}</p>
       </section>
 
-      <section id="feed" style={{ padding: "20px" }}>
-        <h2>Mes publications</h2>
+      <section style={{ padding: "30px 6vw 90px" }}>
+        <h2
+          style={{
+            fontSize: "16px",
+            letterSpacing: "1px",
+            marginBottom: "25px",
+          }}
+        >
+          MES PUBLICATIONS
+        </h2>
 
-        {message && (
+        {message && !selectedPost && (
           <p className="notice">{message}</p>
         )}
 
@@ -258,18 +258,13 @@ export default function Compte() {
               gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
               gap: "14px",
               alignItems: "start",
-              marginTop: "24px",
             }}
           >
             {posts.map((post) => (
               <button
                 key={post.id}
                 type="button"
-                onClick={() => {
-                  setSelectedPost(post);
-                  openEdit(post);
-                }}
-                aria-label="Ouvrir la publication"
+                onClick={() => openPost(post)}
                 style={{
                   padding: 0,
                   border: "none",
@@ -277,7 +272,6 @@ export default function Compte() {
                   cursor: "pointer",
                   width: "100%",
                   overflow: "hidden",
-                  borderRadius: "8px",
                 }}
               >
                 {post.media_type === "video" ? (
@@ -290,7 +284,6 @@ export default function Compte() {
                       display: "block",
                       width: "100%",
                       height: "auto",
-                      objectFit: "contain",
                     }}
                   />
                 ) : (
@@ -302,7 +295,6 @@ export default function Compte() {
                       display: "block",
                       width: "100%",
                       height: "auto",
-                      objectFit: "contain",
                     }}
                   />
                 )}
@@ -323,11 +315,11 @@ export default function Compte() {
             position: "fixed",
             inset: 0,
             zIndex: 1000,
-            background: "rgba(0,0,0,0.94)",
+            background: "rgba(0,0,0,0.96)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "20px",
+            padding: "25px",
             overflowY: "auto",
           }}
         >
@@ -335,145 +327,216 @@ export default function Compte() {
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
-              maxWidth: "800px",
-              color: "white",
-              textAlign: "center",
-              padding: "10px",
+              maxWidth: "1150px",
+              minHeight: "500px",
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1.4fr) minmax(300px, 0.8fr)",
+              background: "#111",
+              border: "1px solid #292929",
+              alignItems: "stretch",
+              margin: "auto",
             }}
           >
-            <button
-              type="button"
-              onClick={() => setSelectedPost(null)}
-              style={{
-                display: "block",
-                marginLeft: "auto",
-                marginBottom: "12px",
-                background: "transparent",
-                color: "white",
-                border: "none",
-                fontSize: "28px",
-                cursor: "pointer",
-              }}
-            >
-              ✕
-            </button>
-
-            {selectedPost.media_type === "video" ? (
-              <video
-                src={selectedPost.media_url}
-                controls
-                autoPlay
-                playsInline
-                style={{
-                  maxWidth: "100%",
-                  maxHeight: "55vh",
-                  objectFit: "contain",
-                }}
-              />
-            ) : (
-              <img
-                src={selectedPost.media_url}
-                alt={selectedPost.caption || "Publication"}
-                style={{
-                  maxWidth: "100%",
-                  maxHeight: "55vh",
-                  objectFit: "contain",
-                }}
-              />
-            )}
+            {/* GRANDE PUBLICATION À GAUCHE */}
 
             <div
               style={{
-                maxWidth: "500px",
-                margin: "25px auto",
-                display: "grid",
-                gap: "12px",
-                textAlign: "left",
+                background: "#050505",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                minHeight: "450px",
+                minWidth: 0,
               }}
             >
-              <label className="eyebrow">DATE</label>
-              <input
-                type="date"
-                required
-                value={editDate}
-                onChange={(e) => setEditDate(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "14px",
-                  background: "#141414",
-                  border: "1px solid #292929",
-                  color: "white",
-                  font: "13px Manrope, Arial, sans-serif",
-                  colorScheme: "dark",
-                }}
-              />
+              {selectedPost.media_type === "video" ? (
+                <video
+                  src={selectedPost.media_url}
+                  controls
+                  autoPlay
+                  playsInline
+                  style={{
+                    display: "block",
+                    maxWidth: "100%",
+                    maxHeight: "80vh",
+                    objectFit: "contain",
+                  }}
+                />
+              ) : (
+                <img
+                  src={selectedPost.media_url}
+                  alt={selectedPost.caption || "Publication"}
+                  style={{
+                    display: "block",
+                    maxWidth: "100%",
+                    maxHeight: "80vh",
+                    objectFit: "contain",
+                  }}
+                />
+              )}
+            </div>
 
-              <label className="eyebrow">LIEU</label>
-              <input
-                required
-                placeholder="Ville"
-                value={editCity}
-                onChange={(e) => setEditCity(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "14px",
-                  background: "#141414",
-                  border: "1px solid #292929",
-                  color: "white",
-                  font: "13px Manrope, Arial, sans-serif",
-                }}
-              />
+            {/* PANNEAU DE DROITE */}
 
-              <label className="eyebrow">LÉGENDE</label>
-              <textarea
-                placeholder="Légende facultative"
-                value={editCaption}
-                onChange={(e) => setEditCaption(e.target.value)}
-                style={{
-                  width: "100%",
-                  minHeight: "100px",
-                  padding: "14px",
-                  background: "#141414",
-                  border: "1px solid #292929",
-                  color: "white",
-                  font: "13px Manrope, Arial, sans-serif",
-                }}
-              />
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                padding: "24px",
+                minWidth: 0,
+              }}
+            >
+              {/* EN-TÊTE */}
 
-              <button
-                type="button"
-                className="button"
-                onClick={saveChanges}
-                disabled={editing || deleting}
-              >
-                {editing ? "ENREGISTREMENT..." : "ENREGISTRER LES MODIFICATIONS"}
-              </button>
-
-              <button
-                type="button"
-                onClick={deletePost}
-                disabled={editing || deleting}
+              <div
                 style={{
-                  padding: "15px 20px",
-                  background: "#8f211d",
-                  color: "white",
-                  border: "none",
-                  font: "12px 'DM Mono', monospace",
-                  letterSpacing: "1px",
-                  cursor: "pointer",
-                  opacity: deleting ? 0.6 : 1,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  borderBottom: "1px solid #292929",
+                  paddingBottom: "18px",
+                  marginBottom: "22px",
                 }}
               >
-                {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
-              </button>
+                <div>
+                  <strong style={{ fontSize: "14px" }}>
+                    {username || "Membre de MÉMOIRE"}
+                  </strong>
+                  <p
+                    style={{
+                      fontSize: "11px",
+                      color: "#888",
+                      margin: "5px 0 0",
+                    }}
+                  >
+                    MODIFIER LA PUBLICATION
+                  </p>
+                </div>
 
-              <p className="notice">
-                {message}
-              </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPost(null)}
+                  style={{
+                    background: "transparent",
+                    color: "white",
+                    border: "none",
+                    fontSize: "25px",
+                    cursor: "pointer",
+                  }}
+                >
+                  ×
+                </button>
+              </div>
 
-              <p className="muted" style={{ fontSize: "11px" }}>
-                Date actuelle de la publication :{" "}
-                {formatDate(selectedPost.event_date)}
+              {/* INFORMATIONS ET MODIFICATION */}
+
+              <div
+                style={{
+                  display: "grid",
+                  gap: "17px",
+                  flex: 1,
+                }}
+              >
+                <div>
+                  <label className="eyebrow">DATE</label>
+                  <input
+                    type="date"
+                    required
+                    value={editDate}
+                    onChange={(e) => setEditDate(e.target.value)}
+                    style={fieldStyle}
+                  />
+                </div>
+
+                <div>
+                  <label className="eyebrow">LIEU</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ville"
+                    value={editCity}
+                    onChange={(e) => setEditCity(e.target.value)}
+                    style={fieldStyle}
+                  />
+                </div>
+
+                <div>
+                  <label className="eyebrow">LÉGENDE</label>
+                  <textarea
+                    placeholder="Ajouter une légende..."
+                    value={editCaption}
+                    onChange={(e) => setEditCaption(e.target.value)}
+                    style={{
+                      ...fieldStyle,
+                      minHeight: "130px",
+                      resize: "vertical",
+                    }}
+                  />
+                </div>
+
+                <div
+                  style={{
+                    fontSize: "11px",
+                    color: "#888",
+                    borderTop: "1px solid #292929",
+                    paddingTop: "15px",
+                  }}
+                >
+                  DATE ACTUELLE : {formatDate(selectedPost.event_date)}
+                </div>
+
+                {message && (
+                  <p className="notice">{message}</p>
+                )}
+              </div>
+
+              {/* BOUTONS */}
+
+              <div
+                style={{
+                  display: "grid",
+                  gap: "12px",
+                  marginTop: "25px",
+                }}
+              >
+                <button
+                  type="button"
+                  className="button"
+                  onClick={saveChanges}
+                  disabled={editing || deleting}
+                  style={{ width: "100%" }}
+                >
+                  {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={deletePost}
+                  disabled={editing || deleting}
+                  style={{
+                    width: "100%",
+                    padding: "14px",
+                    background: "transparent",
+                    color: "#e45b55",
+                    border: "1px solid #7e302c",
+                    font: "11px 'DM Mono', monospace",
+                    letterSpacing: "1px",
+                    cursor: "pointer",
+                  }}
+                >
+                  {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
+                </button>
+              </div>
+
+              <p
+                style={{
+                  fontSize: "10px",
+                  color: "#666",
+                  marginTop: "20px",
+                  textAlign: "center",
+                }}
+              >
+                MÉMOIRE. · DOCUMENTATION ET ARCHIVES
               </p>
             </div>
           </div>
@@ -482,3 +545,16 @@ export default function Compte() {
     </main>
   );
 }
+
+const fieldStyle: React.CSSProperties = {
+  display: "block",
+  width: "100%",
+  marginTop: "9px",
+  padding: "13px",
+  background: "#1a1a1a",
+  border: "1px solid #333",
+  color: "white",
+  font: "13px Manrope, Arial, sans-serif",
+  colorScheme: "dark",
+  outline: "none",
+};
