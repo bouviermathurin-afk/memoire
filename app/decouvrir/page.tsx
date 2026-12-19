@@ -19,11 +19,22 @@ export default function Decouvrir() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
+  const [likedPosts, setLikedPosts] = useState<string[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [likingPost, setLikingPost] = useState<string | null>(null);
+
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function loadPosts() {
       const supabase = createClient();
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      setCurrentUserId(user?.id || null);
 
       const { data: publications, error: postsError } = await supabase
         .from("posts")
@@ -84,6 +95,33 @@ export default function Decouvrir() {
       }
 
       setPosts(postsWithUsernames);
+
+      // Récupération des mentions J'aime
+      const postIds = postsWithUsernames.map((post) => post.id);
+
+      const { data: likes } = await supabase
+        .from("likes")
+        .select("post_id,user_id")
+        .in("post_id", postIds);
+
+      if (likes) {
+        const counts: Record<string, number> = {};
+
+        likes.forEach((like) => {
+          counts[like.post_id] = (counts[like.post_id] || 0) + 1;
+        });
+
+        setLikeCounts(counts);
+
+        if (user) {
+          setLikedPosts(
+            likes
+              .filter((like) => like.user_id === user.id)
+              .map((like) => like.post_id)
+          );
+        }
+      }
+
       setLoading(false);
     }
 
@@ -119,6 +157,61 @@ export default function Decouvrir() {
 
     return () => observer.disconnect();
   }, [posts]);
+
+  async function toggleLike(postId: string) {
+    if (!currentUserId) {
+      alert("Connectez-vous pour aimer une publication.");
+      return;
+    }
+
+    if (likingPost) return;
+
+    const supabase = createClient();
+    const alreadyLiked = likedPosts.includes(postId);
+
+    setLikingPost(postId);
+
+    if (alreadyLiked) {
+      const { error } = await supabase
+        .from("likes")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", currentUserId);
+
+      if (error) {
+        alert("Impossible de retirer votre J'aime : " + error.message);
+      } else {
+        setLikedPosts((previous) =>
+          previous.filter((id) => id !== postId)
+        );
+
+        setLikeCounts((previous) => ({
+          ...previous,
+          [postId]: Math.max((previous[postId] || 0) - 1, 0),
+        }));
+      }
+    } else {
+      const { error } = await supabase
+        .from("likes")
+        .insert({
+          post_id: postId,
+          user_id: currentUserId,
+        });
+
+      if (error) {
+        alert("Impossible d'ajouter votre J'aime : " + error.message);
+      } else {
+        setLikedPosts((previous) => [...previous, postId]);
+
+        setLikeCounts((previous) => ({
+          ...previous,
+          [postId]: (previous[postId] || 0) + 1,
+        }));
+      }
+    }
+
+    setLikingPost(null);
+  }
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
@@ -198,9 +291,28 @@ export default function Decouvrir() {
                     {post.caption}
                   </p>
                 )}
-
-                
               </div>
+
+              <button
+                type="button"
+                className={`likeButton ${
+                  likedPosts.includes(post.id) ? "liked" : ""
+                }`}
+                onClick={() => toggleLike(post.id)}
+                disabled={likingPost === post.id}
+                aria-label={
+                  likedPosts.includes(post.id)
+                    ? "Retirer votre J'aime"
+                    : "Aimer cette publication"
+                }
+              >
+                <span className="heart">
+                  {likedPosts.includes(post.id) ? "♥" : "♡"}
+                </span>
+                <span className="likeCount">
+                  {likeCounts[post.id] || 0}
+                </span>
+              </button>
 
               <div className="discoverCounter">
                 <span>ARCHIVE</span>
@@ -299,9 +411,10 @@ export default function Decouvrir() {
           position: absolute;
           z-index: 2;
           left: 6vw;
-          right: 80px;
+          right: 100px;
           bottom: 35px;
           max-width: 650px;
+          pointer-events: none;
         }
 
         .discoverAuthor {
@@ -323,11 +436,40 @@ export default function Decouvrir() {
           color: #eee;
         }
 
-        .discoverSignature {
-          margin-top: 20px;
-          color: #aaa;
-          font: 9px 'DM Mono', monospace;
-          letter-spacing: 1px;
+        .likeButton {
+          position: absolute;
+          z-index: 3;
+          right: 6vw;
+          bottom: 105px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 5px;
+          padding: 10px;
+          border: none;
+          background: transparent;
+          color: white;
+          cursor: pointer;
+          font-family: inherit;
+        }
+
+        .heart {
+          font-size: 38px;
+          line-height: 1;
+          transition: transform 0.2s ease, color 0.2s ease;
+        }
+
+        .likeButton:active .heart {
+          transform: scale(1.3);
+        }
+
+        .likeButton.liked .heart {
+          color: #ff3b5c;
+        }
+
+        .likeCount {
+          font: 11px 'DM Mono', monospace;
+          color: white;
         }
 
         .discoverCounter {
@@ -372,13 +514,18 @@ export default function Decouvrir() {
 
           .discoverInfo {
             left: 20px;
-            right: 55px;
+            right: 75px;
             bottom: 25px;
           }
 
           .discoverCounter {
             right: 18px;
             bottom: 30px;
+          }
+
+          .likeButton {
+            right: 12px;
+            bottom: 95px;
           }
 
           .discoverMedia {
