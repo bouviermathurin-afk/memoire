@@ -1,0 +1,513 @@
+
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type Post = {
+  id: string;
+  user_id: string;
+  media_url: string;
+  media_type: string;
+  caption: string | null;
+  city: string | null;
+  event_date: string | null;
+  created_at: string;
+};
+
+export default function GalerieFeed({
+  posts: initialPosts,
+  currentUserId,
+}: {
+  posts: Post[];
+  currentUserId: string | null;
+}) {
+  const [posts, setPosts] = useState(initialPosts);
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+
+  const [editDate, setEditDate] = useState("");
+  const [editCity, setEditCity] = useState("");
+  const [editCaption, setEditCaption] = useState("");
+
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const isOwner =
+    !!currentUserId && selectedPost?.user_id === currentUserId;
+
+  function formatDate(date: string | null) {
+    if (!date) return "Date non renseignée";
+
+    return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
+  }
+
+  function openPost(post: Post) {
+    setSelectedPost(post);
+    setEditDate(post.event_date || "");
+    setEditCity(post.city || "");
+    setEditCaption(post.caption || "");
+    setMessage("");
+  }
+
+  async function saveChanges() {
+    if (!selectedPost || !currentUserId || !isOwner) return;
+
+    if (!editDate || !editCity.trim()) {
+      setMessage("La date et le lieu sont obligatoires.");
+      return;
+    }
+
+    setEditing(true);
+    setMessage("");
+
+    const supabase = createClient();
+
+    const { error } = await supabase
+      .from("posts")
+      .update({
+        event_date: editDate,
+        city: editCity.trim(),
+        caption: editCaption.trim() || null,
+      })
+      .eq("id", selectedPost.id)
+      .eq("user_id", currentUserId);
+
+    setEditing(false);
+
+    if (error) {
+      setMessage("Erreur : " + error.message);
+      return;
+    }
+
+    const updatedPost = {
+      ...selectedPost,
+      event_date: editDate,
+      city: editCity.trim(),
+      caption: editCaption.trim() || null,
+    };
+
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === selectedPost.id ? updatedPost : post
+      )
+    );
+
+    setSelectedPost(updatedPost);
+    setMessage("Modifications enregistrées.");
+  }
+
+  async function deletePost() {
+    if (!selectedPost || !currentUserId || !isOwner || deleting) return;
+
+    const confirmed = window.confirm(
+      "Voulez-vous vraiment supprimer définitivement cette publication ?"
+    );
+
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setMessage("");
+
+    const supabase = createClient();
+
+    let storagePath = "";
+
+    try {
+      const mediaUrl = new URL(selectedPost.media_url);
+      const marker = "/storage/v1/object/public/archives/";
+      const markerIndex = mediaUrl.pathname.indexOf(marker);
+
+      if (markerIndex !== -1) {
+        storagePath = decodeURIComponent(
+          mediaUrl.pathname.slice(markerIndex + marker.length)
+        );
+      }
+    } catch {
+      setMessage("Impossible de retrouver le fichier.");
+      setDeleting(false);
+      return;
+    }
+
+    if (!storagePath) {
+      setMessage("Chemin du fichier introuvable.");
+      setDeleting(false);
+      return;
+    }
+
+    const { error: storageError } = await supabase.storage
+      .from("archives")
+      .remove([storagePath]);
+
+    if (storageError) {
+      setMessage("Erreur fichier : " + storageError.message);
+      setDeleting(false);
+      return;
+    }
+
+    const { error: postError } = await supabase
+      .from("posts")
+      .delete()
+      .eq("id", selectedPost.id)
+      .eq("user_id", currentUserId);
+
+    setDeleting(false);
+
+    if (postError) {
+      setMessage("Erreur publication : " + postError.message);
+      return;
+    }
+
+    setPosts((current) =>
+      current.filter((post) => post.id !== selectedPost.id)
+    );
+
+    setSelectedPost(null);
+  }
+
+  return (
+    <>
+      {posts.length === 0 ? (
+        <p className="muted">Aucune publication pour le moment.</p>
+      ) : (
+        <div className="galleryGrid">
+          {posts.map((post) => (
+            <button
+              key={post.id}
+              type="button"
+              className="galleryItem"
+              onClick={() => openPost(post)}
+              aria-label="Afficher la publication"
+            >
+              {post.media_type === "video" ? (
+                <video
+                  src={post.media_url}
+                  muted
+                  playsInline
+                  preload="metadata"
+                />
+              ) : (
+                <img
+                  src={post.media_url}
+                  alt={post.caption || "Archive photographique"}
+                  loading="lazy"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {selectedPost && (
+        <div
+          className="galleryOverlay"
+          onClick={() => setSelectedPost(null)}
+        >
+          <div
+            className="galleryModal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="galleryMedia">
+              {selectedPost.media_type === "video" ? (
+                <video
+                  src={selectedPost.media_url}
+                  controls
+                  autoPlay
+                  playsInline
+                />
+              ) : (
+                <img
+                  src={selectedPost.media_url}
+                  alt={selectedPost.caption || "Publication"}
+                />
+              )}
+            </div>
+
+            <div className="galleryDetails">
+              <div className="galleryDetailsHeader">
+                <strong>
+                  {isOwner ? "VOTRE PUBLICATION" : "MÉMOIRE."}
+                </strong>
+
+                <button
+                  type="button"
+                  className="closeGallery"
+                  onClick={() => setSelectedPost(null)}
+                  aria-label="Fermer"
+                >
+                  ×
+                </button>
+              </div>
+
+              {isOwner ? (
+                <>
+                  <p className="eyebrow">MODIFIER LA PUBLICATION</p>
+
+                  <label className="galleryLabel">DATE</label>
+                  <input
+                    type="date"
+                    value={editDate}
+                    onChange={(event) => setEditDate(event.target.value)}
+                    style={fieldStyle}
+                  />
+
+                  <label className="galleryLabel">LIEU</label>
+                  <input
+                    type="text"
+                    placeholder="Ville"
+                    value={editCity}
+                    onChange={(event) => setEditCity(event.target.value)}
+                    style={fieldStyle}
+                  />
+
+                  <label className="galleryLabel">LÉGENDE</label>
+                  <textarea
+                    placeholder="Ajouter une légende..."
+                    value={editCaption}
+                    onChange={(event) => setEditCaption(event.target.value)}
+                    style={{
+                      ...fieldStyle,
+                      minHeight: "120px",
+                      resize: "vertical",
+                    }}
+                  />
+
+                  {message && (
+                    <p className="notice">{message}</p>
+                  )}
+
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={saveChanges}
+                    disabled={editing || deleting}
+                    style={{ width: "100%", marginTop: "15px" }}
+                  >
+                    {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={deletePost}
+                    disabled={editing || deleting}
+                    className="deleteGallery"
+                  >
+                    {deleting
+                      ? "SUPPRESSION..."
+                      : "SUPPRIMER LA PUBLICATION"}
+                  </button>
+                </>
+              ) : (
+                <div className="publicDetails">
+                  <p className="galleryDate">
+                    {formatDate(selectedPost.event_date)}
+                  </p>
+
+                  <p className="galleryCity">
+                    {selectedPost.city || "Lieu non précisé"}
+                  </p>
+
+                  {selectedPost.caption && (
+                    <p className="galleryCaption">
+                      {selectedPost.caption}
+                    </p>
+                  )}
+
+                  <p className="gallerySignature">
+                    MÉMOIRE. · DOCUMENTATION ET ARCHIVES
+                  </p>
+                </div>
+              )}
+
+              {isOwner && (
+                <p className="galleryDate" style={{ marginTop: "auto" }}>
+                  DATE DE LA MANIFESTATION :{" "}
+                  {formatDate(selectedPost.event_date)}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <style jsx>{`
+        .galleryGrid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .galleryItem {
+          display: block;
+          width: 100%;
+          padding: 0;
+          border: 0;
+          background: #141414;
+          aspect-ratio: 1;
+          overflow: hidden;
+          cursor: pointer;
+        }
+
+        .galleryItem img,
+        .galleryItem video {
+          display: block;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .galleryOverlay {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          background: rgba(0, 0, 0, 0.94);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 25px;
+          overflow-y: auto;
+        }
+
+        .galleryModal {
+          display: grid;
+          grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+          width: 100%;
+          max-width: 1150px;
+          min-height: 450px;
+          background: #111;
+          border: 1px solid #292929;
+          margin: auto;
+        }
+
+        .galleryMedia {
+          min-width: 0;
+          min-height: 450px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #050505;
+        }
+
+        .galleryMedia img,
+        .galleryMedia video {
+          display: block;
+          max-width: 100%;
+          max-height: 80vh;
+          object-fit: contain;
+        }
+
+        .galleryDetails {
+          display: flex;
+          flex-direction: column;
+          padding: 24px;
+          min-width: 0;
+        }
+
+        .galleryDetailsHeader {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid #292929;
+          padding-bottom: 18px;
+          margin-bottom: 22px;
+          font-size: 13px;
+        }
+
+        .closeGallery {
+          border: 0;
+          background: transparent;
+          color: white;
+          font-size: 27px;
+          cursor: pointer;
+        }
+
+        .galleryLabel {
+          display: block;
+          margin-top: 18px;
+          color: #e43b36;
+          font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
+        }
+
+        .publicDetails {
+          padding-top: 8px;
+        }
+
+        .galleryDate {
+          color: #888;
+          font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
+        }
+
+        .galleryCity {
+          color: white;
+          font-size: 15px;
+        }
+
+        .galleryCaption {
+          color: #bbb;
+          font-size: 13px;
+          line-height: 1.7;
+          white-space: pre-wrap;
+        }
+
+        .gallerySignature {
+          margin-top: 35px;
+          color: #666;
+          font: 10px 'DM Mono', monospace;
+        }
+
+        .deleteGallery {
+          margin-top: 12px;
+          padding: 14px;
+          background: transparent;
+          color: #e45b55;
+          border: 1px solid #7e302c;
+          font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
+          cursor: pointer;
+        }
+
+        @media (max-width: 750px) {
+          .galleryGrid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+
+          .galleryOverlay {
+            padding: 10px;
+          }
+
+          .galleryModal {
+            grid-template-columns: 1fr;
+          }
+
+          .galleryMedia {
+            min-height: 250px;
+          }
+
+          .galleryMedia img,
+          .galleryMedia video {
+            max-height: 55vh;
+          }
+
+          .galleryDetails {
+            padding: 20px;
+          }
+        }
+      `}</style>
+    </>
+  );
+}
+
+const fieldStyle: React.CSSProperties = {
+  display: "block",
+  width: "100%",
+  marginTop: "8px",
+  padding: "13px",
+  background: "#1a1a1a",
+  border: "1px solid #333",
+  color: "white",
+  font: "13px Manrope, Arial, sans-serif",
+  colorScheme: "dark",
+  outline: "none",
+};
