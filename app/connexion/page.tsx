@@ -34,7 +34,7 @@ export default function Connexion() {
       return;
     }
 
-    window.location.href = "/publier";
+    window.location.href = "/";
   }
 
   return (
