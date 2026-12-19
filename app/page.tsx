@@ -31,15 +31,16 @@ export default async function Home() {
     <main
       style={{
         minHeight: "100vh",
+        position: "relative",
         backgroundImage: `
           linear-gradient(
-            rgba(0,0,0,0.65),
-            rgba(0,0,0,0.65)
+            rgba(0,0,0,0.62),
+            rgba(0,0,0,0.72)
           ),
           url("/fond.jpg")
         `,
         backgroundSize: "cover",
-        backgroundPosition: "center",
+        backgroundPosition: "center top",
         backgroundAttachment: "fixed",
         backgroundRepeat: "no-repeat",
       }}
@@ -77,6 +78,20 @@ export default async function Home() {
 
         <p className="muted">
           Témoignages visuels. Sans censure.
+        </p>
+
+        <p
+          style={{
+            maxWidth: "650px",
+            margin: "28px auto 0",
+            lineHeight: 1.8,
+            color: "white",
+            fontSize: "17px",
+          }}
+        >
+          Venez partager et consulter les photos et vidéos
+          des manifestations en France, sans aucune
+          censure et en toute bienveillance.
         </p>
       </section>
 
