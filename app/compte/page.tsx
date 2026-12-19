@@ -12,6 +12,12 @@ export default function Compte() {
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<any>(null);
 
+  const [editDate, setEditDate] = useState("");
+  const [editCity, setEditCity] = useState("");
+  const [editCaption, setEditCaption] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
   useEffect(() => {
     async function loadAccount() {
       const supabase = createClient();
@@ -37,7 +43,9 @@ export default function Compte() {
 
       const { data, error } = await supabase
         .from("posts")
-        .select("id,caption,city,created_at,media_url,media_type")
+        .select(
+          "id,caption,city,created_at,event_date,media_url,media_type"
+        )
         .eq("user_id", user.id)
         .eq("published", true)
         .order("created_at", { ascending: false });
@@ -53,6 +61,162 @@ export default function Compte() {
 
     loadAccount();
   }, []);
+
+  function formatDate(date: string | null) {
+    if (!date) return "Date non renseignée";
+
+    return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
+  }
+
+  function openEdit(post: any) {
+    setEditDate(post.event_date || "");
+    setEditCity(post.city || "");
+    setEditCaption(post.caption || "");
+    setMessage("");
+  }
+
+  async function saveChanges() {
+    if (!selectedPost) return;
+
+    if (!editDate || !editCity.trim()) {
+      setMessage("La date et le lieu sont obligatoires.");
+      return;
+    }
+
+    setEditing(true);
+    setMessage("");
+
+    const supabase = createClient();
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      window.location.href = "/connexion";
+      return;
+    }
+
+    const { error } = await supabase
+      .from("posts")
+      .update({
+        event_date: editDate,
+        city: editCity.trim(),
+        caption: editCaption.trim() || null,
+      })
+      .eq("id", selectedPost.id)
+      .eq("user_id", user.id);
+
+    setEditing(false);
+
+    if (error) {
+      setMessage("Erreur : " + error.message);
+      return;
+    }
+
+    const updatedPost = {
+      ...selectedPost,
+      event_date: editDate,
+      city: editCity.trim(),
+      caption: editCaption.trim() || null,
+    };
+
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === selectedPost.id ? updatedPost : post
+      )
+    );
+
+    setSelectedPost(updatedPost);
+    setMessage("Publication modifiée avec succès.");
+  }
+
+  async function deletePost() {
+    if (!selectedPost || deleting) return;
+
+    const confirmed = window.confirm(
+      "Voulez-vous vraiment supprimer définitivement cette publication ? Cette action est irréversible."
+    );
+
+    if (!confirmed) return;
+
+    setDeleting(true);
+    setMessage("");
+
+    const supabase = createClient();
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      window.location.href = "/connexion";
+      return;
+    }
+
+    // Récupération du chemin du fichier dans le bucket archives.
+    let storagePath = "";
+
+    try {
+      const mediaUrl = new URL(selectedPost.media_url);
+      const marker = "/storage/v1/object/public/archives/";
+      const markerIndex = mediaUrl.pathname.indexOf(marker);
+
+      if (markerIndex !== -1) {
+        storagePath = decodeURIComponent(
+          mediaUrl.pathname.slice(markerIndex + marker.length)
+        );
+      }
+    } catch {
+      setMessage("Impossible de retrouver le fichier à supprimer.");
+      setDeleting(false);
+      return;
+    }
+
+    if (!storagePath) {
+      setMessage("Chemin du fichier introuvable. Suppression annulée.");
+      setDeleting(false);
+      return;
+    }
+
+    // Suppression du fichier dans Supabase Storage.
+    const { error: storageError } = await supabase.storage
+      .from("archives")
+      .remove([storagePath]);
+
+    if (storageError) {
+      setMessage(
+        "Erreur lors de la suppression du fichier : " +
+          storageError.message
+      );
+      setDeleting(false);
+      return;
+    }
+
+    // Suppression de la publication appartenant à l'utilisateur.
+    const { error: postError } = await supabase
+      .from("posts")
+      .delete()
+      .eq("id", selectedPost.id)
+      .eq("user_id", user.id);
+
+    setDeleting(false);
+
+    if (postError) {
+      setMessage(
+        "Le fichier a été supprimé, mais la publication n'a pas pu être supprimée : " +
+          postError.message
+      );
+      return;
+    }
+
+    setPosts((current) =>
+      current.filter((post) => post.id !== selectedPost.id)
+    );
+
+    setSelectedPost(null);
+    setMessage("Publication supprimée.");
+  }
 
   return (
     <main>
@@ -81,10 +245,12 @@ export default function Compte() {
       <section id="feed" style={{ padding: "20px" }}>
         <h2>Mes publications</h2>
 
+        {message && (
+          <p className="notice">{message}</p>
+        )}
+
         {loading ? (
           <p className="muted">Chargement...</p>
-        ) : message ? (
-          <p className="notice">{message}</p>
         ) : posts.length > 0 ? (
           <div
             style={{
@@ -99,7 +265,10 @@ export default function Compte() {
               <button
                 key={post.id}
                 type="button"
-                onClick={() => setSelectedPost(post)}
+                onClick={() => {
+                  setSelectedPost(post);
+                  openEdit(post);
+                }}
                 aria-label="Ouvrir la publication"
                 style={{
                   padding: 0,
@@ -154,7 +323,7 @@ export default function Compte() {
             position: "fixed",
             inset: 0,
             zIndex: 1000,
-            background: "rgba(0,0,0,0.92)",
+            background: "rgba(0,0,0,0.94)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -169,6 +338,7 @@ export default function Compte() {
               maxWidth: "800px",
               color: "white",
               textAlign: "center",
+              padding: "10px",
             }}
           >
             <button
@@ -196,7 +366,7 @@ export default function Compte() {
                 playsInline
                 style={{
                   maxWidth: "100%",
-                  maxHeight: "70vh",
+                  maxHeight: "55vh",
                   objectFit: "contain",
                 }}
               />
@@ -206,21 +376,106 @@ export default function Compte() {
                 alt={selectedPost.caption || "Publication"}
                 style={{
                   maxWidth: "100%",
-                  maxHeight: "70vh",
+                  maxHeight: "55vh",
                   objectFit: "contain",
                 }}
               />
             )}
 
-            {selectedPost.caption && (
-              <p>{selectedPost.caption}</p>
-            )}
+            <div
+              style={{
+                maxWidth: "500px",
+                margin: "25px auto",
+                display: "grid",
+                gap: "12px",
+                textAlign: "left",
+              }}
+            >
+              <label className="eyebrow">DATE</label>
+              <input
+                type="date"
+                required
+                value={editDate}
+                onChange={(e) => setEditDate(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "14px",
+                  background: "#141414",
+                  border: "1px solid #292929",
+                  color: "white",
+                  font: "13px Manrope, Arial, sans-serif",
+                  colorScheme: "dark",
+                }}
+              />
 
-            {selectedPost.city && (
-              <p style={{ opacity: 0.7 }}>
-                {selectedPost.city}
+              <label className="eyebrow">LIEU</label>
+              <input
+                required
+                placeholder="Ville"
+                value={editCity}
+                onChange={(e) => setEditCity(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "14px",
+                  background: "#141414",
+                  border: "1px solid #292929",
+                  color: "white",
+                  font: "13px Manrope, Arial, sans-serif",
+                }}
+              />
+
+              <label className="eyebrow">LÉGENDE</label>
+              <textarea
+                placeholder="Légende facultative"
+                value={editCaption}
+                onChange={(e) => setEditCaption(e.target.value)}
+                style={{
+                  width: "100%",
+                  minHeight: "100px",
+                  padding: "14px",
+                  background: "#141414",
+                  border: "1px solid #292929",
+                  color: "white",
+                  font: "13px Manrope, Arial, sans-serif",
+                }}
+              />
+
+              <button
+                type="button"
+                className="button"
+                onClick={saveChanges}
+                disabled={editing || deleting}
+              >
+                {editing ? "ENREGISTREMENT..." : "ENREGISTRER LES MODIFICATIONS"}
+              </button>
+
+              <button
+                type="button"
+                onClick={deletePost}
+                disabled={editing || deleting}
+                style={{
+                  padding: "15px 20px",
+                  background: "#8f211d",
+                  color: "white",
+                  border: "none",
+                  font: "12px 'DM Mono', monospace",
+                  letterSpacing: "1px",
+                  cursor: "pointer",
+                  opacity: deleting ? 0.6 : 1,
+                }}
+              >
+                {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
+              </button>
+
+              <p className="notice">
+                {message}
               </p>
-            )}
+
+              <p className="muted" style={{ fontSize: "11px" }}>
+                Date actuelle de la publication :{" "}
+                {formatDate(selectedPost.event_date)}
+              </p>
+            </div>
           </div>
         </div>
       )}
