@@ -62,9 +62,10 @@ export default function Compte() {
         </a>
 
         <nav>
-          <a href="/">FIL</a>
+          <a href="/">ACCUEIL</a>
           <a href="/galerie">GALERIE</a>
           <a href="/publier">PUBLIER</a>
+          <a href="/compte">MON COMPTE</a>
         </nav>
       </header>
 
