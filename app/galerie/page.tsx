@@ -1,24 +1,28 @@
 
 import { createClient } from "@/lib/supabase/server";
+import GalerieFeed from "@/components/GalerieFeed";
 
 export const dynamic = "force-dynamic";
 
 export default async function Galerie() {
-  const s = await createClient();
+  const supabase = await createClient();
 
   const {
     data: { user },
-  } = await s.auth.getUser();
+  } = await supabase.auth.getUser();
 
-  const { data } = await s
+  const { data, error } = await supabase
     .from("posts")
-    .select("id,media_url,media_type,caption,city,created_at")
+    .select(
+      "id,user_id,media_url,media_type,caption,city,event_date,created_at"
+    )
     .eq("published", true)
+    .order("event_date", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
-    .limit(100);
+    .limit(200);
 
   return (
-    <main>
+    <main style={{ minHeight: "100vh" }}>
       <header className="top">
         <a className="brand" href="/">
           MÉMOIRE<span>.</span>
@@ -27,7 +31,6 @@ export default async function Galerie() {
         <nav>
           <a href="/">ACCUEIL</a>
           <a href="/galerie">GALERIE</a>
-
           {user ? (
             <>
               <a href="/publier">PUBLIER</a>
@@ -42,28 +45,19 @@ export default async function Galerie() {
       <section className="gallery">
         <h1>GALERIE</h1>
 
-        <div className="grid">
-          {(data || []).map((p: any) => (
-            <a key={p.id} href={p.media_url} target="_blank">
-              <div className="thumb">
-                {p.media_type === "video" ? (
-                  <video src={p.media_url} />
-                ) : (
-                  <img
-                    src={p.media_url}
-                    alt={p.caption || "Archive"}
-                  />
-                )}
-              </div>
-
-              <small>
-                {p.city || "Lieu non précisé"} ·{" "}
-                {new Date(p.created_at).toLocaleDateString("fr-FR")}
-              </small>
-            </a>
-          ))}
-        </div>
+        {error ? (
+          <p className="notice">Impossible de charger les publications.</p>
+        ) : (
+          <GalerieFeed
+            posts={data || []}
+            currentUserId={user?.id || null}
+          />
+        )}
       </section>
+
+      <footer>
+        MÉMOIRE. Documenter. Archiver. Transmettre.
+      </footer>
     </main>
   );
 }
