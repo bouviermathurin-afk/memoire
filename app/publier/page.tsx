@@ -30,8 +30,8 @@ export default function Publier() {
 
     if (!file) return;
 
-    if (!eventDate) {
-      setMsg("Veuillez choisir une date.");
+    if (!eventDate || !city.trim()) {
+      setMsg("Veuillez renseigner la date et le lieu.");
       return;
     }
 
@@ -66,7 +66,7 @@ export default function Publier() {
       media_url: publicUrl,
       media_type: file.type.startsWith("video") ? "video" : "image",
       caption: caption || null,
-      city: city || null,
+      city: city.trim(),
       event_date: eventDate,
     });
 
@@ -157,6 +157,7 @@ export default function Publier() {
                 background: "#141414",
                 border: "1px solid #292929",
                 color: "white",
+                font: "13px Manrope, Arial, sans-serif",
                 colorScheme: "dark",
               }}
             />
@@ -166,7 +167,8 @@ export default function Publier() {
             </label>
 
             <input
-              placeholder="Ville (facultatif)"
+              placeholder="Ville"
+              required
               value={city}
               onChange={(e) => setCity(e.target.value)}
               style={{
@@ -175,6 +177,7 @@ export default function Publier() {
                 background: "#141414",
                 border: "1px solid #292929",
                 color: "white",
+                font: "13px Manrope, Arial, sans-serif",
               }}
             />
 
