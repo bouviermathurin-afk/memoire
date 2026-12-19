@@ -132,7 +132,7 @@ export default function Connexion() {
           <a href="/">ACCUEIL</a>
           <a href="/galerie">GALERIE</a>
           <a href="/decouvrir">DÉCOUVRIR</a>
-          <a href="/connexion">CONNEXION</a>
+          <a href="/connexion" className="active">CONNEXION</a>
         </nav>
       </header>
 
