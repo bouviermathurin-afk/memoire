@@ -38,7 +38,7 @@ export default function Decouvrir() {
         .limit(200);
 
       if (error) {
-        setError("Impossible de charger les publications.");
+        setError(error.message);
         setLoading(false);
         return;
       }
