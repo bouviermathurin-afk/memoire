@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type ProfileField = "username" | "email" | "password" | null;
@@ -180,7 +181,9 @@ export default function Compte() {
 
     if (activeField === "password") {
       if (newValue.length < 6) {
-        setProfileMessage("Le mot de passe doit contenir au moins 6 caractères.");
+        setProfileMessage(
+          "Le mot de passe doit contenir au moins 6 caractères."
+        );
         setSavingProfile(false);
         return;
       }
@@ -395,9 +398,9 @@ export default function Compte() {
         <p className="eyebrow">MON PROFIL</p>
 
         <div style={{ marginTop: "25px" }}>
-          <div style={profileRowStyle}>
+          <div className="profileRow" style={profileRowStyle}>
             <span style={profileLabelStyle}>Username</span>
-            <span style={profileValueStyle}>
+            <span className="profileValue" style={profileValueStyle}>
               {username ? `@${username}` : "Non renseigné"}
             </span>
             <button
@@ -409,9 +412,11 @@ export default function Compte() {
             </button>
           </div>
 
-          <div style={profileRowStyle}>
+          <div className="profileRow" style={profileRowStyle}>
             <span style={profileLabelStyle}>Adresse e-mail</span>
-            <span style={profileValueStyle}>{email}</span>
+            <span className="profileValue" style={profileValueStyle}>
+              {email}
+            </span>
             <button
               type="button"
               style={modifyButtonStyle}
@@ -421,9 +426,11 @@ export default function Compte() {
             </button>
           </div>
 
-          <div style={profileRowStyle}>
+          <div className="profileRow" style={profileRowStyle}>
             <span style={profileLabelStyle}>Mot de passe</span>
-            <span style={profileValueStyle}>••••••••••</span>
+            <span className="profileValue" style={profileValueStyle}>
+              ••••••••••
+            </span>
             <button
               type="button"
               style={modifyButtonStyle}
@@ -435,16 +442,8 @@ export default function Compte() {
         </div>
       </section>
 
-      <section style={{ padding: "30px 6vw 90px" }}>
-        <h2
-          style={{
-            fontSize: "16px",
-            letterSpacing: "1px",
-            marginBottom: "25px",
-          }}
-        >
-          MES PUBLICATIONS
-        </h2>
+      <section className="myPublications">
+        <h2 className="publicationsTitle">MES PUBLICATIONS</h2>
 
         {message && !selectedPost && (
           <p className="notice">{message}</p>
@@ -453,27 +452,14 @@ export default function Compte() {
         {loading ? (
           <p className="muted">Chargement...</p>
         ) : posts.length > 0 ? (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
-              gap: "14px",
-              alignItems: "start",
-            }}
-          >
+          <div className="accountMasonry">
             {posts.map((post) => (
               <button
                 key={post.id}
                 type="button"
+                className="accountItem"
                 onClick={() => openPost(post)}
-                style={{
-                  padding: 0,
-                  border: "none",
-                  background: "transparent",
-                  cursor: "pointer",
-                  width: "100%",
-                  overflow: "hidden",
-                }}
+                aria-label="Afficher la publication"
               >
                 {post.media_type === "video" ? (
                   <video
@@ -481,22 +467,12 @@ export default function Compte() {
                     muted
                     playsInline
                     preload="metadata"
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      height: "auto",
-                    }}
                   />
                 ) : (
                   <img
                     src={post.media_url}
                     alt={post.caption || "Ma publication"}
                     loading="lazy"
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      height: "auto",
-                    }}
                   />
                 )}
               </button>
@@ -510,10 +486,7 @@ export default function Compte() {
       </section>
 
       {activeField && (
-        <div
-          onClick={() => setActiveField(null)}
-          style={overlayStyle}
-        >
+        <div onClick={() => setActiveField(null)} style={overlayStyle}>
           <div
             onClick={(e) => e.stopPropagation()}
             style={profileModalStyle}
@@ -577,7 +550,10 @@ export default function Compte() {
                   style={fieldStyle}
                 />
 
-                <label className="eyebrow" style={{ display: "block", marginTop: "20px" }}>
+                <label
+                  className="eyebrow"
+                  style={{ display: "block", marginTop: "20px" }}
+                >
                   CONFIRMER LE MOT DE PASSE
                 </label>
                 <input
@@ -612,77 +588,29 @@ export default function Compte() {
       {selectedPost && (
         <div
           onClick={() => setSelectedPost(null)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 1000,
-            background: "rgba(0,0,0,0.96)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "25px",
-            overflowY: "auto",
-          }}
+          style={postOverlayStyle}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{
-              width: "100%",
-              maxWidth: "1150px",
-              minHeight: "500px",
-              display: "grid",
-              gridTemplateColumns: "minmax(0, 1.4fr) minmax(300px, 0.8fr)",
-              background: "#111",
-              border: "1px solid #292929",
-              alignItems: "stretch",
-              margin: "auto",
-            }}
+            style={postModalStyle}
           >
-            <div
-              style={{
-                background: "#050505",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: "450px",
-                minWidth: 0,
-              }}
-            >
+            <div className="accountModalMedia">
               {selectedPost.media_type === "video" ? (
                 <video
                   src={selectedPost.media_url}
                   controls
                   autoPlay
                   playsInline
-                  style={{
-                    display: "block",
-                    maxWidth: "100%",
-                    maxHeight: "80vh",
-                    objectFit: "contain",
-                  }}
                 />
               ) : (
                 <img
                   src={selectedPost.media_url}
                   alt={selectedPost.caption || "Publication"}
-                  style={{
-                    display: "block",
-                    maxWidth: "100%",
-                    maxHeight: "80vh",
-                    objectFit: "contain",
-                  }}
                 />
               )}
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                padding: "24px",
-                minWidth: 0,
-              }}
-            >
+            <div style={postDetailsStyle}>
               <div style={modalHeaderStyle}>
                 <div>
                   <strong style={{ fontSize: "14px" }}>
@@ -752,7 +680,13 @@ export default function Compte() {
                 {message && <p className="notice">{message}</p>}
               </div>
 
-              <div style={{ display: "grid", gap: "12px", marginTop: "25px" }}>
+              <div
+                style={{
+                  display: "grid",
+                  gap: "12px",
+                  marginTop: "25px",
+                }}
+              >
                 <button
                   type="button"
                   className="button"
@@ -778,7 +712,9 @@ export default function Compte() {
                     cursor: "pointer",
                   }}
                 >
-                  {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
+                  {deleting
+                    ? "SUPPRESSION..."
+                    : "SUPPRIMER LA PUBLICATION"}
                 </button>
               </div>
 
@@ -798,13 +734,105 @@ export default function Compte() {
       )}
 
       <style jsx>{`
+        .myPublications {
+          padding: 30px 6vw 90px;
+        }
+
+        .publicationsTitle {
+          font-size: 16px;
+          letter-spacing: 1px;
+          margin-bottom: 25px;
+        }
+
+        /* Disposition Masonry façon Pinterest */
+        .accountMasonry {
+          column-count: 6;
+          column-gap: 14px;
+          width: 100%;
+        }
+
+        .accountItem {
+          display: inline-block;
+          width: 100%;
+          margin: 0 0 14px;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          overflow: hidden;
+          cursor: pointer;
+          border-radius: 6px;
+          break-inside: avoid;
+          vertical-align: top;
+          line-height: 0;
+        }
+
+        .accountItem img,
+        .accountItem video {
+          display: block;
+          width: 100%;
+          height: auto;
+          object-fit: contain;
+          border-radius: 6px;
+        }
+
+        .accountModalMedia {
+          background: #050505;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 0;
+          min-height: 450px;
+          padding: 8px;
+          overflow: hidden;
+        }
+
+        .accountModalMedia img,
+        .accountModalMedia video {
+          display: block;
+          max-width: 100%;
+          max-height: 80vh;
+          width: auto;
+          height: auto;
+          object-fit: contain;
+          border-radius: 6px;
+        }
+
+        @media (max-width: 1100px) {
+          .accountMasonry {
+            column-count: 4;
+          }
+        }
+
         @media (max-width: 700px) {
-          .profile-row {
+          .accountMasonry {
+            column-count: 2;
+            column-gap: 10px;
+          }
+
+          .accountItem {
+            margin-bottom: 10px;
+          }
+
+          .profileRow {
             grid-template-columns: 1fr auto !important;
           }
-          .profile-value {
+
+          .profileValue {
             grid-column: 1 / -1;
             grid-row: 2;
+          }
+
+          .accountModalMedia {
+            min-height: 250px;
+          }
+
+          .accountModalMedia img,
+          .accountModalMedia video {
+            max-height: 55vh;
+          }
+
+          .postModal {
+            grid-template-columns: 1fr !important;
           }
         }
       `}</style>
@@ -812,7 +840,7 @@ export default function Compte() {
   );
 }
 
-const profileRowStyle: React.CSSProperties = {
+const profileRowStyle: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "180px minmax(0, 1fr) auto",
   alignItems: "center",
@@ -821,18 +849,18 @@ const profileRowStyle: React.CSSProperties = {
   borderBottom: "1px solid #292929",
 };
 
-const profileLabelStyle: React.CSSProperties = {
+const profileLabelStyle: CSSProperties = {
   fontSize: "13px",
   color: "#f4f4f4",
 };
 
-const profileValueStyle: React.CSSProperties = {
+const profileValueStyle: CSSProperties = {
   fontSize: "12px",
   color: "#888",
   overflowWrap: "anywhere",
 };
 
-const modifyButtonStyle: React.CSSProperties = {
+const modifyButtonStyle: CSSProperties = {
   background: "transparent",
   border: "1px solid #444",
   color: "#ddd",
@@ -842,7 +870,7 @@ const modifyButtonStyle: React.CSSProperties = {
   cursor: "pointer",
 };
 
-const overlayStyle: React.CSSProperties = {
+const overlayStyle: CSSProperties = {
   position: "fixed",
   inset: 0,
   zIndex: 1100,
@@ -853,7 +881,7 @@ const overlayStyle: React.CSSProperties = {
   padding: "20px",
 };
 
-const profileModalStyle: React.CSSProperties = {
+const profileModalStyle: CSSProperties = {
   width: "100%",
   maxWidth: "460px",
   background: "#111",
@@ -861,7 +889,7 @@ const profileModalStyle: React.CSSProperties = {
   padding: "28px",
 };
 
-const modalHeaderStyle: React.CSSProperties = {
+const modalHeaderStyle: CSSProperties = {
   display: "flex",
   justifyContent: "space-between",
   alignItems: "center",
@@ -870,7 +898,7 @@ const modalHeaderStyle: React.CSSProperties = {
   marginBottom: "22px",
 };
 
-const closeButtonStyle: React.CSSProperties = {
+const closeButtonStyle: CSSProperties = {
   background: "transparent",
   color: "white",
   border: "none",
@@ -878,7 +906,7 @@ const closeButtonStyle: React.CSSProperties = {
   cursor: "pointer",
 };
 
-const fieldStyle: React.CSSProperties = {
+const fieldStyle: CSSProperties = {
   display: "block",
   width: "100%",
   marginTop: "9px",
@@ -889,4 +917,35 @@ const fieldStyle: React.CSSProperties = {
   font: "13px Manrope, Arial, sans-serif",
   colorScheme: "dark",
   outline: "none",
+};
+
+const postOverlayStyle: CSSProperties = {
+  position: "fixed",
+  inset: 0,
+  zIndex: 1000,
+  background: "rgba(0,0,0,0.96)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: "25px",
+  overflowY: "auto",
+};
+
+const postModalStyle: CSSProperties = {
+  width: "100%",
+  maxWidth: "1150px",
+  minHeight: "500px",
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1.4fr) minmax(300px, 0.8fr)",
+  background: "#111",
+  border: "1px solid #292929",
+  alignItems: "stretch",
+  margin: "auto",
+};
+
+const postDetailsStyle: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  padding: "24px",
+  minWidth: 0,
 };
