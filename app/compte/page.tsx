@@ -88,7 +88,7 @@ export default function Compte() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+              gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
               gap: "14px",
               alignItems: "start",
               marginTop: "24px",
