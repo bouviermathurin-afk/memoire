@@ -139,6 +139,7 @@ export default function Publier() {
           <nav>
             <a href="/">ACCUEIL</a>
             <a href="/galerie">GALERIE</a>
+            <a href="/decouvrir">DÉCOUVRIR</a>
             <a href="/publier">PUBLIER</a>
             <a href="/compte">MON COMPTE</a>
           </nav>
@@ -263,6 +264,12 @@ export default function Publier() {
         >
           MÉMOIRE.
           <span>Documenter. Archiver. Transmettre.</span>
+        </footer>
+      </div>
+    </main>
+  );
+}
+
         </footer>
       </div>
     </main>
