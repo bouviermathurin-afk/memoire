@@ -48,7 +48,12 @@ export default async function Compte() {
       <section id="feed">
         <h2>Mes publications</h2>
         {posts && posts.length > 0 ? (
-          <Feed initialPosts={posts} />
+          <Feed initialPosts={posts.map((post: any) => ({
+  ...post,
+  profiles: Array.isArray(post.profiles)
+    ? post.profiles[0] ?? { username: "" }
+    : post.profiles ?? { username: "" }
+}))} />
         ) : (
           <p className="muted">Tu n'as pas encore publié de contenu.</p>
         )}
