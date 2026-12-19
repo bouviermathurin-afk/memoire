@@ -47,7 +47,18 @@ export default async function Compte() {
 
       <section id="feed">
         <h2>Mes publications</h2>
-        {posts && posts.length > 0 ? (
+        {postsError ? (
+  <p className="notice">Erreur : {postsError.message}</p>
+) : posts && posts.length > 0 ? (
+  <Feed initialPosts={posts.map((post: any) => ({
+    ...post,
+    profiles: Array.isArray(post.profiles)
+      ? post.profiles[0] ?? { username: "" }
+      : post.profiles ?? { username: "" }
+  }))} />
+) : (
+  <p className="muted">Aucune publication trouvée pour ce compte.</p>
+)}
           <Feed initialPosts={posts.map((post: any) => ({
   ...post,
   profiles: Array.isArray(post.profiles)
