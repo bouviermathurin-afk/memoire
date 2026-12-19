@@ -269,9 +269,3 @@ export default function Publier() {
     </main>
   );
 }
-
-        </footer>
-      </div>
-    </main>
-  );
-}
