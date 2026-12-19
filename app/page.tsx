@@ -1,6 +1,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import Feed from "@/components/Feed";
+import ParallaxBackground from "@/components/ParallaxBackground";
 
 export const dynamic = "force-dynamic";
 
@@ -28,78 +29,84 @@ export default async function Home() {
   } catch {}
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        position: "relative",
-        backgroundImage: `
-          linear-gradient(
-            rgba(0,0,0,0.62),
-            rgba(0,0,0,0.72)
-          ),
-          url("/fond.jpg")
-        `,
-        backgroundSize: "cover",
-        backgroundPosition: "center top",
-        backgroundAttachment: "fixed",
-        backgroundRepeat: "no-repeat",
-      }}
-    >
-      <header className="top">
-        <a className="brand" href="/">
-          MÉMOIRE<span>.</span>
-        </a>
+    <main style={{ minHeight: "100vh", position: "relative" }}>
+      <ParallaxBackground />
 
-        <nav>
-          <a href="/">ACCUEIL</a>
-          <a href="/galerie">GALERIE</a>
+      <div style={{ position: "relative", zIndex: 1 }}>
+        <header className="top">
+          <a className="brand" href="/">
+            MÉMOIRE<span>.</span>
+          </a>
 
-          {isLoggedIn ? (
-            <>
-              <a href="/publier">PUBLIER</a>
-              <a href="/compte">MON COMPTE</a>
-            </>
-          ) : (
-            <a href="/connexion">CONNEXION</a>
-          )}
-        </nav>
-      </header>
+          <nav>
+            <a href="/">ACCUEIL</a>
+            <a href="/galerie">GALERIE</a>
 
-      <section className="intro">
-        <p className="eyebrow">
-          ARCHIVES DOCUMENTAIRES INDÉPENDANTES
-        </p>
+            {isLoggedIn ? (
+              <>
+                <a href="/publier">PUBLIER</a>
+                <a href="/compte">MON COMPTE</a>
+              </>
+            ) : (
+              <a href="/connexion">CONNEXION</a>
+            )}
+          </nav>
+        </header>
 
-        <h1>
-          Les images
-          <br />
-          restent.
-        </h1>
-
-        <p className="muted">
-          Témoignages visuels. Sans censure.
-        </p>
-
-        <p
+        <section
+          className="intro"
           style={{
-            maxWidth: "650px",
-            margin: "28px auto 0",
-            lineHeight: 1.8,
-            color: "white",
-            fontSize: "17px",
+            textAlign: "left",
+            maxWidth: "900px",
+            marginLeft: "auto",
+            marginRight: "auto",
+            paddingLeft: "25px",
+            paddingRight: "25px",
           }}
         >
-          Venez partager et consulter les photos et vidéos
-          des manifestations en France, sans aucune
-          censure et en toute bienveillance.
-        </p>
-      </section>
+          <p className="eyebrow">
+            ARCHIVES DOCUMENTAIRES INDÉPENDANTES
+          </p>
 
-      <Feed initialPosts={posts} />
+          <h1>
+            Les images
+            <br />
+            restent.
+          </h1>
 
-      <footer>
-        MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
-      </footer>
+          <p className="muted">
+            Témoignages visuels. Sans censure.
+          </p>
+
+          <div
+            style={{
+              maxWidth: "650px",
+              marginTop: "28px",
+              lineHeight: 1.8,
+              color: "white",
+              fontSize: "17px",
+            }}
+          >
+            <p>
+              Venez partager et consulter les photos et vidéos
+              des manifestations en France, sans aucune
+              censure et en toute bienveillance.
+            </p>
+
+            <p style={{ marginTop: "18px" }}>
+              Cependant, un travail de modération sera
+              évidemment assuré contre toutes les images
+              n'ayant rien à voir avec ce sujet.
+            </p>
+          </div>
+        </section>
+
+        <Feed initialPosts={posts} />
+
+        <footer>
+          MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
+        </footer>
+      </div>
     </main>
   );
 }
