@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import ParallaxBackground from "@/components/ParallaxBackground";
 
 export default function Publier() {
   const [file, setFile] = useState<File | null>(null);
@@ -84,7 +83,24 @@ export default function Publier() {
 
   return (
     <main style={{ minHeight: "100vh", position: "relative" }}>
-      <ParallaxBackground />
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 0,
+          pointerEvents: "none",
+          backgroundImage: `
+            linear-gradient(
+              rgba(0,0,0,0.62),
+              rgba(0,0,0,0.72)
+            ),
+            url("/fond-publier.jpg")
+          `,
+          backgroundSize: "100% 100%, cover",
+          backgroundPosition: "center top",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
 
       <div style={{ position: "relative", zIndex: 1 }}>
         <header className="top">
