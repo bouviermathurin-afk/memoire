@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { CSSProperties } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -34,8 +34,102 @@ export default function GalerieFeed({
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState("");
 
+  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
+  const [likedPosts, setLikedPosts] = useState<string[]>([]);
+  const [likingPost, setLikingPost] = useState<string | null>(null);
+
   const isOwner =
     !!currentUserId && selectedPost?.user_id === currentUserId;
+
+  useEffect(() => {
+    async function loadLikes() {
+      if (posts.length === 0) return;
+
+      const supabase = createClient();
+      const postIds = posts.map((post) => post.id);
+
+      const { data, error } = await supabase
+        .from("likes")
+        .select("post_id,user_id")
+        .in("post_id", postIds);
+
+      if (error) {
+        console.error("Erreur chargement likes :", error.message);
+        return;
+      }
+
+      const counts: Record<string, number> = {};
+      const liked: string[] = [];
+
+      for (const like of data || []) {
+        counts[like.post_id] = (counts[like.post_id] || 0) + 1;
+
+        if (currentUserId && like.user_id === currentUserId) {
+          liked.push(like.post_id);
+        }
+      }
+
+      setLikeCounts(counts);
+      setLikedPosts(liked);
+    }
+
+    loadLikes();
+  }, [posts, currentUserId]);
+
+  async function toggleLike(postId: string) {
+    if (!currentUserId) {
+      alert("Connectez-vous pour aimer une publication.");
+      return;
+    }
+
+    if (likingPost === postId) return;
+
+    setLikingPost(postId);
+
+    const supabase = createClient();
+    const alreadyLiked = likedPosts.includes(postId);
+
+    if (alreadyLiked) {
+      const { error } = await supabase
+        .from("likes")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", currentUserId);
+
+      if (error) {
+        alert("Impossible de retirer le like : " + error.message);
+      } else {
+        setLikedPosts((current) =>
+          current.filter((id) => id !== postId)
+        );
+
+        setLikeCounts((current) => ({
+          ...current,
+          [postId]: Math.max(0, (current[postId] || 0) - 1),
+        }));
+      }
+    } else {
+      const { error } = await supabase
+        .from("likes")
+        .insert({
+          post_id: postId,
+          user_id: currentUserId,
+        });
+
+      if (error) {
+        alert("Impossible d'ajouter le like : " + error.message);
+      } else {
+        setLikedPosts((current) => [...current, postId]);
+
+        setLikeCounts((current) => ({
+          ...current,
+          [postId]: (current[postId] || 0) + 1,
+        }));
+      }
+    }
+
+    setLikingPost(null);
+  }
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
@@ -171,30 +265,46 @@ export default function GalerieFeed({
         <p className="muted">Aucune publication pour le moment.</p>
       ) : (
         <div className="galleryGrid">
-          {posts.map((post) => (
-            <button
-              key={post.id}
-              type="button"
-              className="galleryItem"
-              onClick={() => openPost(post)}
-              aria-label="Afficher la publication"
-            >
-              {post.media_type === "video" ? (
-                <video
-                  src={post.media_url}
-                  muted
-                  playsInline
-                  preload="metadata"
-                />
-              ) : (
-                <img
-                  src={post.media_url}
-                  alt={post.caption || "Archive photographique"}
-                  loading="lazy"
-                />
-              )}
-            </button>
-          ))}
+          {posts.map((post) => {
+            const liked = likedPosts.includes(post.id);
+
+            return (
+              <div className="galleryCard" key={post.id}>
+                <button
+                  type="button"
+                  className="galleryItem"
+                  onClick={() => openPost(post)}
+                  aria-label="Afficher la publication"
+                >
+                  {post.media_type === "video" ? (
+                    <video
+                      src={post.media_url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                    />
+                  ) : (
+                    <img
+                      src={post.media_url}
+                      alt={post.caption || "Archive photographique"}
+                      loading="lazy"
+                    />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className={`likeButton ${liked ? "liked" : ""}`}
+                  onClick={() => toggleLike(post.id)}
+                  disabled={likingPost === post.id}
+                  aria-label={liked ? "Retirer le like" : "Aimer"}
+                >
+                  <span>{liked ? "♥" : "♡"}</span>
+                  <span>{likeCounts[post.id] || 0}</span>
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -238,6 +348,18 @@ export default function GalerieFeed({
                   ×
                 </button>
               </div>
+
+              <button
+                type="button"
+                className={`modalLike ${likedPosts.includes(selectedPost.id) ? "liked" : ""}`}
+                onClick={() => toggleLike(selectedPost.id)}
+                disabled={likingPost === selectedPost.id}
+              >
+                <span>
+                  {likedPosts.includes(selectedPost.id) ? "♥" : "♡"}
+                </span>
+                {likeCounts[selectedPost.id] || 0} J'AIME
+              </button>
 
               {isOwner ? (
                 <>
@@ -310,10 +432,6 @@ export default function GalerieFeed({
                       {selectedPost.caption}
                     </p>
                   )}
-
-                  <p className="gallerySignature">
-                    MÉMOIRE. · DOCUMENTATION ET ARCHIVES
-                  </p>
                 </div>
               )}
 
@@ -336,6 +454,10 @@ export default function GalerieFeed({
           align-items: start;
         }
 
+        .galleryCard {
+          min-width: 0;
+        }
+
         .galleryItem {
           display: block;
           width: 100%;
@@ -356,6 +478,53 @@ export default function GalerieFeed({
           height: auto;
           object-fit: contain;
           border-radius: 6px;
+        }
+
+        .likeButton {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          margin-top: 7px;
+          padding: 5px 8px;
+          border: 0;
+          background: transparent;
+          color: #aaa;
+          font-size: 13px;
+          cursor: pointer;
+        }
+
+        .likeButton span:first-child {
+          font-size: 21px;
+        }
+
+        .likeButton.liked,
+        .modalLike.liked {
+          color: #ed4545;
+        }
+
+        .likeButton:disabled,
+        .modalLike:disabled {
+          opacity: 0.5;
+          cursor: wait;
+        }
+
+        .modalLike {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          width: fit-content;
+          margin: 0 0 24px;
+          padding: 9px 13px;
+          background: #1b1b1b;
+          border: 1px solid #333;
+          border-radius: 5px;
+          color: white;
+          font: 11px 'DM Mono', monospace;
+          cursor: pointer;
+        }
+
+        .modalLike span {
+          font-size: 23px;
         }
 
         .galleryOverlay {
@@ -456,12 +625,6 @@ export default function GalerieFeed({
           font-size: 13px;
           line-height: 1.7;
           white-space: pre-wrap;
-        }
-
-        .gallerySignature {
-          margin-top: 35px;
-          color: #666;
-          font: 10px 'DM Mono', monospace;
         }
 
         .deleteGallery {
