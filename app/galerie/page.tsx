@@ -30,7 +30,7 @@ export default async function Galerie() {
 
         <nav>
           <a href="/">ACCUEIL</a>
-          <a href="/galerie">GALERIE</a>
+          <a href="/galerie" className="active">GALERIE</a>
           <a href="/decouvrir">DÉCOUVRIR</a>
 
           {user ? (
