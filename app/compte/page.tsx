@@ -1,3 +1,4 @@
+
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Feed from "@/components/Feed";
@@ -7,7 +8,9 @@ export const dynamic = "force-dynamic";
 export default async function Compte() {
   const supabase = await createClient();
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     redirect("/connexion");
@@ -21,14 +24,27 @@ export default async function Compte() {
 
   const { data: posts, error: postsError } = await supabase
     .from("posts")
-    .select("id,caption,city,created_at,media_url,media_type,profiles(username)")
+    .select(
+      "id,caption,city,created_at,media_url,media_type,profiles(username)"
+    )
     .eq("user_id", user.id)
-.eq("published", true)
-.order("created_at", { ascending: false });
+    .eq("published", true)
+    .order("created_at", { ascending: false });
+
+  const formattedPosts = (posts ?? []).map((post: any) => ({
+    ...post,
+    profiles: Array.isArray(post.profiles)
+      ? post.profiles[0] ?? { username: "" }
+      : post.profiles ?? { username: "" },
+  }));
+
   return (
     <main>
       <header className="top">
-        <a className="brand" href="/">MÉMOIRE<span>.</span></a>
+        <a className="brand" href="/">
+          MÉMOIRE<span>.</span>
+        </a>
+
         <nav>
           <a href="/">FIL</a>
           <a href="/galerie">GALERIE</a>
@@ -47,20 +63,19 @@ export default async function Compte() {
 
       <section id="feed">
         <h2>Mes publications</h2>
+
         {postsError ? (
-  <p className="notice">Erreur : {postsError.message}</p>
-) : posts && posts.length > 0 ? (
-  <Feed
-    initialPosts={posts.map((post: any) => ({
-      ...post,
-      profiles: Array.isArray(post.profiles)
-        ? post.profiles[0] ?? { username: "" }
-        : post.profiles ?? { username: "" }
-    }))}
-  />
-) : (
-  <p className="muted">Aucune publication trouvée pour ce compte.</p>
-)}
+          <p className="notice">
+            Erreur : {postsError.message}
+          </p>
+        ) : formattedPosts.length > 0 ? (
+          <Feed initialPosts={formattedPosts} />
+        ) : (
+          <p className="muted">
+            Aucune publication trouvée pour ce compte.
+          </p>
+        )}
+      </section>
     </main>
   );
 }
