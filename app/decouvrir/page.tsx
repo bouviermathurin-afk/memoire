@@ -39,9 +39,7 @@ export default function Decouvrir() {
 
       const { data: publications, error: postsError } = await supabase
         .from("posts")
-        .select(
-          "id,user_id,media_url,media_type,caption,city,event_date"
-        )
+        .select("id,user_id,media_url,media_type,caption,city,event_date")
         .eq("published", true)
         .order("created_at", { ascending: false })
         .limit(200);
@@ -58,9 +56,7 @@ export default function Decouvrir() {
         return;
       }
 
-      const userIds = [
-        ...new Set(publications.map((post) => post.user_id)),
-      ];
+      const userIds = [...new Set(publications.map((post) => post.user_id))];
 
       const { data: profiles, error: profilesError } = await supabase
         .from("profiles")
@@ -74,9 +70,7 @@ export default function Decouvrir() {
       }
 
       const postsWithUsernames: Post[] = publications.map((post) => {
-        const profile = profiles?.find(
-          (item) => item.id === post.user_id
-        );
+        const profile = profiles?.find((item) => item.id === post.user_id);
 
         return {
           ...post,
@@ -531,13 +525,7 @@ export default function Decouvrir() {
             padding: 5px;
           }
         }
-      '</style>
-    </main>
-  );
-}
-
-        }
-      '</style>
+      `}</style>
     </main>
   );
 }
