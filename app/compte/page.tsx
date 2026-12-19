@@ -7,6 +7,11 @@ import { createClient } from "@/lib/supabase/client";
 export default function Compte() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
+  const [newUsername, setNewUsername] = useState("");
+  const [userId, setUserId] = useState("");
+  const [profileMessage, setProfileMessage] = useState("");
+  const [savingUsername, setSavingUsername] = useState(false);
+
   const [posts, setPosts] = useState<any[]>([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -31,6 +36,7 @@ export default function Compte() {
         return;
       }
 
+      setUserId(user.id);
       setEmail(user.email || "");
 
       const { data: profile } = await supabase
@@ -39,7 +45,10 @@ export default function Compte() {
         .eq("id", user.id)
         .maybeSingle();
 
-      setUsername(profile?.username || "");
+      const currentUsername = profile?.username || "";
+
+      setUsername(currentUsername);
+      setNewUsername(currentUsername);
 
       const { data, error } = await supabase
         .from("posts")
@@ -61,6 +70,79 @@ export default function Compte() {
 
     loadAccount();
   }, []);
+
+  async function saveUsername() {
+    const cleanUsername = newUsername.trim().toLowerCase();
+
+    if (!/^[a-z0-9._]{3,20}$/.test(cleanUsername)) {
+      setProfileMessage(
+        "Le pseudo doit contenir entre 3 et 20 caractères : lettres, chiffres, points ou tirets bas."
+      );
+      return;
+    }
+
+    if (!userId) return;
+
+    setSavingUsername(true);
+    setProfileMessage("");
+
+    const supabase = createClient();
+
+    const { data: existingUser, error: searchError } = await supabase
+      .from("profiles")
+      .select("id")
+      .ilike("username", cleanUsername)
+      .neq("id", userId)
+      .maybeSingle();
+
+    if (searchError) {
+      setProfileMessage("Erreur : " + searchError.message);
+      setSavingUsername(false);
+      return;
+    }
+
+    if (existingUser) {
+      setProfileMessage("Ce pseudo est déjà utilisé.");
+      setSavingUsername(false);
+      return;
+    }
+
+    const { error } = await supabase
+      .from("profiles")
+      .upsert(
+        {
+          id: userId,
+          username: cleanUsername,
+        },
+        {
+          onConflict: "id",
+        }
+      );
+
+    if (error) {
+      setProfileMessage("Erreur : " + error.message);
+      setSavingUsername(false);
+      return;
+    }
+
+    const { error: metadataError } = await supabase.auth.updateUser({
+      data: { username: cleanUsername },
+    });
+
+    setSavingUsername(false);
+
+    setUsername(cleanUsername);
+    setNewUsername(cleanUsername);
+
+    if (metadataError) {
+      setProfileMessage(
+        "Pseudo enregistré dans le profil, mais les métadonnées n'ont pas été actualisées."
+      );
+      return;
+    }
+
+    setProfileMessage("Ton pseudo a bien été enregistré.");
+  }
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
@@ -234,6 +316,62 @@ export default function Compte() {
         <p className="muted">{email}</p>
       </section>
 
+      <section
+        style={{
+          maxWidth: "650px",
+          margin: "0 auto",
+          padding: "30px 24px 45px",
+          borderBottom: "1px solid #292929",
+        }}
+      >
+        <p className="eyebrow">MON PROFIL</p>
+
+        <h2
+          style={{
+            fontSize: "16px",
+            letterSpacing: "1px",
+            marginBottom: "20px",
+          }}
+        >
+          MON PSEUDO
+        </h2>
+
+        <input
+          type="text"
+          minLength={3}
+          maxLength={20}
+          placeholder="Choisis ton pseudo"
+          value={newUsername}
+          onChange={(e) => setNewUsername(e.target.value)}
+          style={fieldStyle}
+        />
+
+        <p
+          style={{
+            color: "#777",
+            fontSize: "11px",
+            lineHeight: 1.6,
+          }}
+        >
+          Entre 3 et 20 caractères : lettres, chiffres, points ou tirets bas.
+          Ton pseudo sera visible publiquement sur tes publications.
+        </p>
+
+        <button
+          type="button"
+          className="button"
+          onClick={saveUsername}
+          disabled={savingUsername}
+          style={{ marginTop: "10px" }}
+        >
+          {savingUsername ? "ENREGISTREMENT..." : "ENREGISTRER MON PSEUDO"}
+        </button>
+
+        {profileMessage && (
+          <p className="notice">{profileMessage}</p>
+        )}
+      </section>
+
       <section style={{ padding: "30px 6vw 90px" }}>
         <h2
           style={{
@@ -337,8 +475,6 @@ export default function Compte() {
               margin: "auto",
             }}
           >
-            {/* GRANDE PUBLICATION À GAUCHE */}
-
             <div
               style={{
                 background: "#050505",
@@ -376,8 +512,6 @@ export default function Compte() {
               )}
             </div>
 
-            {/* PANNEAU DE DROITE */}
-
             <div
               style={{
                 display: "flex",
@@ -386,8 +520,6 @@ export default function Compte() {
                 minWidth: 0,
               }}
             >
-              {/* EN-TÊTE */}
-
               <div
                 style={{
                   display: "flex",
@@ -427,8 +559,6 @@ export default function Compte() {
                   ×
                 </button>
               </div>
-
-              {/* INFORMATIONS ET MODIFICATION */}
 
               <div
                 style={{
@@ -489,8 +619,6 @@ export default function Compte() {
                   <p className="notice">{message}</p>
                 )}
               </div>
-
-              {/* BOUTONS */}
 
               <div
                 style={{
