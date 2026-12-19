@@ -9,6 +9,7 @@ export default function Publier() {
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [city, setCity] = useState("");
+  const [eventDate, setEventDate] = useState("");
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
@@ -26,7 +27,13 @@ export default function Publier() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+
     if (!file) return;
+
+    if (!eventDate) {
+      setMsg("Veuillez choisir une date.");
+      return;
+    }
 
     setMsg("Envoi…");
 
@@ -60,6 +67,7 @@ export default function Publier() {
       media_type: file.type.startsWith("video") ? "video" : "image",
       caption: caption || null,
       city: city || null,
+      event_date: eventDate,
     });
 
     setMsg(
@@ -70,6 +78,7 @@ export default function Publier() {
       setFile(null);
       setCaption("");
       setCity("");
+      setEventDate("");
     }
   }
 
@@ -130,6 +139,25 @@ export default function Publier() {
                 background: "#141414",
                 border: "1px solid #292929",
                 color: "white",
+              }}
+            />
+
+            <label className="eyebrow">
+              DATE
+            </label>
+
+            <input
+              type="date"
+              required
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "15px",
+                background: "#141414",
+                border: "1px solid #292929",
+                color: "white",
+                colorScheme: "dark",
               }}
             />
 
