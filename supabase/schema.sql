@@ -38,5 +38,4 @@ create policy "Public can view archive files" on storage.objects for select usin
 create policy "Authenticated users upload archive files" on storage.objects for insert to authenticated with check(bucket_id='archives' and (storage.foldername(name))[1]=auth.uid()::text);
 create policy "Owners delete archive files" on storage.objects for delete to authenticated using(bucket_id='archives' and (storage.foldername(name))[1]=auth.uid()::text);
 sb_publishable_YCTFyH4fwloA9rhQwOmAOA_X4_dc_CV
-sb_secret_-pE0xvbCPZEr3xtemOCu7g_7SViBzVD
 https://gyvxpievbpcflezeuwzj.supabase.co/rest/v1/
