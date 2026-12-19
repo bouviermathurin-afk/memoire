@@ -87,7 +87,10 @@ export default function Decouvrir() {
           .limit(200);
 
       if (publicationsError) {
-        console.error("Erreur de chargement des publications :", publicationsError);
+        console.error(
+          "Erreur de chargement des publications :",
+          publicationsError
+        );
         return;
       }
 
@@ -281,6 +284,7 @@ export default function Decouvrir() {
                   <span className="heart">
                     {likedPosts.includes(post.id) ? "♥" : "♡"}
                   </span>
+
                   <span className="likeCount">
                     {likeCounts[post.id] || 0}
                   </span>
@@ -298,17 +302,17 @@ export default function Decouvrir() {
                       ? "Retirer des publications enregistrées"
                       : "Enregistrer cette publication"
                   }
-                  title={
-                    savedPosts.includes(post.id)
-                      ? "Publication enregistrée"
-                      : "Enregistrer"
-                  }
+                  title="Enregistrer"
                 >
                   <svg
                     viewBox="0 0 24 24"
                     width="29"
                     height="29"
-                    fill={savedPosts.includes(post.id) ? "currentColor" : "none"}
+                    fill={
+                      savedPosts.includes(post.id)
+                        ? "currentColor"
+                        : "none"
+                    }
                     stroke="currentColor"
                     strokeWidth="1.8"
                     strokeLinecap="round"
@@ -316,14 +320,6 @@ export default function Decouvrir() {
                   >
                     <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
                   </svg>
-
-                  <span className="saveLabel">
-                    {savingPost === post.id
-                      ? "..."
-                      : savedPosts.includes(post.id)
-                        ? "ENREGISTRÉ"
-                        : "ENREGISTRER"}
-                  </span>
                 </button>
               </div>
 
@@ -505,28 +501,24 @@ export default function Decouvrir() {
         }
 
         .saveButton.saved {
-          color: #ff4058;
+          color: #ffd700;
         }
 
         .saveButton:active svg {
           transform: scale(1.15);
         }
 
-        .saveLabel {
-          font: 8px 'DM Mono', monospace;
-          letter-spacing: 0.5px;
-          white-space: nowrap;
-        }
-
         .discoverCounter {
           position: absolute;
           z-index: 2;
           right: 6vw;
-          bottom: 40px;
+          top: 25px;
+          bottom: auto;
           color: #aaa;
           font: 9px 'DM Mono', monospace;
           letter-spacing: 1px;
           writing-mode: vertical-rl;
+          pointer-events: none;
         }
 
         .status {
@@ -572,7 +564,7 @@ export default function Decouvrir() {
 
           .discoverCounter {
             right: 18px;
-            bottom: 30px;
+            top: 18px;
           }
 
           .discoverMedia {
