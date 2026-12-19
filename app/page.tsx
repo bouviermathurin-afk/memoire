@@ -1,12 +1,10 @@
 
 import { createClient } from "@/lib/supabase/server";
-import Feed from "@/components/Feed";
 import ParallaxBackground from "@/components/ParallaxBackground";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  let posts: any[] = [];
   let isLoggedIn = false;
 
   try {
@@ -17,15 +15,6 @@ export default async function Home() {
     } = await supabase.auth.getUser();
 
     isLoggedIn = !!user;
-
-    const { data } = await supabase
-      .from("posts")
-      .select("id,caption,city,created_at,media_url,media_type,profiles(username)")
-      .eq("published", true)
-      .order("created_at", { ascending: false })
-      .limit(30);
-
-    posts = data ?? [];
   } catch {}
 
   return (
@@ -102,8 +91,6 @@ export default async function Home() {
           </div>
         </section>
 
-        <Feed initialPosts={posts} />
-
         <footer
           style={{
             background: "#000",
@@ -111,6 +98,7 @@ export default async function Home() {
             zIndex: 2,
             padding: "35px 20px",
             color: "white",
+            marginTop: "100px",
           }}
         >
           MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
