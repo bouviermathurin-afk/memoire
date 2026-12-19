@@ -66,8 +66,31 @@ small {
   text-decoration: none;
 }
 
+nav a {
+  position: relative;
+  padding: 10px 0;
+  transition: color 0.2s ease;
+}
+
 nav a:hover {
   color: white;
+}
+
+/* Trait rouge sous l'onglet actif */
+
+nav a.active {
+  color: white;
+}
+
+nav a.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  background: var(--red);
+  border-radius: 2px;
 }
 
 .intro {
