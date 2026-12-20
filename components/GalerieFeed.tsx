@@ -55,7 +55,6 @@ export default function GalerieFeed({
   const isOwner =
     !!currentUserId && selectedPost?.user_id === currentUserId;
 
-  // Ignore les majuscules, minuscules et accents.
   function normalizeText(value: string) {
     return value
       .trim()
@@ -64,14 +63,12 @@ export default function GalerieFeed({
       .replace(/[\u0300-\u036f]/g, "");
   }
 
-  // Découpe le texte en mots et nombres entiers.
   function tokenize(value: string) {
     return normalizeText(value)
       .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean);
   }
 
-  // Ajustement automatique des hauteurs de la grille.
   const resizeGridItems = useCallback(() => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -117,7 +114,6 @@ export default function GalerieFeed({
     };
   }, [posts, searchTerm, resizeGridItems]);
 
-  // Chargement des likes.
   useEffect(() => {
     async function loadLikes() {
       if (posts.length === 0) {
@@ -157,7 +153,6 @@ export default function GalerieFeed({
     loadLikes();
   }, [posts, currentUserId]);
 
-  // Chargement des publications enregistrées.
   useEffect(() => {
     loadSavedPosts(posts.map((post) => post.id));
   }, [posts, loadSavedPosts]);
@@ -196,7 +191,6 @@ export default function GalerieFeed({
     loadUsernames();
   }, [posts]);
 
-  // Classement par popularité, puis par date de publication.
   const sortedPosts = [...posts].sort((a, b) => {
     const likesDifference =
       (likeCounts[b.id] || 0) - (likeCounts[a.id] || 0);
@@ -248,7 +242,6 @@ export default function GalerieFeed({
     setSearchTerm(searchInput.trim());
   }
 
-  // Recherche par mots entiers, sans distinction de casse ou d'accents.
   const searchWords = tokenize(searchTerm);
 
   const filteredPosts = sortedPosts.filter((post) => {
@@ -584,9 +577,12 @@ export default function GalerieFeed({
 
             <div className="galleryDetails">
               <div className="galleryDetailsHeader">
-                <strong>
-                  {isOwner ? "VOTRE PUBLICATION" : "MÉMOIRE."}
-                </strong>
+                <a
+                  className="galleryAuthor"
+                  href={`/profil/${selectedPost.user_id}`}
+                >
+                  @{usernames[selectedPost.user_id] || "Utilisateur"}
+                </a>
 
                 <button
                   type="button"
@@ -995,6 +991,21 @@ export default function GalerieFeed({
           padding-bottom: 18px;
           margin-bottom: 22px;
           font-size: 13px;
+        }
+
+        .galleryAuthor {
+          color: white;
+          text-decoration: none;
+          font-family: 'DM Mono', monospace;
+          font-size: 13px;
+          font-weight: 600;
+          letter-spacing: 0.5px;
+          overflow-wrap: anywhere;
+          transition: color 0.2s ease;
+        }
+
+        .galleryAuthor:hover {
+          color: #bd3449;
         }
 
         .closeGallery {
