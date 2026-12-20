@@ -28,14 +28,34 @@ export default async function ProfilPage({ params }: Props) {
     notFound();
   }
 
-  const { data: posts, error } = await supabase
-    .from("posts")
-    .select(
-      "id, user_id, media_url, media_type, caption, city, event_date, created_at"
-    )
-    .eq("user_id", id)
-    .eq("published", true)
-    .order("created_at", { ascending: false });
+  const [
+    { data: posts, error },
+    followersResult,
+    followingResult,
+  ] = await Promise.all([
+    supabase
+      .from("posts")
+      .select(
+        "id, user_id, media_url, media_type, caption, city, event_date, created_at"
+      )
+      .eq("user_id", id)
+      .eq("published", true)
+      .order("created_at", { ascending: false }),
+
+    supabase
+      .from("follows")
+      .select("id", { count: "exact", head: true })
+      .eq("following_id", id),
+
+    supabase
+      .from("follows")
+      .select("id", { count: "exact", head: true })
+      .eq("follower_id", id),
+  ]);
+
+  const postCount = posts?.length ?? 0;
+  const followersCount = followersResult.count ?? 0;
+  const followingCount = followingResult.count ?? 0;
 
   return (
     <main className="profilePage">
@@ -65,10 +85,19 @@ export default async function ProfilPage({ params }: Props) {
           />
         </div>
 
-        <p className="postCount">
-          {(posts?.length ?? 0)} publication
-          {(posts?.length ?? 0) > 1 ? "s" : ""}
-        </p>
+        <div className="profileStats">
+          <span>
+            <strong>{postCount}</strong> publications
+          </span>
+
+          <span>
+            <strong>{followersCount}</strong> abonnés
+          </span>
+
+          <span>
+            <strong>{followingCount}</strong> abonnements
+          </span>
+        </div>
       </section>
 
       <section className="profilePublications">
@@ -160,13 +189,23 @@ export default async function ProfilPage({ params }: Props) {
           overflow-wrap: anywhere;
         }
 
-        .profileTitle .followContainer {
-          margin-top: 0;
+        .profileStats {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 24px;
+          margin-top: 12px;
+          color: #999;
+          font-family: 'DM Mono', monospace;
+          font-size: 11px;
+          letter-spacing: 0.3px;
         }
 
-        .postCount {
-          color: #999;
+        .profileStats strong {
+          color: white;
           font-size: 13px;
+          font-weight: 600;
+          margin-right: 4px;
         }
 
         .profilePublications {
@@ -214,6 +253,11 @@ export default async function ProfilPage({ params }: Props) {
 
           .profileTitle h1 {
             font-size: clamp(28px, 8vw, 42px);
+          }
+
+          .profileStats {
+            gap: 14px;
+            font-size: 10px;
           }
         }
       `}</style>
