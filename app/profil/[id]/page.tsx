@@ -1,5 +1,6 @@
 
 import ProfilFeed from "@/components/ProfilFeed";
+import FollowButton from "@/components/FollowButton";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 
@@ -54,7 +55,16 @@ export default async function ProfilPage({ params }: Props) {
 
       <section className="profileHeader">
         <p className="eyebrow">PROFIL PUBLIC</p>
-        <h1>@{profile.username || "Utilisateur"}</h1>
+
+        <div className="profileTitle">
+          <h1>@{profile.username || "Utilisateur"}</h1>
+
+          <FollowButton
+            profileId={profile.id}
+            currentUserId={user?.id || null}
+          />
+        </div>
+
         <p className="postCount">
           {(posts?.length ?? 0)} publication
           {(posts?.length ?? 0) > 1 ? "s" : ""}
@@ -137,10 +147,21 @@ export default async function ProfilPage({ params }: Props) {
           letter-spacing: 2px;
         }
 
-        h1 {
+        .profileTitle {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 22px;
+        }
+
+        .profileTitle h1 {
           margin: 15px 0;
           font-size: clamp(32px, 6vw, 58px);
           overflow-wrap: anywhere;
+        }
+
+        .profileTitle .followContainer {
+          margin-top: 0;
         }
 
         .postCount {
@@ -185,6 +206,14 @@ export default async function ProfilPage({ params }: Props) {
           .profilePublications {
             padding-left: 20px;
             padding-right: 20px;
+          }
+
+          .profileTitle {
+            gap: 12px;
+          }
+
+          .profileTitle h1 {
+            font-size: clamp(28px, 8vw, 42px);
           }
         }
       `}</style>
