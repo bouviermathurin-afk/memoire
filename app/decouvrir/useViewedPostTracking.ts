@@ -174,7 +174,7 @@ export function useViewedPostTracking(
     );
 
     function observeArticles() {
-      feedContainer.querySelectorAll(".discoverPost").forEach((article) => {
+      feedContainer!.querySelectorAll(".discoverPost").forEach((article) => {
         if (observedArticles.has(article)) return;
 
         observedArticles.add(article);
