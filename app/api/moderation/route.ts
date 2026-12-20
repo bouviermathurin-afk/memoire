@@ -1,303 +1,360 @@
 
-"use client";
+import { NextResponse } from "next/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
 
-import { useEffect, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
-export default function Publier() {
-  const [file, setFile] = useState<File | null>(null);
-  const [caption, setCaption] = useState("");
-  const [city, setCity] = useState("");
-  const [eventDate, setEventDate] = useState("");
-  const [msg, setMsg] = useState("");
-  const [loading, setLoading] = useState(false);
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
-  const backgroundRef = useRef<HTMLDivElement>(null);
+const ALLOWED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+];
 
-  useEffect(() => {
-    async function checkUser() {
-      const s = createClient();
-      const {
-        data: { user },
-      } = await s.auth.getUser();
+type Decision = "approved" | "review" | "rejected";
 
-      if (!user) {
-        window.location.href = "/connexion";
-      }
-    }
+function jsonResponse(
+  status: number,
+  message: string,
+  extra: Record<string, unknown> = {}
+) {
+  return NextResponse.json(
+    { message, ...extra },
+    { status }
+  );
+}
 
-    checkUser();
-  }, []);
+async function analyzeImage(
+  file: File,
+  caption: string,
+  city: string,
+  eventDate: string
+): Promise<{ decision: Decision; reason: string }> {
+  const apiKey = process.env.OPENAI_API_KEY;
 
-  useEffect(() => {
-    const updateBackground = () => {
-      if (!backgroundRef.current) return;
-
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight;
-
-      const progress =
-        maxScroll > 0 ? window.scrollY / maxScroll : 0;
-
-      backgroundRef.current.style.backgroundPosition =
-        `center top, center ${progress * 100}%`;
+  if (!apiKey) {
+    return {
+      decision: "review",
+      reason: "Analyse automatique indisponible.",
     };
-
-    window.addEventListener("scroll", updateBackground, {
-      passive: true,
-    });
-
-    updateBackground();
-
-    return () => {
-      window.removeEventListener("scroll", updateBackground);
-    };
-  }, []);
-
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    if (loading) return;
-
-    if (!file) {
-      setMsg("Veuillez sélectionner une photo ou une vidéo.");
-      return;
-    }
-
-    if (!eventDate || !city.trim()) {
-      setMsg("Veuillez renseigner la date et le lieu.");
-      return;
-    }
-
-    setLoading(true);
-    setMsg("Envoi et analyse en cours…");
-
-    try {
-      const formData = new FormData();
-
-      formData.append("file", file);
-      formData.append("caption", caption);
-      formData.append("city", city.trim());
-      formData.append("eventDate", eventDate);
-
-      const response = await fetch("/api/moderation", {
-        method: "POST",
-        body: formData,
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        setMsg(result.error || "Une erreur est survenue.");
-        return;
-      }
-
-      if (result.status === "approved") {
-        setMsg("Publication validée et publiée.");
-      } else if (result.status === "review") {
-        setMsg(
-          "Publication reçue. Elle est en attente de vérification humaine."
-        );
-      } else if (result.status === "rejected") {
-        setMsg(
-          "Publication refusée : ce contenu ne correspond pas au sujet de MÉMOIRE."
-        );
-        return;
-      } else {
-        setMsg("Réponse inattendue du serveur.");
-        return;
-      }
-
-      setFile(null);
-      setCaption("");
-      setCity("");
-      setEventDate("");
-
-      e.currentTarget.reset();
-    } catch (error) {
-      console.error("Erreur publication :", error);
-      setMsg("Impossible de contacter le serveur. Réessayez.");
-    } finally {
-      setLoading(false);
-    }
   }
 
-  return (
-    <main style={{ minHeight: "100vh", position: "relative" }}>
-      <div
-        ref={backgroundRef}
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 0,
-          pointerEvents: "none",
-          backgroundImage: `
-            linear-gradient(
-              rgba(0,0,0,0.62),
-              rgba(0,0,0,0.72)
-            ),
-            url("/fond-publier.jpg")
-          `,
-          backgroundSize: "100% 100%, cover",
-          backgroundPosition: "center top, center top",
-          backgroundRepeat: "no-repeat",
-        }}
-      />
+  const bytes = await file.arrayBuffer();
+  const base64 = Buffer.from(bytes).toString("base64");
 
-      <div style={{ position: "relative", zIndex: 1 }}>
-        <header className="top">
-          <a className="brand" href="/">
-            MÉMOIRE<span>.</span>
-          </a>
+  const response = await fetch(
+    "https://api.openai.com/v1/responses",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "gpt-4.1-mini",
+        input: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "input_text",
+                text: `
+Tu es le système de modération documentaire de MÉMOIRE.
 
-          <nav>
-            <a href="/">ACCUEIL</a>
-            <a href="/galerie">GALERIE</a>
-            <a href="/decouvrir">DÉCOUVRIR</a>
-            <a href="/publier" className="active">
-              PUBLIER
-            </a>
-            <a href="/compte">MON COMPTE</a>
-          </nav>
-        </header>
+MÉMOIRE archive uniquement les contenus réellement consacrés aux :
+- manifestations et protestations ;
+- mouvements sociaux ;
+- contestations ;
+- témoignages liés à ces événements ;
+- analyses et reportages sur ces sujets.
 
-        <section className="intro">
-          <p className="eyebrow">CONTRIBUER AUX ARCHIVES</p>
+CONTEXTE :
+Légende : ${caption || "(aucune légende)"}
+Ville : ${city}
+Date : ${eventDate}
 
-          <h1>Publier.</h1>
+RÈGLES :
+1. Une légende vide n'est pas un motif de refus.
+2. Une foule ou une manifestation n'a pas besoin d'être visible.
+3. Une personne qui témoigne, explique ou analyse un mouvement social peut être acceptée.
+4. Une simple mention d'une manifestation dans une légende ne suffit pas si l'image est sans rapport.
+5. Les images documentaires de violences, arrestations, blessures, affrontements ou dégradations pendant une manifestation sont acceptables si le sujet principal est bien la contestation.
+6. Ne refuse jamais une image uniquement parce qu'elle montre de la violence.
+7. Si le rapport avec le sujet est incertain, choisis review.
+8. Refuse uniquement les contenus clairement sans rapport avec MÉMOIRE.
 
-          <p className="muted">
-            Partagez vos photos et vidéos des manifestations.
-          </p>
-        </section>
-
-        <section
-          style={{
-            maxWidth: "650px",
-            margin: "0 auto",
-            padding: "55px 24px 90px",
-          }}
-        >
-          <form
-            onSubmit={submit}
-            style={{
-              display: "grid",
-              gap: "18px",
-            }}
-          >
-            <label className="eyebrow">
-              PHOTO OU VIDÉO
-            </label>
-
-            <input
-              type="file"
-              accept="image/*,video/*"
-              required
-              disabled={loading}
-              onChange={(e) =>
-                setFile(e.target.files?.[0] || null)
-              }
-              style={{
-                width: "100%",
-                padding: "18px",
-                background: "#141414",
-                border: "1px solid #292929",
-                color: "white",
-              }}
-            />
-
-            <label className="eyebrow">
-              DATE
-            </label>
-
-            <input
-              type="date"
-              required
-              disabled={loading}
-              value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "15px",
-                background: "#141414",
-                border: "1px solid #292929",
-                color: "white",
-                font: "13px Manrope, Arial, sans-serif",
-                colorScheme: "dark",
-              }}
-            />
-
-            <label className="eyebrow">
-              LIEU
-            </label>
-
-            <input
-              placeholder="Ville"
-              required
-              disabled={loading}
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "15px",
-                background: "#141414",
-                border: "1px solid #292929",
-                color: "white",
-                font: "13px Manrope, Arial, sans-serif",
-              }}
-            />
-
-            <label className="eyebrow">
-              LÉGENDE
-            </label>
-
-            <textarea
-              placeholder="Ajoutez une légende (facultatif)"
-              disabled={loading}
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-              style={{
-                width: "100%",
-                minHeight: "130px",
-                padding: "15px",
-                background: "#141414",
-                border: "1px solid #292929",
-                color: "white",
-                fontFamily: "Manrope, Arial, sans-serif",
-              }}
-            />
-
-            <button
-              className="button"
-              type="submit"
-              disabled={loading}
-              style={{
-                opacity: loading ? 0.6 : 1,
-                cursor: loading ? "wait" : "pointer",
-              }}
-            >
-              {loading ? "ANALYSE EN COURS…" : "ENVOYER LA PUBLICATION"}
-            </button>
-          </form>
-
-          <p className="notice" aria-live="polite">
-            {msg}
-          </p>
-        </section>
-
-        <footer
-          style={{
-            background: "#000",
-            position: "relative",
-            zIndex: 2,
-            padding: "35px 6vw",
-            color: "white",
-          }}
-        >
-          MÉMOIRE.
-          <span>Documenter. Archiver. Transmettre.</span>
-        </footer>
-      </div>
-    </main>
+Réponds uniquement en JSON :
+{
+  "decision": "approved" | "review" | "rejected",
+  "reason": "explication courte en français"
+}
+                `,
+              },
+              {
+                type: "input_image",
+                image_url: `data:${file.type};base64,${base64}`,
+                detail: "high",
+              },
+            ],
+          },
+        ],
+      }),
+    }
   );
+
+  if (!response.ok) {
+    throw new Error("Erreur pendant l'analyse OpenAI.");
+  }
+
+  const result = await response.json();
+
+  if (!result.output_text) {
+    throw new Error("Réponse OpenAI vide.");
+  }
+
+  let parsed;
+
+  try {
+    parsed = JSON.parse(result.output_text);
+  } catch {
+    throw new Error("Réponse de modération illisible.");
+  }
+
+  const validDecisions: Decision[] = [
+    "approved",
+    "review",
+    "rejected",
+  ];
+
+  if (!validDecisions.includes(parsed.decision)) {
+    throw new Error("Décision de modération invalide.");
+  }
+
+  return {
+    decision: parsed.decision,
+    reason: String(parsed.reason || "Analyse terminée."),
+  };
+}
+
+export async function POST(request: Request) {
+  let uploadedPath: string | null = null;
+
+  try {
+    // 1. Vérifier la connexion
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return jsonResponse(401, "Vous devez être connecté.");
+    }
+
+    // 2. Récupérer le formulaire
+    const formData = await request.formData();
+
+    const file = formData.get("file");
+    const caption = String(formData.get("caption") || "").trim();
+    const city = String(formData.get("city") || "").trim();
+    const eventDate = String(formData.get("eventDate") || "");
+
+    if (!(file instanceof File)) {
+      return jsonResponse(400, "Aucun fichier reçu.");
+    }
+
+    if (!city || !eventDate) {
+      return jsonResponse(400, "La ville et la date sont obligatoires.");
+    }
+
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) ||
+      Number.isNaN(Date.parse(`${eventDate}T00:00:00`))
+    ) {
+      return jsonResponse(400, "La date est invalide.");
+    }
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      return jsonResponse(400, "Format de fichier non accepté.");
+    }
+
+    if (file.size === 0 || file.size > MAX_FILE_SIZE) {
+      return jsonResponse(400, "Fichier vide ou supérieur à 100 Mo.");
+    }
+
+    // 3. Connexion administrative Supabase (serveur uniquement)
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !serviceKey) {
+      throw new Error("Configuration Supabase serveur manquante.");
+    }
+
+    const admin = createSupabaseClient(
+      supabaseUrl,
+      serviceKey,
+      {
+        auth: {
+          autoRefreshToken: false,
+          persistSession: false,
+        },
+      }
+    );
+
+    // 4. Stocker le fichier dans le bucket privé
+    const extension = file.name.split(".").pop()?.toLowerCase() || "bin";
+    const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+
+    const bytes = await file.arrayBuffer();
+
+    const { error: uploadError } = await admin.storage
+      .from("archives-quarantine")
+      .upload(path, bytes, {
+        contentType: file.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw new Error("Impossible de stocker le fichier.");
+    }
+
+    uploadedPath = path;
+
+    // 5. Déterminer le statut de modération
+    const isVideo = file.type.startsWith("video/");
+
+    let decision: Decision = "review";
+    let reason = "Vidéo en attente d'analyse visuelle et audio.";
+
+    if (!isVideo) {
+      try {
+        const analysis = await analyzeImage(
+          file,
+          caption,
+          city,
+          eventDate
+        );
+
+        decision = analysis.decision;
+        reason = analysis.reason;
+      } catch (error) {
+        console.error("Erreur OpenAI :", error);
+
+        decision = "review";
+        reason = "Analyse indisponible : vérification humaine nécessaire.";
+      }
+    }
+
+    // 6. Refuser les contenus hors sujet
+    if (decision === "rejected") {
+      await admin.storage
+        .from("archives-quarantine")
+        .remove([path]);
+
+      uploadedPath = null;
+
+      return jsonResponse(
+        200,
+        "Contenu refusé.",
+        {
+          status: "rejected",
+          reason,
+        }
+      );
+    }
+
+    let mediaUrl = `quarantine:${path}`;
+    let published = false;
+
+    // 7. Transférer uniquement les contenus approuvés
+    if (decision === "approved") {
+      const { data: privateFile, error: downloadError } =
+        await admin.storage
+          .from("archives-quarantine")
+          .download(path);
+
+      if (downloadError || !privateFile) {
+        throw new Error("Impossible de récupérer le fichier validé.");
+      }
+
+      const { error: publicUploadError } = await admin.storage
+        .from("archives")
+        .upload(path, privateFile, {
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (publicUploadError) {
+        throw new Error("Impossible de transférer le fichier validé.");
+      }
+
+      const { error: removeError } = await admin.storage
+        .from("archives-quarantine")
+        .remove([path]);
+
+      if (removeError) {
+        await admin.storage.from("archives").remove([path]);
+        throw new Error("Impossible de finaliser le transfert.");
+      }
+
+      uploadedPath = null;
+
+      const { data } = admin.storage
+        .from("archives")
+        .getPublicUrl(path);
+
+      mediaUrl = data.publicUrl;
+      published = true;
+    }
+
+    // 8. Enregistrer la publication
+    const { error: insertError } = await admin
+      .from("posts")
+      .insert({
+        user_id: user.id,
+        media_url: mediaUrl,
+        media_type: isVideo ? "video" : "image",
+        caption: caption || null,
+        city,
+        event_date: eventDate,
+        published,
+        moderation_status: decision,
+        moderation_reason: reason,
+      });
+
+    if (insertError) {
+      if (published) {
+        await admin.storage.from("archives").remove([path]);
+      }
+
+      throw new Error("Impossible d'enregistrer la publication.");
+    }
+
+    return jsonResponse(
+      200,
+      decision === "approved"
+        ? "Publication validée et publiée."
+        : "Publication reçue, en attente de vérification.",
+      {
+        status: decision,
+      }
+    );
+  } catch (error) {
+    console.error("Erreur API modération :", error);
+
+    return jsonResponse(
+      500,
+      error instanceof Error
+        ? error.message
+        : "Une erreur est survenue."
+    );
+  }
 }
