@@ -68,8 +68,15 @@ export default async function ProfilPage({ params }: Props) {
           <a href="/">ACCUEIL</a>
           <a href="/galerie">GALERIE</a>
           <a href="/decouvrir">DÉCOUVRIR</a>
-          <a href="/publier">PUBLIER</a>
-          <a href="/compte">MON COMPTE</a>
+
+          {user ? (
+            <>
+              <a href="/publier">PUBLIER</a>
+              <a href="/compte">MON COMPTE</a>
+            </>
+          ) : (
+            <a href="/connexion">SE CONNECTER</a>
+          )}
         </nav>
       </header>
 
@@ -264,3 +271,4 @@ export default async function ProfilPage({ params }: Props) {
     </main>
   );
 }
+
