@@ -15,7 +15,10 @@ export type DiscoverPost = {
   username: string;
 };
 
-const PAGE_SIZE = 10;
+type PostCursor = {
+  created_at: string;
+  id: string;
+};
 
 export function useDiscoverPosts() {
   const [posts, setPosts] = useState<DiscoverPost[]>([]);
@@ -24,60 +27,21 @@ export function useDiscoverPosts() {
   const [error, setError] = useState("");
   const [hasMore, setHasMore] = useState(true);
 
-  const cursorRef = useRef<string | null>(null);
+  const cursorRef = useRef<PostCursor | null>(null);
   const viewedIdsRef = useRef<Set<string>>(new Set());
   const loadedIdsRef = useRef<Set<string>>(new Set());
   const loadingRef = useRef(false);
+  const hasMoreRef = useRef(true);
   const userIdRef = useRef<string | null>(null);
 
-  const loadPosts = useCallback(async (userId: string | null) => {
-    if (loadingRef.current) return;
-
-    loadingRef.current = true;
-    userIdRef.current = userId;
-    setLoading(true);
-    setError("");
-    setHasMore(true);
-    setPosts([]);
-    setLoadingMore(false);
-
-    cursorRef.current = null;
-    viewedIdsRef.current = new Set();
-    loadedIdsRef.current = new Set();
-
+  const fetchPosts = useCallback(async (count: number) => {
     const supabase = createClient();
-
-    try {
-      if (userId) {
-        const { data: views, error: viewsError } = await supabase
-          .from("post_views")
-          .select("post_id")
-          .eq("user_id", userId);
-
-        if (viewsError) throw viewsError;
-
-        viewedIdsRef.current = new Set(
-          (views || []).map((view) => view.post_id)
-        );
-      }
-
-      await fetchNextPage(userId);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erreur de chargement."
-      );
-      setLoading(false);
-    } finally {
-      loadingRef.current = false;
-    }
-  }, []);
-
-  const fetchNextPage = useCallback(async (userId: string | null) => {
-    const supabase = createClient();
-    let collected: DiscoverPost[] = [];
+    const collected: DiscoverPost[] = [];
     let reachedEnd = false;
 
-    while (collected.length < PAGE_SIZE && !reachedEnd) {
+    while (collected.length < count && !reachedEnd) {
+      const remaining = count - collected.length;
+
       let query = supabase
         .from("posts")
         .select(
@@ -86,18 +50,21 @@ export function useDiscoverPosts() {
         .eq("published", true)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
-        .limit(PAGE_SIZE);
+        .limit(remaining);
 
-      if (cursorRef.current) {
-        const cursor = cursorRef.current;
+      const cursor = cursorRef.current;
+
+      if (cursor) {
         query = query.or(
-          `created_at.lt.${cursor.split("|")[0]},and(created_at.eq.${cursor.split("|")[0]},id.lt.${cursor.split("|")[1]})`
+          `created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`
         );
       }
 
       const { data: publications, error: postsError } = await query;
 
-      if (postsError) throw postsError;
+      if (postsError) {
+        throw postsError;
+      }
 
       if (!publications?.length) {
         reachedEnd = true;
@@ -105,16 +72,26 @@ export function useDiscoverPosts() {
       }
 
       const lastPost = publications[publications.length - 1];
-      cursorRef.current = `${lastPost.created_at}|${lastPost.id}`;
+
+      cursorRef.current = {
+        created_at: lastPost.created_at,
+        id: lastPost.id,
+      };
 
       const newPublications = publications.filter((post) => {
-        if (loadedIdsRef.current.has(post.id)) return false;
+        if (loadedIdsRef.current.has(post.id)) {
+          return false;
+        }
+
         loadedIdsRef.current.add(post.id);
 
-        return !userId || !viewedIdsRef.current.has(post.id);
+        return (
+          !userIdRef.current ||
+          !viewedIdsRef.current.has(post.id)
+        );
       });
 
-      if (newPublications.length) {
+      if (newPublications.length > 0) {
         const userIds = [
           ...new Set(newPublications.map((post) => post.user_id)),
         ];
@@ -124,57 +101,116 @@ export function useDiscoverPosts() {
           .select("id,username")
           .in("id", userIds);
 
-        if (profilesError) throw profilesError;
+        if (profilesError) {
+          throw profilesError;
+        }
 
         const profileMap = new Map(
           (profiles || []).map((profile) => [
             profile.id,
-            profile.username || "archive",
+            profile.username,
           ])
         );
 
-        collected.push(
-          ...newPublications.map((post) => ({
+        for (const post of newPublications) {
+          collected.push({
             ...post,
             username: profileMap.get(post.user_id) || "archive",
-          }))
-        );
+          });
+        }
       }
 
-      if (publications.length < PAGE_SIZE) {
+      if (publications.length < remaining) {
         reachedEnd = true;
       }
     }
 
+    hasMoreRef.current = !reachedEnd;
+    setHasMore(!reachedEnd);
+
     setPosts((previous) => {
-      const existing = new Set(previous.map((post) => post.id));
+      const existingIds = new Set(previous.map((post) => post.id));
+
       return [
         ...previous,
-        ...collected.filter((post) => !existing.has(post.id)),
+        ...collected.filter((post) => !existingIds.has(post.id)),
       ];
     });
-
-    setHasMore(!reachedEnd);
   }, []);
 
-  const loadMore = useCallback(async () => {
-    if (loadingRef.current || !hasMore) return;
+  const loadPosts = useCallback(async (userId: string | null) => {
+    if (loadingRef.current) return;
+
+    loadingRef.current = true;
+    userIdRef.current = userId;
+
+    setLoading(true);
+    setLoadingMore(false);
+    setError("");
+    setPosts([]);
+    setHasMore(true);
+
+    hasMoreRef.current = true;
+    cursorRef.current = null;
+    viewedIdsRef.current = new Set();
+    loadedIdsRef.current = new Set();
+
+    try {
+      if (userId) {
+        const supabase = createClient();
+
+        const { data: views, error: viewsError } = await supabase
+          .from("post_views")
+          .select("post_id")
+          .eq("user_id", userId);
+
+        if (viewsError) {
+          throw viewsError;
+        }
+
+        viewedIdsRef.current = new Set(
+          (views || []).map((view) => view.post_id)
+        );
+      }
+
+      await fetchPosts(20);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Impossible de charger les archives.";
+
+      setError(message);
+      setPosts([]);
+    } finally {
+      loadingRef.current = false;
+      setLoading(false);
+    }
+  }, [fetchPosts]);
+
+  const loadMore = useCallback(async (count = 1) => {
+    if (loadingRef.current || !hasMoreRef.current || count <= 0) {
+      return;
+    }
 
     loadingRef.current = true;
     setLoadingMore(true);
     setError("");
 
     try {
-      await fetchNextPage(userIdRef.current);
+      await fetchPosts(count);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erreur de chargement."
-      );
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Impossible de charger les publications suivantes.";
+
+      setError(message);
     } finally {
       loadingRef.current = false;
       setLoadingMore(false);
     }
-  }, [fetchNextPage, hasMore]);
+  }, [fetchPosts]);
 
   return {
     posts,
