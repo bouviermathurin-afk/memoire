@@ -14,7 +14,7 @@ export function useViewedPostTracking(
 
     if (!currentContainer || loading || !userId) return;
 
-    const feedContainer: HTMLDivElement = currentContainer;
+    const feedContainer = currentContainer;
 
     const visibleVideos = new Set<HTMLVideoElement>();
     const observedArticles = new Set<Element>();
@@ -78,7 +78,7 @@ export function useViewedPostTracking(
     );
 
     function observeArticles() {
-      feedContainer.querySelectorAll(".discoverPost").forEach((article) => {
+      feedContainer!.querySelectorAll(".discoverPost").forEach((article) => {
         if (!observedArticles.has(article)) {
           observedArticles.add(article);
           observer.observe(article);
@@ -105,7 +105,7 @@ export function useViewedPostTracking(
         window.clearTimeout(timer);
       });
 
-      feedContainer.querySelectorAll("video").forEach((video) => {
+      feedContainer!.querySelectorAll("video").forEach((video) => {
         video.pause();
       });
 
