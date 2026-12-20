@@ -125,7 +125,7 @@ export function useViewedPostTracking(
 
       activeVideo = nextVideo;
 
-      feedContainer.querySelectorAll("video").forEach((video) => {
+      feedContainer!.querySelectorAll("video").forEach((video) => {
         if (video !== activeVideo) {
           clearTimer(video);
           video.pause();
