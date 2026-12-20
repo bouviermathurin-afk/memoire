@@ -185,7 +185,6 @@ export function usePostWatchTracking(
             }
 
             visibleVideos.add(video);
-
             video.addEventListener("ended", onEnded);
 
             void prepareSession(video, postId).then((session) => {
@@ -216,7 +215,7 @@ export function usePostWatchTracking(
                     ) {
                       session.sessionSeconds += 1;
 
-                      if (session.sessionSeconds >= 5) {
+                      if (session.sessionSeconds >= 1) {
                         void flushSession(video, postId, session);
                       }
                     }
