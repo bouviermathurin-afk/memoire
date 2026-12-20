@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import VideoPlayer from "./VideoPlayer";
 import { usePostViews } from "./usePostViews";
@@ -10,13 +10,28 @@ import { useDiscoverLikes } from "./useDiscoverLikes";
 import { useDiscoverSaves } from "./useDiscoverSaves";
 import { useViewedPostTracking } from "./useViewedPostTracking";
 
+const WINDOW_BEHIND = 10;
+const WINDOW_AHEAD = 10;
+const INITIAL_POSTS = 20;
+
 export default function Decouvrir() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [userLoaded, setUserLoaded] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const activeIndexRef = useRef(0);
+  const scrollAdjustingRef = useRef(false);
 
-  const { posts, loading, error, loadPosts } = useDiscoverPosts();
+  const {
+    posts,
+    setPosts,
+    loading,
+    loadingMore,
+    error,
+    hasMore,
+    loadPosts,
+    loadMore,
+  } = useDiscoverPosts();
 
   const { initializeViewedPosts, markAsViewed } =
     usePostViews(currentUserId);
@@ -36,7 +51,6 @@ export default function Decouvrir() {
     toggleSave,
   } = useDiscoverSaves(currentUserId);
 
-  // Détection des publications déjà vues et lecture automatique des vidéos.
   useViewedPostTracking(
     containerRef,
     loading || !userLoaded,
@@ -46,6 +60,8 @@ export default function Decouvrir() {
 
   // Récupération du compte connecté.
   useEffect(() => {
+    let cancelled = false;
+
     async function loadUser() {
       const supabase = createClient();
 
@@ -53,16 +69,24 @@ export default function Decouvrir() {
         data: { user },
       } = await supabase.auth.getUser();
 
+      if (cancelled) return;
+
       setCurrentUserId(user?.id || null);
       setUserLoaded(true);
     }
 
     loadUser();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Chargement des publications déjà vues, des J’aime et des enregistrements.
+  // Chargement initial des publications et de l'historique.
   useEffect(() => {
     if (!userLoaded) return;
+
+    let cancelled = false;
 
     async function initializeFeed() {
       const supabase = createClient();
@@ -83,45 +107,111 @@ export default function Decouvrir() {
         viewedIds = (views || []).map((view) => view.post_id);
       }
 
+      if (cancelled) return;
+
       initializeViewedPosts(viewedIds);
-
       await loadPosts(currentUserId);
-
-      const { data: publications, error: publicationsError } =
-        await supabase
-          .from("posts")
-          .select("id")
-          .eq("published", true)
-          .order("created_at", { ascending: false })
-          .limit(200);
-
-      if (publicationsError) {
-        console.error(
-          "Erreur de chargement des publications :",
-          publicationsError
-        );
-        return;
-      }
-
-      const availableIds = (publications || [])
-        .map((post) => post.id)
-        .filter((id) => !viewedIds.includes(id));
-
-      await Promise.all([
-        loadLikes(availableIds),
-        loadSavedPosts(availableIds),
-      ]);
     }
 
     initializeFeed();
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     userLoaded,
     currentUserId,
     initializeViewedPosts,
     loadPosts,
-    loadLikes,
-    loadSavedPosts,
   ]);
+
+  // Chargement des likes et enregistrements uniquement
+  // pour les publications actuellement présentes dans la fenêtre.
+  useEffect(() => {
+    if (posts.length === 0) return;
+
+    const postIds = posts.map((post) => post.id);
+
+    loadLikes(postIds);
+    loadSavedPosts(postIds);
+  }, [posts, loadLikes, loadSavedPosts]);
+
+  // Maintient 10 publications à venir.
+  useEffect(() => {
+    if (
+      loading ||
+      loadingMore ||
+      !hasMore ||
+      posts.length === 0
+    ) {
+      return;
+    }
+
+    const remainingAhead =
+      posts.length - activeIndexRef.current - 1;
+
+    if (remainingAhead < WINDOW_AHEAD) {
+      void loadMore(WINDOW_AHEAD - remainingAhead);
+    }
+  }, [
+    posts.length,
+    loading,
+    loadingMore,
+    hasMore,
+    loadMore,
+  ]);
+
+  // Gestion de la fenêtre glissante pendant le défilement.
+  const handleFeedScroll = useCallback(() => {
+    const feed = containerRef.current;
+
+    if (!feed || scrollAdjustingRef.current) return;
+
+    const itemHeight = feed.clientHeight;
+
+    if (!itemHeight || posts.length === 0) return;
+
+    const activeIndex = Math.min(
+      posts.length - 1,
+      Math.max(0, Math.round(feed.scrollTop / itemHeight))
+    );
+
+    activeIndexRef.current = activeIndex;
+
+    const remainingAhead = posts.length - activeIndex - 1;
+
+    if (
+      remainingAhead < WINDOW_AHEAD &&
+      hasMore &&
+      !loadingMore
+    ) {
+      void loadMore(WINDOW_AHEAD - remainingAhead);
+    }
+
+    // Retire les publications situées à plus de 10 positions
+    // derrière la publication actuelle.
+    const removeCount = activeIndex - WINDOW_BEHIND;
+
+    if (removeCount > 0) {
+      scrollAdjustingRef.current = true;
+
+      setPosts((previous) => previous.slice(removeCount));
+
+      activeIndexRef.current = WINDOW_BEHIND;
+
+      requestAnimationFrame(() => {
+        if (containerRef.current) {
+          containerRef.current.scrollTop =
+            containerRef.current.scrollTop -
+            removeCount * itemHeight;
+        }
+
+        requestAnimationFrame(() => {
+          scrollAdjustingRef.current = false;
+        });
+      });
+    }
+  }, [posts.length, hasMore, loadingMore, loadMore, setPosts]);
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
@@ -161,7 +251,7 @@ export default function Decouvrir() {
 
       {!userLoaded || loading ? (
         <div className="status">Chargement des archives...</div>
-      ) : error ? (
+      ) : error && posts.length === 0 ? (
         <div className="status">{error}</div>
       ) : posts.length === 0 ? (
         <div className="status">
@@ -170,7 +260,11 @@ export default function Decouvrir() {
             : "Aucune publication pour le moment."}
         </div>
       ) : (
-        <div className="discoverFeed" ref={containerRef}>
+        <div
+          className="discoverFeed"
+          ref={containerRef}
+          onScroll={handleFeedScroll}
+        >
           {posts.map((post) => (
             <article
               className="discoverPost"
