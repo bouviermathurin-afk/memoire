@@ -49,7 +49,7 @@ export default async function ProfilPage({ params }: Props) {
         <p className="eyebrow">PROFIL PUBLIC</p>
         <h1>@{profile.username || "Utilisateur"}</h1>
         <p className="postCount">
-          {posts?.length || 0} publication{posts?.length > 1 ? "s" : ""}
+          {(posts?.length ?? 0)} publication{(posts?.length ?? 0) > 1 ? "s" : ""}
         </p>
       </section>
 
