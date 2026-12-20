@@ -8,6 +8,7 @@ import { usePostViews } from "./usePostViews";
 import { useDiscoverPosts } from "./useDiscoverPosts";
 import { useDiscoverLikes } from "./useDiscoverLikes";
 import { useDiscoverSaves } from "./useDiscoverSaves";
+import { usePostWatchTracking } from "./usePostWatchTracking";
 
 export default function Decouvrir() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -34,6 +35,14 @@ export default function Decouvrir() {
     loadSavedPosts,
     toggleSave,
   } = useDiscoverSaves(currentUserId);
+
+  // Suivi automatique des temps de visionnage et des vidéos terminées.
+  usePostWatchTracking(
+    containerRef,
+    loading || !userLoaded,
+    currentUserId,
+    markAsViewed
+  );
 
   // Récupération du compte connecté.
   useEffect(() => {
@@ -113,73 +122,6 @@ export default function Decouvrir() {
     loadLikes,
     loadSavedPosts,
   ]);
-
-  // Détection des photos et vidéos visibles.
-  useEffect(() => {
-    const container = containerRef.current;
-
-    if (!container || loading || posts.length === 0) return;
-
-    const timers = new Map<Element, number>();
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const article = entry.target as HTMLElement;
-          const video = article.querySelector("video");
-
-          if (entry.isIntersecting) {
-            if (!video) {
-              const postId = article.dataset.postId;
-              if (postId) markAsViewed(postId);
-              return;
-            }
-
-            video.play().then(() => {
-              if (timers.has(article)) return;
-
-              const timer = window.setTimeout(() => {
-                if (!video.paused) {
-                  const postId = article.dataset.postId;
-                  if (postId) markAsViewed(postId);
-                }
-
-                timers.delete(article);
-              }, 2000);
-
-              timers.set(article, timer);
-            }).catch(() => {});
-          } else {
-            const timer = timers.get(article);
-
-            if (timer !== undefined) {
-              window.clearTimeout(timer);
-              timers.delete(article);
-            }
-
-            if (video) {
-              video.pause();
-              video.currentTime = 0;
-            }
-          }
-        });
-      },
-      {
-        root: container,
-        threshold: 0.1,
-      }
-    );
-
-    container.querySelectorAll(".discoverPost").forEach((article) => {
-      observer.observe(article);
-    });
-
-    return () => {
-      observer.disconnect();
-      timers.forEach((timer) => window.clearTimeout(timer));
-      timers.clear();
-    };
-  }, [posts, loading, markAsViewed]);
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
