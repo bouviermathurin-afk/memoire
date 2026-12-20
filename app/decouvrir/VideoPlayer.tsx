@@ -51,6 +51,7 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
         loop
         playsInline
         preload="metadata"
+        onClick={togglePlayback}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onVolumeChange={(event) =>
@@ -58,36 +59,18 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
         }
       />
 
-      <button
-        type="button"
-        className="playButton"
-        onClick={togglePlayback}
-        aria-label={isPlaying ? "Mettre en pause" : "Lire la vidéo"}
-        title={isPlaying ? "Pause" : "Lecture"}
-      >
-        {isPlaying ? (
+      {!isPlaying && (
+        <div className="pauseOverlay" aria-hidden="true">
           <svg
             viewBox="0 0 24 24"
-            width="25"
-            height="25"
+            width="58"
+            height="58"
             fill="white"
-            aria-hidden="true"
-          >
-            <rect x="6" y="4" width="4" height="16" rx="1" />
-            <rect x="14" y="4" width="4" height="16" rx="1" />
-          </svg>
-        ) : (
-          <svg
-            viewBox="0 0 24 24"
-            width="25"
-            height="25"
-            fill="white"
-            aria-hidden="true"
           >
             <path d="M7 4.8c0-.8.9-1.3 1.6-.9l11 6.7a1.6 1.6 0 0 1 0 2.8l-11 6.7c-.7.4-1.6-.1-1.6-.9V4.8Z" />
           </svg>
-        )}
-      </button>
+        </div>
+      )}
 
       <button
         type="button"
@@ -138,12 +121,31 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
           height: 100%;
           object-fit: contain;
           border-radius: 6px;
+          cursor: pointer;
         }
 
-        .playButton,
+        .pauseOverlay {
+          position: absolute;
+          z-index: 4;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%);
+          width: 86px;
+          height: 86px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: rgba(0, 0, 0, 0.48);
+          pointer-events: none;
+          animation: appear 0.18s ease;
+        }
+
         .soundButton {
           position: absolute;
           z-index: 5;
+          right: 6vw;
+          bottom: 25px;
           width: 44px;
           height: 44px;
           display: flex;
@@ -157,27 +159,22 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
           border-radius: 50%;
         }
 
-        .playButton {
-          left: 6vw;
-          bottom: 25px;
-        }
-
-        .soundButton {
-          right: 6vw;
-          bottom: 25px;
-        }
-
-        .playButton svg,
         .soundButton svg {
           display: block;
         }
 
-        @media (max-width: 600px) {
-          .playButton {
-            left: 12px;
-            bottom: 20px;
+        @keyframes appear {
+          from {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.8);
           }
+          to {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+          }
+        }
 
+        @media (max-width: 600px) {
           .soundButton {
             right: 12px;
             bottom: 20px;
