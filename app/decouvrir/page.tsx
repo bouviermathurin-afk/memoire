@@ -36,7 +36,7 @@ export default function Decouvrir() {
     toggleSave,
   } = useDiscoverSaves(currentUserId);
 
-  // Suivi automatique des temps de visionnage et des vidéos terminées.
+  // Détection des publications déjà vues et lecture automatique des vidéos.
   usePostWatchTracking(
     containerRef,
     loading || !userLoaded,
@@ -60,7 +60,7 @@ export default function Decouvrir() {
     loadUser();
   }, []);
 
-  // Chargement des publications, des vues, des J’aime et des enregistrements.
+  // Chargement des publications déjà vues, des J’aime et des enregistrements.
   useEffect(() => {
     if (!userLoaded) return;
 
