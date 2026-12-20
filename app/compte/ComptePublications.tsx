@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useDiscoverSaves } from "@/app/decouvrir/useDiscoverSaves";
 
 type Post = {
   id: string;
@@ -18,8 +19,6 @@ export default function ComptePublications() {
   const [userId, setUserId] = useState("");
   const [username, setUsername] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
-  const [savedPosts, setSavedPosts] = useState<Post[]>([]);
-  const [activeTab, setActiveTab] = useState<"posts" | "saved">("posts");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -27,18 +26,19 @@ export default function ComptePublications() {
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [likingPost, setLikingPost] = useState(false);
-  const [removingSaved, setRemovingSaved] = useState(false);
+
+  const {
+    savedPosts,
+    savingPost,
+    loadSavedPosts,
+    toggleSave,
+  } = useDiscoverSaves(userId || null);
 
   const [editDate, setEditDate] = useState("");
   const [editCity, setEditCity] = useState("");
   const [editCaption, setEditCaption] = useState("");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  const displayedPosts = activeTab === "posts" ? posts : savedPosts;
-  const isOwnPost = selectedPost
-    ? posts.some((post) => post.id === selectedPost.id)
-    : false;
 
   useEffect(() => {
     async function loadAccountPosts() {
@@ -81,53 +81,13 @@ export default function ComptePublications() {
       const publications = (data || []) as Post[];
       setPosts(publications);
 
-      // Chargement des publications enregistrées
-      const { data: savedData, error: savedError } = await supabase
-        .from("saved_posts")
-        .select("post_id")
-        .eq("user_id", user.id);
+      const postIds = publications.map((post) => post.id);
 
-      if (savedError) {
-        setMessage(
-          "Erreur de chargement des publications enregistrées : " +
-            savedError.message
-        );
-      } else if (savedData && savedData.length > 0) {
-        const savedIds = savedData.map((item) => item.post_id);
-
-        const { data: savedPublications, error: savedPostsError } =
-          await supabase
-            .from("posts")
-            .select(
-              "id,caption,city,created_at,event_date,media_url,media_type"
-            )
-            .in("id", savedIds)
-            .eq("published", true)
-            .order("created_at", { ascending: false });
-
-        if (savedPostsError) {
-          setMessage(
-            "Erreur de chargement des publications : " +
-              savedPostsError.message
-          );
-        } else {
-          setSavedPosts((savedPublications || []) as Post[]);
-        }
-      }
-
-      // Chargement des J'aime pour les deux galeries
-      const allPostIds = Array.from(
-        new Set([
-          ...publications.map((post) => post.id),
-          ...(savedData || []).map((item) => item.post_id),
-        ])
-      );
-
-      if (allPostIds.length > 0) {
+      if (postIds.length > 0) {
         const { data: likes, error: likesError } = await supabase
           .from("likes")
           .select("post_id,user_id")
-          .in("post_id", allPostIds);
+          .in("post_id", postIds);
 
         if (likesError) {
           setMessage("Erreur chargement des J'aime : " + likesError.message);
@@ -152,6 +112,11 @@ export default function ComptePublications() {
 
     loadAccountPosts();
   }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    loadSavedPosts(posts.map((post) => post.id));
+  }, [userId, posts, loadSavedPosts]);
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
@@ -211,42 +176,8 @@ export default function ComptePublications() {
     setLikingPost(false);
   }
 
-  async function removeSavedPost(postId: string) {
-    if (!userId || removingSaved) return;
-
-    const confirmRemoval = window.confirm(
-      "Retirer cette publication de vos enregistrements ?"
-    );
-
-    if (!confirmRemoval) return;
-
-    setRemovingSaved(true);
-
-    const supabase = createClient();
-
-    const { error } = await supabase
-      .from("saved_posts")
-      .delete()
-      .eq("post_id", postId)
-      .eq("user_id", userId);
-
-    setRemovingSaved(false);
-
-    if (error) {
-      setMessage("Impossible de retirer cette publication : " + error.message);
-      return;
-    }
-
-    setSavedPosts((current) =>
-      current.filter((post) => post.id !== postId)
-    );
-
-    setSelectedPost(null);
-    setMessage("Publication retirée des enregistrements.");
-  }
-
   async function saveChanges() {
-    if (!selectedPost) return;
+    if (!selectedPost || !userId) return;
 
     if (!editDate || !editCity.trim()) {
       setMessage("La date et le lieu sont obligatoires.");
@@ -293,7 +224,7 @@ export default function ComptePublications() {
   }
 
   async function deletePost() {
-    if (!selectedPost || deleting || !isOwnPost) return;
+    if (!selectedPost || deleting || !userId) return;
 
     if (
       !window.confirm(
@@ -358,10 +289,6 @@ export default function ComptePublications() {
       current.filter((post) => post.id !== selectedPost.id)
     );
 
-    setSavedPosts((current) =>
-      current.filter((post) => post.id !== selectedPost.id)
-    );
-
     setLikeCounts((current) => {
       const updated = { ...current };
       delete updated[selectedPost.id];
@@ -379,32 +306,9 @@ export default function ComptePublications() {
   return (
     <>
       <section className="myPublications">
-        <div className="publicationTabs">
-          <button
-            type="button"
-            className={`tabButton ${activeTab === "posts" ? "active" : ""}`}
-            onClick={() => {
-              setActiveTab("posts");
-              setSelectedPost(null);
-              setMessage("");
-            }}
-          >
-            MES PUBLICATIONS
-            <span>{posts.length}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`tabButton ${activeTab === "saved" ? "active" : ""}`}
-            onClick={() => {
-              setActiveTab("saved");
-              setSelectedPost(null);
-              setMessage("");
-            }}
-          >
-            ENREGISTRÉS
-            <span>{savedPosts.length}</span>
-          </button>
+        <div className="publicationHeading">
+          <h2>MES PUBLICATIONS</h2>
+          <span>{posts.length}</span>
         </div>
 
         {message && !selectedPost && (
@@ -413,52 +317,82 @@ export default function ComptePublications() {
 
         {loading ? (
           <p className="muted">Chargement...</p>
-        ) : displayedPosts.length > 0 ? (
+        ) : posts.length > 0 ? (
           <div className="accountMasonry">
-            {displayedPosts.map((post) => (
-              <div key={post.id} className="accountCard">
-                <button
-                  type="button"
-                  className="accountItem"
-                  onClick={() => openPost(post)}
-                >
-                  {post.media_type === "video" ? (
-                    <video
-                      src={post.media_url}
-                      muted
-                      playsInline
-                      preload="metadata"
-                    />
-                  ) : (
-                    <img
-                      src={post.media_url}
-                      alt={post.caption || "Publication"}
-                      loading="lazy"
-                    />
-                  )}
-                </button>
+            {posts.map((post) => {
+              const liked = likedPosts.includes(post.id);
+              const saved = savedPosts.includes(post.id);
 
-                <button
-                  type="button"
-                  className={`accountLike ${
-                    likedPosts.includes(post.id) ? "liked" : ""
-                  }`}
-                  onClick={() => toggleLike(post.id)}
-                  disabled={likingPost}
-                >
-                  <span className="accountHeart">
-                    {likedPosts.includes(post.id) ? "♥" : "♡"}
-                  </span>
-                  <span>{likeCounts[post.id] || 0}</span>
-                </button>
-              </div>
-            ))}
+              return (
+                <div key={post.id} className="accountCard">
+                  <button
+                    type="button"
+                    className="accountItem"
+                    onClick={() => openPost(post)}
+                  >
+                    {post.media_type === "video" ? (
+                      <video
+                        src={post.media_url}
+                        muted
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <img
+                        src={post.media_url}
+                        alt={post.caption || "Publication"}
+                        loading="lazy"
+                      />
+                    )}
+                  </button>
+
+                  <div className="accountCardActions">
+                    <button
+                      type="button"
+                      className={`accountLike ${liked ? "liked" : ""}`}
+                      onClick={() => toggleLike(post.id)}
+                      disabled={likingPost}
+                      aria-label={liked ? "Retirer le J'aime" : "Aimer"}
+                    >
+                      <span className="accountHeart">
+                        {liked ? "♥" : "♡"}
+                      </span>
+                      <span>{likeCounts[post.id] || 0}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`accountSave ${saved ? "saved" : ""}`}
+                      onClick={() => toggleSave(post.id)}
+                      disabled={savingPost === post.id}
+                      aria-label={
+                        saved
+                          ? "Retirer des publications enregistrées"
+                          : "Enregistrer cette publication"
+                      }
+                      title={saved ? "Retirer des enregistrés" : "Enregistrer"}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="25"
+                        height="25"
+                        fill={saved ? "currentColor" : "none"}
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <p className="muted">
-            {activeTab === "posts"
-              ? "Aucune publication pour le moment."
-              : "Aucune publication enregistrée pour le moment."}
+            Aucune publication pour le moment.
           </p>
         )}
       </section>
@@ -493,9 +427,7 @@ export default function ComptePublications() {
                 <div>
                   <strong>{username}</strong>
                   <p className="eyebrow">
-                    {isOwnPost
-                      ? "MODIFIER LA PUBLICATION"
-                      : "PUBLICATION ENREGISTRÉE"}
+                    MODIFIER LA PUBLICATION
                   </p>
                 </div>
 
@@ -508,111 +440,113 @@ export default function ComptePublications() {
                 </button>
               </div>
 
-              <button
-                type="button"
-                className={`modalLike ${
-                  likedPosts.includes(selectedPost.id) ? "liked" : ""
-                }`}
-                onClick={() => toggleLike(selectedPost.id)}
-                disabled={likingPost}
-              >
-                <span>
-                  {likedPosts.includes(selectedPost.id) ? "♥" : "♡"}
-                </span>
-                {likeCounts[selectedPost.id] || 0} J'AIME
-              </button>
+              <div className="modalActionsTop">
+                <button
+                  type="button"
+                  className={`modalLike ${
+                    likedPosts.includes(selectedPost.id) ? "liked" : ""
+                  }`}
+                  onClick={() => toggleLike(selectedPost.id)}
+                  disabled={likingPost}
+                >
+                  <span>
+                    {likedPosts.includes(selectedPost.id) ? "♥" : "♡"}
+                  </span>
+                  {likeCounts[selectedPost.id] || 0} J'AIME
+                </button>
 
-              {isOwnPost ? (
-                <>
-                  <div className="editFields">
-                    <label>
-                      DATE
-                      <input
-                        type="date"
-                        value={editDate}
-                        onChange={(event) => setEditDate(event.target.value)}
-                        required
-                      />
-                    </label>
-
-                    <label>
-                      LIEU
-                      <input
-                        type="text"
-                        value={editCity}
-                        onChange={(event) => setEditCity(event.target.value)}
-                        placeholder="Ville"
-                        required
-                      />
-                    </label>
-
-                    <label>
-                      LÉGENDE
-                      <textarea
-                        value={editCaption}
-                        onChange={(event) => setEditCaption(event.target.value)}
-                        placeholder="Ajouter une légende..."
-                      />
-                    </label>
-
-                    <p className="currentDate">
-                      DATE ACTUELLE : {formatDate(selectedPost.event_date)}
-                    </p>
-
-                    {message && (
-                      <p className="publicationMessage">{message}</p>
-                    )}
-                  </div>
-
-                  <div className="modalActions">
-                    <button
-                      type="button"
-                      className="saveButton"
-                      onClick={saveChanges}
-                      disabled={editing || deleting}
-                    >
-                      {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
-                    </button>
-
-                    <button
-                      type="button"
-                      className="deleteButton"
-                      onClick={deletePost}
-                      disabled={editing || deleting}
-                    >
-                      {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="savedDetails">
-                    <p>
-                      <strong>DATE :</strong>{" "}
-                      {formatDate(selectedPost.event_date)}
-                    </p>
-                    {selectedPost.city && (
-                      <p>
-                        <strong>LIEU :</strong> {selectedPost.city}
-                      </p>
-                    )}
-                    {selectedPost.caption && (
-                      <p className="savedCaption">{selectedPost.caption}</p>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    className="removeSavedButton"
-                    onClick={() => removeSavedPost(selectedPost.id)}
-                    disabled={removingSaved}
+                <button
+                  type="button"
+                  className={`modalSave ${
+                    savedPosts.includes(selectedPost.id) ? "saved" : ""
+                  }`}
+                  onClick={() => toggleSave(selectedPost.id)}
+                  disabled={savingPost === selectedPost.id}
+                  aria-label={
+                    savedPosts.includes(selectedPost.id)
+                      ? "Retirer des publications enregistrées"
+                      : "Enregistrer cette publication"
+                  }
+                  title="Enregistrer"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="25"
+                    height="25"
+                    fill={
+                      savedPosts.includes(selectedPost.id)
+                        ? "currentColor"
+                        : "none"
+                    }
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   >
-                    {removingSaved
-                      ? "RETRAIT..."
-                      : "RETIRER DES ENREGISTRÉS"}
-                  </button>
-                </>
-              )}
+                    <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+                  </svg>
+                </button>
+              </div>
+
+              <div className="editFields">
+                <label>
+                  DATE
+                  <input
+                    type="date"
+                    value={editDate}
+                    onChange={(event) => setEditDate(event.target.value)}
+                    required
+                  />
+                </label>
+
+                <label>
+                  LIEU
+                  <input
+                    type="text"
+                    value={editCity}
+                    onChange={(event) => setEditCity(event.target.value)}
+                    placeholder="Ville"
+                    required
+                  />
+                </label>
+
+                <label>
+                  LÉGENDE
+                  <textarea
+                    value={editCaption}
+                    onChange={(event) => setEditCaption(event.target.value)}
+                    placeholder="Ajouter une légende..."
+                  />
+                </label>
+
+                <p className="currentDate">
+                  DATE ACTUELLE : {formatDate(selectedPost.event_date)}
+                </p>
+
+                {message && (
+                  <p className="publicationMessage">{message}</p>
+                )}
+              </div>
+
+              <div className="modalActions">
+                <button
+                  type="button"
+                  className="saveButton"
+                  onClick={saveChanges}
+                  disabled={editing || deleting}
+                >
+                  {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
+                </button>
+
+                <button
+                  type="button"
+                  className="deleteButton"
+                  onClick={deletePost}
+                  disabled={editing || deleting}
+                >
+                  {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
+                </button>
+              </div>
 
               <p className="modalSignature">
                 MÉMOIRE. · DOCUMENTATION ET ARCHIVES
@@ -627,40 +561,25 @@ export default function ComptePublications() {
           padding: 30px 6vw 90px;
         }
 
-        .publicationTabs {
-          display: flex;
-          gap: 30px;
-          border-bottom: 1px solid #333;
-          margin-bottom: 25px;
-        }
-
-        .tabButton {
+        .publicationHeading {
           display: flex;
           align-items: center;
-          gap: 9px;
-          padding: 0 0 15px;
-          border: none;
-          border-bottom: 2px solid transparent;
-          margin-bottom: -1px;
-          background: transparent;
-          color: #888;
+          gap: 12px;
+          border-bottom: 1px solid #333;
+          margin-bottom: 25px;
+          padding-bottom: 15px;
+        }
+
+        .publicationHeading h2 {
+          margin: 0;
+          color: white;
           font: 11px 'DM Mono', monospace;
           letter-spacing: 1px;
-          cursor: pointer;
         }
 
-        .tabButton span {
+        .publicationHeading span {
           color: #777;
-          font-size: 10px;
-        }
-
-        .tabButton.active {
-          color: white;
-          border-bottom-color: white;
-        }
-
-        .tabButton.active span {
-          color: white;
+          font: 10px 'DM Mono', monospace;
         }
 
         .accountMasonry {
@@ -699,18 +618,29 @@ export default function ComptePublications() {
           object-fit: contain;
         }
 
-        .accountLike {
+        .accountCardActions {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 8px;
+          background: #111;
+        }
+
+        .accountLike,
+        .accountSave {
           display: flex;
           align-items: center;
           justify-content: center;
           gap: 7px;
-          width: 100%;
-          padding: 9px;
+          padding: 9px 5px;
           border: none;
-          background: #111;
+          background: transparent;
           color: #ddd;
-          font: 11px 'DM Mono', monospace;
           cursor: pointer;
+        }
+
+        .accountLike {
+          font: 11px 'DM Mono', monospace;
         }
 
         .accountHeart {
@@ -721,6 +651,30 @@ export default function ComptePublications() {
         .accountLike.liked,
         .modalLike.liked {
           color: #ff3b5c;
+        }
+
+        .accountSave,
+        .modalSave {
+          color: white;
+          transition: color 0.2s ease;
+        }
+
+        .accountSave.saved,
+        .modalSave.saved {
+          color: #ffd700;
+        }
+
+        .accountSave:active svg,
+        .modalSave:active svg {
+          transform: scale(1.15);
+        }
+
+        .accountLike:disabled,
+        .accountSave:disabled,
+        .modalLike:disabled,
+        .modalSave:disabled {
+          opacity: 0.5;
+          cursor: wait;
         }
 
         .postOverlay {
@@ -794,13 +748,19 @@ export default function ComptePublications() {
           cursor: pointer;
         }
 
+        .modalActionsTop {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 22px;
+        }
+
         .modalLike {
           display: flex;
           align-items: center;
           gap: 9px;
           width: fit-content;
           padding: 9px 13px;
-          margin-bottom: 22px;
           border: 1px solid #444;
           background: transparent;
           color: white;
@@ -811,6 +771,17 @@ export default function ComptePublications() {
         .modalLike span {
           font-size: 22px;
           line-height: 1;
+        }
+
+        .modalSave {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 8px 11px;
+          border: 1px solid #444;
+          border-radius: 0;
+          background: transparent;
+          cursor: pointer;
         }
 
         .editFields {
@@ -853,24 +824,6 @@ export default function ComptePublications() {
           padding-top: 15px;
         }
 
-        .savedDetails {
-          flex: 1;
-          color: #ccc;
-          font-size: 13px;
-          line-height: 1.8;
-        }
-
-        .savedDetails strong {
-          color: #888;
-          font: 10px 'DM Mono', monospace;
-          letter-spacing: 1px;
-        }
-
-        .savedCaption {
-          margin-top: 20px;
-          white-space: pre-wrap;
-        }
-
         .modalActions {
           display: grid;
           gap: 12px;
@@ -878,8 +831,7 @@ export default function ComptePublications() {
         }
 
         .saveButton,
-        .deleteButton,
-        .removeSavedButton {
+        .deleteButton {
           width: 100%;
           padding: 14px;
           background: transparent;
@@ -893,12 +845,6 @@ export default function ComptePublications() {
         .deleteButton {
           color: #e45b55;
           border-color: #7e302c;
-        }
-
-        .removeSavedButton {
-          color: #ddd;
-          border-color: #555;
-          margin-top: 25px;
         }
 
         .modalSignature {
@@ -928,14 +874,6 @@ export default function ComptePublications() {
 
           .accountCard {
             margin-bottom: 10px;
-          }
-
-          .publicationTabs {
-            gap: 20px;
-          }
-
-          .tabButton {
-            font-size: 10px;
           }
 
           .postOverlay {
