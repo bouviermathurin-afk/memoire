@@ -12,7 +12,6 @@ import { useViewedPostTracking } from "./useViewedPostTracking";
 
 const WINDOW_BEHIND = 10;
 const WINDOW_AHEAD = 10;
-const INITIAL_POSTS = 20;
 
 export default function Decouvrir() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -125,8 +124,7 @@ export default function Decouvrir() {
     loadPosts,
   ]);
 
-  // Chargement des likes et enregistrements uniquement
-  // pour les publications actuellement présentes dans la fenêtre.
+  // Chargement des likes et enregistrements.
   useEffect(() => {
     if (posts.length === 0) return;
 
@@ -161,7 +159,7 @@ export default function Decouvrir() {
     loadMore,
   ]);
 
-  // Gestion de la fenêtre glissante pendant le défilement.
+  // Gestion de la fenêtre glissante.
   const handleFeedScroll = useCallback(() => {
     const feed = containerRef.current;
 
@@ -188,8 +186,6 @@ export default function Decouvrir() {
       void loadMore(WINDOW_AHEAD - remainingAhead);
     }
 
-    // Retire les publications situées à plus de 10 positions
-    // derrière la publication actuelle.
     const removeCount = activeIndex - WINDOW_BEHIND;
 
     if (removeCount > 0) {
@@ -286,9 +282,12 @@ export default function Decouvrir() {
               <div className="discoverGradient" />
 
               <div className="discoverInfo">
-                <p className="discoverAuthor">
+                <a
+                  className="discoverAuthor"
+                  href={`/profil/${post.user_id}`}
+                >
                   @{post.username}
-                </p>
+                </a>
 
                 <p className="discoverDate">
                   {formatDate(post.event_date)}
@@ -458,19 +457,28 @@ export default function Decouvrir() {
           right: 110px;
           bottom: 35px;
           max-width: 650px;
-          pointer-events: none;
         }
 
         .discoverAuthor {
+          display: inline-block;
           font-size: 15px;
           font-weight: 800;
           margin: 0 0 10px;
+          text-decoration: none;
+          color: white;
+          pointer-events: auto;
+          cursor: pointer;
+        }
+
+        .discoverAuthor:hover {
+          text-decoration: underline;
         }
 
         .discoverDate {
           font: 11px 'DM Mono', monospace;
           color: #ddd;
           margin-bottom: 12px;
+          pointer-events: none;
         }
 
         .discoverCaption {
@@ -478,6 +486,7 @@ export default function Decouvrir() {
           line-height: 1.6;
           white-space: pre-wrap;
           color: #eee;
+          pointer-events: none;
         }
 
         .discoverActions {
