@@ -8,7 +8,7 @@ import { usePostViews } from "./usePostViews";
 import { useDiscoverPosts } from "./useDiscoverPosts";
 import { useDiscoverLikes } from "./useDiscoverLikes";
 import { useDiscoverSaves } from "./useDiscoverSaves";
-import { usePostWatchTracking } from "./usePostWatchTracking";
+import { useViewedPostTracking } from "./useViewedPostTracking";
 
 export default function Decouvrir() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export default function Decouvrir() {
   } = useDiscoverSaves(currentUserId);
 
   // Détection des publications déjà vues et lecture automatique des vidéos.
-  usePostWatchTracking(
+  useViewedPostTracking(
     containerRef,
     loading || !userLoaded,
     currentUserId,
