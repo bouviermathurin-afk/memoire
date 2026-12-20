@@ -10,9 +10,11 @@ export function useViewedPostTracking(
   markAsViewed: (postId: string) => Promise<void>
 ) {
   useEffect(() => {
-    const feedContainer = containerRef.current;
+    const currentContainer = containerRef.current;
 
-    if (!feedContainer || loading || !userId) return;
+    if (!currentContainer || loading || !userId) return;
+
+    const feedContainer: HTMLDivElement = currentContainer;
 
     const visibleVideos = new Set<HTMLVideoElement>();
     const observedArticles = new Set<Element>();
@@ -76,14 +78,12 @@ export function useViewedPostTracking(
     );
 
     function observeArticles() {
-      feedContainer
-        .querySelectorAll(".discoverPost")
-        .forEach((article) => {
-          if (!observedArticles.has(article)) {
-            observedArticles.add(article);
-            observer.observe(article);
-          }
-        });
+      feedContainer.querySelectorAll(".discoverPost").forEach((article) => {
+        if (!observedArticles.has(article)) {
+          observedArticles.add(article);
+          observer.observe(article);
+        }
+      });
     }
 
     observeArticles();
