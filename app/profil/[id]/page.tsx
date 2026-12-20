@@ -1,4 +1,4 @@
-
+import ProfilFeed from "@/components/ProfilFeed";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 
