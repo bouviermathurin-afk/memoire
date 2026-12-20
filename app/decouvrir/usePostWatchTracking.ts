@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, type RefObject } from "react";
@@ -9,9 +10,12 @@ export function usePostWatchTracking(
   markAsViewed: (postId: string) => Promise<void>
 ) {
   useEffect(() => {
-    const container = containerRef.current;
+    const currentContainer = containerRef.current;
 
-    if (!container || loading || !userId) return;
+    if (!currentContainer || loading || !userId) return;
+
+    // Référence non nullable pour éviter l'erreur TypeScript.
+    const feedContainer: HTMLDivElement = currentContainer;
 
     const visibleVideos = new Set<HTMLVideoElement>();
     const observedArticles = new Set<Element>();
@@ -69,13 +73,13 @@ export function usePostWatchTracking(
         });
       },
       {
-        root: container,
+        root: feedContainer,
         threshold: 0.1,
       }
     );
 
     function observeArticles() {
-      container.querySelectorAll(".discoverPost").forEach((article) => {
+      feedContainer.querySelectorAll(".discoverPost").forEach((article) => {
         if (!observedArticles.has(article)) {
           observedArticles.add(article);
           observer.observe(article);
@@ -89,7 +93,7 @@ export function usePostWatchTracking(
       observeArticles();
     });
 
-    mutationObserver.observe(container, {
+    mutationObserver.observe(feedContainer, {
       childList: true,
       subtree: true,
     });
@@ -102,7 +106,7 @@ export function usePostWatchTracking(
         window.clearTimeout(timer);
       });
 
-      container.querySelectorAll("video").forEach((video) => {
+      feedContainer.querySelectorAll("video").forEach((video) => {
         video.pause();
       });
 
