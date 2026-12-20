@@ -122,9 +122,9 @@ export default function FollowButton({
           gap: 9px;
           min-width: 122px;
           padding: 11px 19px;
-          border: 1px solid #e63946;
+          border: 1px solid #9f2638;
           border-radius: 2px;
-          background: #e63946;
+          background: #9f2638;
           color: white;
           font-family: 'DM Mono', monospace;
           font-size: 10px;
@@ -135,16 +135,16 @@ export default function FollowButton({
         }
 
         .followButton:hover:not(:disabled) {
-          background: #ff4b57;
-          border-color: #ff4b57;
+          background: #bd3449;
+          border-color: #bd3449;
           box-shadow: 0 0 18px rgba(230, 57, 70, 0.3);
           transform: translateY(-2px);
         }
 
         .followButton.following {
           background: transparent;
-          color: #e63946;
-          border-color: #e63946;
+          color: #9f2638;
+          border-color: #9f2638;
         }
 
         .followButton.following:hover:not(:disabled) {
