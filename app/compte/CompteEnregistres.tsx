@@ -21,9 +21,14 @@ type SavedPost = {
 
 export default function CompteEnregistres() {
   const [posts, setPosts] = useState<SavedPost[]>([]);
+  const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [removingId, setRemovingId] = useState<string | null>(null);
+
+  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
+  const [likedPosts, setLikedPosts] = useState<string[]>([]);
+  const [likingPost, setLikingPost] = useState(false);
 
   const loadSavedPosts = useCallback(async () => {
     const supabase = createClient();
@@ -40,6 +45,8 @@ export default function CompteEnregistres() {
       setLoading(false);
       return;
     }
+
+    setUserId(user.id);
 
     const { data, error: savedError } = await supabase
       .from("saved_posts")
@@ -105,12 +112,92 @@ export default function CompteEnregistres() {
     });
 
     setPosts(formattedPosts);
+
+    const postIds = formattedPosts.map((item) => item.post.id);
+
+    if (postIds.length > 0) {
+      const { data: likes, error: likesError } = await supabase
+        .from("likes")
+        .select("post_id,user_id")
+        .in("post_id", postIds);
+
+      if (likesError) {
+        console.error("Erreur de chargement des J'aime :", likesError);
+      } else if (likes) {
+        const counts: Record<string, number> = {};
+
+        likes.forEach((like) => {
+          counts[like.post_id] = (counts[like.post_id] || 0) + 1;
+        });
+
+        setLikeCounts(counts);
+        setLikedPosts(
+          likes
+            .filter((like) => like.user_id === user.id)
+            .map((like) => like.post_id)
+        );
+      }
+    } else {
+      setLikeCounts({});
+      setLikedPosts([]);
+    }
+
     setLoading(false);
   }, []);
 
   useEffect(() => {
     loadSavedPosts();
   }, [loadSavedPosts]);
+
+  async function toggleLike(postId: string) {
+    if (!userId || likingPost) return;
+
+    const supabase = createClient();
+    const alreadyLiked = likedPosts.includes(postId);
+
+    setLikingPost(true);
+
+    if (alreadyLiked) {
+      const { error: likeError } = await supabase
+        .from("likes")
+        .delete()
+        .eq("post_id", postId)
+        .eq("user_id", userId);
+
+      if (likeError) {
+        alert("Impossible de retirer votre J'aime : " + likeError.message);
+      } else {
+        setLikedPosts((previous) =>
+          previous.filter((id) => id !== postId)
+        );
+
+        setLikeCounts((previous) => ({
+          ...previous,
+          [postId]: Math.max((previous[postId] || 0) - 1, 0),
+        }));
+      }
+    } else {
+      const { error: likeError } = await supabase
+        .from("likes")
+        .insert({
+          post_id: postId,
+          user_id: userId,
+        });
+
+      if (likeError) {
+        alert("Impossible d'ajouter votre J'aime : " + likeError.message);
+      } else {
+        setLikedPosts((previous) => [...previous, postId]);
+
+        setLikeCounts((previous) => ({
+          ...previous,
+          [postId]: (previous[postId] || 0) + 1,
+        }));
+      }
+    }
+
+    setLikingPost(false);
+  }
 
   async function removeSavedPost(savedId: string) {
     const supabase = createClient();
@@ -120,7 +207,8 @@ export default function CompteEnregistres() {
     const { error: deleteError } = await supabase
       .from("saved_posts")
       .delete()
-      .eq("id", savedId);
+      .eq("id", savedId)
+      .eq("user_id", userId);
 
     if (deleteError) {
       console.error(deleteError);
@@ -137,223 +225,242 @@ export default function CompteEnregistres() {
   }
 
   return (
-    <section className="savedSection">
-      <div className="savedHeader">
-        <div>
-          <span className="eyebrow">VOTRE SÉLECTION</span>
+    <>
+      <section className="myPublications">
+        <div className="publicationHeading">
           <h2>ENREGISTRÉS</h2>
-          <p>Les archives que vous souhaitez retrouver.</p>
+          <span>{posts.length}</span>
         </div>
 
-        <span className="savedCount">
-          {posts.length.toString().padStart(2, "0")}
-        </span>
-      </div>
+        {error && (
+          <p className="publicationMessage">{error}</p>
+        )}
 
-      {loading ? (
-        <p className="savedMessage">Chargement des publications...</p>
-      ) : error ? (
-        <p className="savedMessage">{error}</p>
-      ) : posts.length === 0 ? (
-        <p className="savedMessage">
-          Vous n'avez pas encore enregistré de publication.
-        </p>
-      ) : (
-        <div className="savedGrid">
-          {posts.map((item) => (
-            <article className="savedCard" key={item.id}>
-              <a
-                className="savedMedia"
-                href={`/galerie`}
-                aria-label="Retrouver cette publication dans la galerie"
-              >
-                {item.post.media_type === "video" ? (
-                  <video
-                    src={item.post.media_url}
-                    muted
-                    playsInline
-                    preload="metadata"
-                  />
-                ) : (
-                  <img
-                    src={item.post.media_url}
-                    alt={item.post.caption || "Publication enregistrée"}
-                    loading="lazy"
-                  />
-                )}
+        {loading ? (
+          <p className="muted">Chargement...</p>
+        ) : posts.length > 0 ? (
+          <div className="accountMasonry">
+            {posts.map((item) => {
+              const post = item.post;
+              const liked = likedPosts.includes(post.id);
 
-                {item.post.media_type === "video" && (
-                  <span className="videoLabel">VIDÉO</span>
-                )}
-              </a>
+              return (
+                <div key={item.id} className="accountCard">
+                  <a
+                    className="accountItem"
+                    href="/galerie"
+                    aria-label="Retrouver cette publication dans la galerie"
+                  >
+                    {post.media_type === "video" ? (
+                      <video
+                        src={post.media_url}
+                        muted
+                        playsInline
+                        preload="metadata"
+                      />
+                    ) : (
+                      <img
+                        src={post.media_url}
+                        alt={post.caption || "Publication enregistrée"}
+                        loading="lazy"
+                      />
+                    )}
+                  </a>
 
-              <div className="savedDetails">
-                <div>
-                  <span className="savedAuthor">
-                    @{item.post.username}
-                  </span>
+                  <div className="accountCardActions">
+                    <button
+                      type="button"
+                      className={`accountLike ${liked ? "liked" : ""}`}
+                      onClick={() => toggleLike(post.id)}
+                      disabled={likingPost}
+                      aria-label={liked ? "Retirer le J'aime" : "Aimer"}
+                    >
+                      <span className="accountHeart">
+                        {liked ? "♥" : "♡"}
+                      </span>
+                      <span>{likeCounts[post.id] || 0}</span>
+                    </button>
 
-                  {item.post.city && (
-                    <span className="savedCity">
-                      {item.post.city}
-                    </span>
-                  )}
+                    <button
+                      type="button"
+                      className="accountSave saved"
+                      onClick={() => removeSavedPost(item.id)}
+                      disabled={removingId === item.id}
+                      aria-label="Retirer des publications enregistrées"
+                      title="Retirer des enregistrés"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="25"
+                        height="25"
+                        fill="currentColor"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => removeSavedPost(item.id)}
-                  disabled={removingId === item.id}
-                  aria-label="Retirer des publications enregistrées"
-                >
-                  {removingId === item.id ? "..." : "RETIRER ×"}
-                </button>
-              </div>
-
-              {item.post.caption && (
-                <p className="savedCaption">{item.post.caption}</p>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        ) : (
+          <p className="muted">
+            Vous n'avez pas encore enregistré de publication.
+          </p>
+        )}
+      </section>
 
       <style jsx>{`
-        .savedSection {
+        .myPublications {
+          padding: 30px 6vw 90px;
           width: 100%;
-          color: #fff;
+          color: white;
         }
 
-        .savedHeader {
+        .publicationHeading {
           display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          padding-bottom: 24px;
-          border-bottom: 1px solid #303030;
+          align-items: center;
+          gap: 12px;
+          border-bottom: 1px solid #333;
           margin-bottom: 25px;
+          padding-bottom: 15px;
         }
 
-        .eyebrow {
-          color: #999;
-          font: 10px 'DM Mono', monospace;
-          letter-spacing: 2px;
-        }
-
-        h2 {
-          margin: 9px 0;
-          font-size: 25px;
+        .publicationHeading h2 {
+          margin: 0;
+          color: white;
+          font: 11px 'DM Mono', monospace;
           letter-spacing: 1px;
         }
 
-        .savedHeader p {
-          margin: 0;
-          color: #999;
-          font-size: 12px;
+        .publicationHeading span {
+          color: #777;
+          font: 10px 'DM Mono', monospace;
         }
 
-        .savedCount {
-          font: 22px 'DM Mono', monospace;
-          color: #aaa;
+        .accountMasonry {
+          column-count: 6;
+          column-gap: 14px;
+          width: 100%;
         }
 
-        .savedMessage {
-          padding: 45px 10px;
-          color: #999;
-          text-align: center;
-          font-size: 13px;
-        }
-
-        .savedGrid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 18px;
-        }
-
-        .savedCard {
-          min-width: 0;
-          overflow: hidden;
-        }
-
-        .savedMedia {
+        .accountCard {
+          display: inline-block;
+          width: 100%;
+          margin: 0 0 14px;
+          break-inside: avoid;
+          vertical-align: top;
           position: relative;
-          display: block;
-          width: 100%;
-          aspect-ratio: 4 / 5;
-          background: #171717;
+          background: #111;
+          border-radius: 6px;
           overflow: hidden;
         }
 
-        .savedMedia img,
-        .savedMedia video {
+        .accountItem {
+          display: block;
           width: 100%;
-          height: 100%;
-          display: block;
-          object-fit: cover;
-        }
-
-        .videoLabel {
-          position: absolute;
-          right: 9px;
-          bottom: 9px;
-          padding: 5px 7px;
-          background: rgba(0, 0, 0, 0.7);
-          font: 9px 'DM Mono', monospace;
-        }
-
-        .savedDetails {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 8px;
-          padding-top: 10px;
-        }
-
-        .savedAuthor {
-          display: block;
-          font-size: 12px;
-          font-weight: 700;
-        }
-
-        .savedCity {
-          display: block;
-          margin-top: 4px;
-          color: #888;
-          font-size: 10px;
-        }
-
-        .savedDetails button {
-          flex-shrink: 0;
+          padding: 0;
           border: 0;
           background: transparent;
-          color: #aaa;
-          font: 9px 'DM Mono', monospace;
+          cursor: pointer;
+          line-height: 0;
+          text-decoration: none;
+        }
+
+        .accountItem img,
+        .accountItem video {
+          display: block;
+          width: 100%;
+          height: auto;
+          object-fit: contain;
+        }
+
+        .accountCardActions {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 8px;
+          background: #111;
+        }
+
+        .accountLike,
+        .accountSave {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 9px 5px;
+          border: none;
+          background: transparent;
+          color: #ddd;
           cursor: pointer;
         }
 
-        .savedDetails button:hover {
-          color: #ff4058;
+        .accountLike {
+          font: 11px 'DM Mono', monospace;
         }
 
-        .savedDetails button:disabled {
+        .accountHeart {
+          font-size: 20px;
+          line-height: 1;
+        }
+
+        .accountLike.liked {
+          color: #ff3b5c;
+        }
+
+        .accountSave {
+          color: white;
+          transition: color 0.2s ease;
+        }
+
+        .accountSave.saved {
+          color: #ffd700;
+        }
+
+        .accountSave:active svg {
+          transform: scale(1.15);
+        }
+
+        .accountLike:disabled,
+        .accountSave:disabled {
           opacity: 0.5;
           cursor: wait;
         }
 
-        .savedCaption {
-          margin: 9px 0 0;
-          color: #bbb;
-          font-size: 11px;
-          line-height: 1.5;
-          overflow-wrap: anywhere;
+        .muted {
+          padding: 35px 0;
+          color: #888;
+          font-size: 13px;
+        }
+
+        .publicationMessage {
+          color: #ddd;
+          font-size: 13px;
+          line-height: 1.6;
+        }
+
+        @media (max-width: 1100px) {
+          .accountMasonry {
+            column-count: 4;
+          }
         }
 
         @media (max-width: 700px) {
-          .savedGrid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
+          .accountMasonry {
+            column-count: 2;
+            column-gap: 10px;
+          }
+
+          .accountCard {
+            margin-bottom: 10px;
           }
         }
       `}</style>
-    </section>
+    </>
   );
 }
