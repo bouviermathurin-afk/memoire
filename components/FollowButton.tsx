@@ -14,50 +14,37 @@ export default function FollowButton({
   currentUserId,
 }: Props) {
   const [isFollowing, setIsFollowing] = useState(false);
-  const [followersCount, setFollowersCount] = useState(0);
-  const [followingCount, setFollowingCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadFollowData() {
-      const supabase = createClient();
-
-      const [followersResult, followingResult] = await Promise.all([
-        supabase
-          .from("follows")
-          .select("id", { count: "exact", head: true })
-          .eq("following_id", profileId),
-
-        supabase
-          .from("follows")
-          .select("id", { count: "exact", head: true })
-          .eq("follower_id", profileId),
-      ]);
-
-      let following = false;
-
-      if (currentUserId && currentUserId !== profileId) {
-        const { data } = await supabase
-          .from("follows")
-          .select("id")
-          .eq("follower_id", currentUserId)
-          .eq("following_id", profileId)
-          .maybeSingle();
-
-        following = !!data;
+    async function checkFollow() {
+      if (!currentUserId || currentUserId === profileId) {
+        setLoading(false);
+        return;
       }
 
+      const supabase = createClient();
+
+      const { data, error } = await supabase
+        .from("follows")
+        .select("id")
+        .eq("follower_id", currentUserId)
+        .eq("following_id", profileId)
+        .maybeSingle();
+
       if (!cancelled) {
-        setFollowersCount(followersResult.count ?? 0);
-        setFollowingCount(followingResult.count ?? 0);
-        setIsFollowing(following);
+        if (error) {
+          console.error("Erreur de vérification du suivi :", error);
+        } else {
+          setIsFollowing(!!data);
+        }
         setLoading(false);
       }
     }
 
-    loadFollowData();
+    checkFollow();
 
     return () => {
       cancelled = true;
@@ -87,7 +74,6 @@ export default function FollowButton({
         alert("Impossible de vous désabonner : " + error.message);
       } else {
         setIsFollowing(false);
-        setFollowersCount((count) => Math.max(0, count - 1));
       }
     } else {
       const { error } = await supabase
@@ -101,73 +87,92 @@ export default function FollowButton({
         alert("Impossible de suivre ce créateur : " + error.message);
       } else {
         setIsFollowing(true);
-        setFollowersCount((count) => count + 1);
       }
     }
 
     setLoading(false);
   }
 
+  if (currentUserId === profileId) return null;
+
   return (
-    <div className="followContainer">
-      {currentUserId !== profileId && (
-        <button
-          type="button"
-          className={`followButton ${isFollowing ? "following" : ""}`}
-          onClick={toggleFollow}
-          disabled={loading}
-        >
-          {loading ? "..." : isFollowing ? "ABONNÉ" : "SUIVRE"}
-        </button>
+    <button
+      type="button"
+      className={`followButton ${isFollowing ? "following" : ""}`}
+      onClick={toggleFollow}
+      disabled={loading}
+      aria-label={isFollowing ? "Se désabonner" : "Suivre ce créateur"}
+    >
+      {loading ? (
+        <span className="loadingMark">...</span>
+      ) : isFollowing ? (
+        <>
+          <span className="checkIcon">✓</span>
+          <span>ABONNÉ</span>
+        </>
+      ) : (
+        <>
+          <span className="plusIcon">+</span>
+          <span>SUIVRE</span>
+        </>
       )}
 
-      <div className="followStats">
-        <span>
-          <strong>{followersCount}</strong> abonnés
-        </span>
-
-        <span>
-          <strong>{followingCount}</strong> abonnements
-        </span>
-      </div>
-
       <style jsx>{`
-        .followContainer {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          gap: 10px;
-          margin-top: 0;
-        }
-
-        .followStats {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 16px;
-          color: #999;
-          font-size: 11px;
-        }
-
-        .followStats strong {
-          color: white;
-          font-size: 14px;
-          margin-right: 3px;
-        }
-
         .followButton {
-          padding: 10px 22px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          min-width: 122px;
+          padding: 11px 19px;
           border: 1px solid #e63946;
+          border-radius: 2px;
           background: #e63946;
           color: white;
-          font: 11px monospace;
-          letter-spacing: 1px;
+          font-family: 'DM Mono', monospace;
+          font-size: 10px;
+          font-weight: 500;
+          letter-spacing: 1.8px;
           cursor: pointer;
+          transition:
+            background 0.25s ease,
+            color 0.25s ease,
+            border-color 0.25s ease,
+            transform 0.25s ease;
+        }
+
+        .followButton:hover:not(:disabled) {
+          background: transparent;
+          color: #ff5965;
+          border-color: #ff5965;
+          transform: translateY(-2px);
         }
 
         .followButton.following {
           background: transparent;
-          border-color: #555;
+          color: #aaa;
+          border-color: #444;
+        }
+
+        .followButton.following:hover:not(:disabled) {
           color: white;
+          border-color: #e63946;
+          background: rgba(230, 57, 70, 0.08);
+        }
+
+        .plusIcon {
+          font-family: Arial, sans-serif;
+          font-size: 18px;
+          font-weight: 300;
+          line-height: 10px;
+        }
+
+        .checkIcon {
+          font-size: 13px;
+        }
+
+        .loadingMark {
+          letter-spacing: 3px;
         }
 
         .followButton:disabled {
@@ -175,6 +180,6 @@ export default function FollowButton({
           cursor: wait;
         }
       `}</style>
-    </div>
+    </button>
   );
 }
