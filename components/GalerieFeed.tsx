@@ -566,14 +566,17 @@ export default function GalerieFeed({
 
       <style jsx>{`
         .galleryGrid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 14px;
-          align-items: start;
+          column-count: 3;
+          column-gap: 14px;
+          width: 100%;
         }
 
         .galleryCard {
-          min-width: 0;
+          display: inline-block;
+          width: 100%;
+          margin-bottom: 14px;
+          break-inside: avoid;
+          vertical-align: top;
         }
 
         .galleryItem {
@@ -815,7 +818,8 @@ export default function GalerieFeed({
 
         @media (max-width: 750px) {
           .galleryGrid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-count: 2;
+            column-gap: 10px;
           }
 
           .galleryOverlay {
