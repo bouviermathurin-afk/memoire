@@ -37,6 +37,7 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
 
     const nextMuted = !video.muted;
     video.muted = nextMuted;
+    video.dataset.userMuted = String(nextMuted);
     setMuted(nextMuted);
   }
 
@@ -46,7 +47,7 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
         ref={videoRef}
         src={src}
         autoPlay
-        muted={false}
+        muted={muted}
         loop
         playsInline
         preload="metadata"
