@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useDiscoverSaves } from "@/app/decouvrir/useDiscoverSaves";
 
@@ -39,6 +39,7 @@ export default function GalerieFeed({
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [likingPost, setLikingPost] = useState<string | null>(null);
 
+  const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [usernames, setUsernames] = useState<Record<string, string>>({});
 
@@ -98,7 +99,7 @@ export default function GalerieFeed({
       cancelAnimationFrame(animationFrame);
       observer.disconnect();
     };
-  }, [posts, resizeGridItems]);
+  }, [posts, searchTerm, resizeGridItems]);
 
   // Chargement des likes.
   useEffect(() => {
@@ -210,15 +211,30 @@ export default function GalerieFeed({
     });
   }
 
-  // Recherche dans les publications.
-  const normalizedSearch = searchTerm
-    .trim()
-    .toLocaleLowerCase("fr")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+  function normalizeText(value: string) {
+    return value
+      .trim()
+      .toLocaleLowerCase("fr")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function launchSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSearchTerm(searchInput);
+  }
+
+  function clearSearch() {
+    setSearchInput("");
+    setSearchTerm("");
+  }
+
+  const normalizedSearch = normalizeText(searchTerm);
 
   const filteredPosts = sortedPosts.filter((post) => {
-    const searchableText = [
+    if (!normalizedSearch) return true;
+
+    const searchableText = normalizeText([
       usernames[post.user_id] || "",
       post.city || "",
       post.caption || "",
@@ -227,11 +243,7 @@ export default function GalerieFeed({
       post.created_at,
       post.media_type,
       post.user_id,
-    ]
-      .join(" ")
-      .toLocaleLowerCase("fr")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
+    ].join(" "));
 
     return searchableText.includes(normalizedSearch);
   });
@@ -416,42 +428,49 @@ export default function GalerieFeed({
 
   return (
     <>
-      <div className="gallerySearch">
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+      <form className="gallerySearch" onSubmit={launchSearch}>
+        <button
+          type="submit"
+          className="searchButton"
+          aria-label="Lancer la recherche"
+          title="Rechercher"
         >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-4-4" />
-        </svg>
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+        </button>
 
         <input
           type="search"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-          placeholder="Rechercher un pseudo, un lieu, une date, une description..."
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder="Pseudo, lieu, date, description..."
           aria-label="Rechercher dans la galerie"
         />
 
-        {searchTerm && (
+        {(searchInput || searchTerm) && (
           <button
             type="button"
             className="clearSearch"
-            onClick={() => setSearchTerm("")}
+            onClick={clearSearch}
             aria-label="Effacer la recherche"
             title="Effacer"
           >
             ×
           </button>
         )}
-      </div>
+      </form>
 
       {filteredPosts.length === 0 ? (
         <p className="muted">
@@ -717,12 +736,12 @@ export default function GalerieFeed({
         .gallerySearch {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
           width: 100%;
           max-width: 700px;
           min-height: 48px;
           margin: 0 auto 28px;
-          padding: 0 15px;
+          padding: 0 12px;
           border: 1px solid #333;
           border-radius: 6px;
           background: #111;
@@ -753,12 +772,29 @@ export default function GalerieFeed({
           display: none;
         }
 
+        .searchButton,
         .clearSearch {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
           border: 0;
           background: transparent;
           color: #aaa;
-          font-size: 23px;
           cursor: pointer;
+        }
+
+        .searchButton {
+          padding: 7px;
+        }
+
+        .searchButton:hover,
+        .clearSearch:hover {
+          color: white;
+        }
+
+        .clearSearch {
+          font-size: 23px;
         }
 
         .galleryGrid {
