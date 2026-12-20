@@ -39,6 +39,9 @@ export default function GalerieFeed({
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [likingPost, setLikingPost] = useState<string | null>(null);
 
+  const [searchTerm, setSearchTerm] = useState("");
+  const [usernames, setUsernames] = useState<Record<string, string>>({});
+
   const gridRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -142,6 +145,40 @@ export default function GalerieFeed({
     loadSavedPosts(posts.map((post) => post.id));
   }, [posts, loadSavedPosts]);
 
+  // Chargement des pseudos des auteurs.
+  useEffect(() => {
+    async function loadUsernames() {
+      const userIds = [...new Set(posts.map((post) => post.user_id))];
+
+      if (userIds.length === 0) {
+        setUsernames({});
+        return;
+      }
+
+      const supabase = createClient();
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, username")
+        .in("id", userIds);
+
+      if (error) {
+        console.error("Erreur chargement des pseudos :", error.message);
+        return;
+      }
+
+      const result: Record<string, string> = {};
+
+      for (const profile of data || []) {
+        result[profile.id] = profile.username || "";
+      }
+
+      setUsernames(result);
+    }
+
+    loadUsernames();
+  }, [posts]);
+
   // Classement par popularité, puis par date de création.
   const sortedPosts = [...posts].sort((a, b) => {
     const likesDifference =
@@ -155,6 +192,48 @@ export default function GalerieFeed({
       new Date(b.created_at).getTime() -
       new Date(a.created_at).getTime()
     );
+  });
+
+  function formatDate(date: string | null) {
+    if (!date) return "Date non renseignée";
+
+    const parsedDate = new Date(date + "T00:00:00");
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Date non renseignée";
+    }
+
+    return parsedDate.toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  }
+
+  // Recherche dans les publications.
+  const normalizedSearch = searchTerm
+    .trim()
+    .toLocaleLowerCase("fr")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  const filteredPosts = sortedPosts.filter((post) => {
+    const searchableText = [
+      usernames[post.user_id] || "",
+      post.city || "",
+      post.caption || "",
+      post.event_date || "",
+      formatDate(post.event_date),
+      post.created_at,
+      post.media_type,
+      post.user_id,
+    ]
+      .join(" ")
+      .toLocaleLowerCase("fr")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    return searchableText.includes(normalizedSearch);
   });
 
   async function toggleLike(postId: string) {
@@ -210,22 +289,6 @@ export default function GalerieFeed({
     }
 
     setLikingPost(null);
-  }
-
-  function formatDate(date: string | null) {
-    if (!date) return "Date non renseignée";
-
-    const parsedDate = new Date(date + "T00:00:00");
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return "Date non renseignée";
-    }
-
-    return parsedDate.toLocaleDateString("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
   }
 
   function openPost(post: Post) {
@@ -353,11 +416,52 @@ export default function GalerieFeed({
 
   return (
     <>
-      {sortedPosts.length === 0 ? (
-        <p className="muted">Aucune publication pour le moment.</p>
+      <div className="gallerySearch">
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </svg>
+
+        <input
+          type="search"
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          placeholder="Rechercher un pseudo, un lieu, une date, une description..."
+          aria-label="Rechercher dans la galerie"
+        />
+
+        {searchTerm && (
+          <button
+            type="button"
+            className="clearSearch"
+            onClick={() => setSearchTerm("")}
+            aria-label="Effacer la recherche"
+            title="Effacer"
+          >
+            ×
+          </button>
+        )}
+      </div>
+
+      {filteredPosts.length === 0 ? (
+        <p className="muted">
+          {searchTerm
+            ? "Aucune publication ne correspond à votre recherche."
+            : "Aucune publication pour le moment."}
+        </p>
       ) : (
         <div className="galleryGrid" ref={gridRef}>
-          {sortedPosts.map((post) => {
+          {filteredPosts.map((post) => {
             const liked = likedPosts.includes(post.id);
             const saved = savedPosts.includes(post.id);
 
@@ -610,6 +714,53 @@ export default function GalerieFeed({
       )}
 
       <style jsx>{`
+        .gallerySearch {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          max-width: 700px;
+          min-height: 48px;
+          margin: 0 auto 28px;
+          padding: 0 15px;
+          border: 1px solid #333;
+          border-radius: 6px;
+          background: #111;
+          color: #999;
+          box-sizing: border-box;
+        }
+
+        .gallerySearch:focus-within {
+          border-color: #777;
+        }
+
+        .gallerySearch input {
+          flex: 1;
+          min-width: 0;
+          padding: 13px 0;
+          border: 0;
+          outline: none;
+          background: transparent;
+          color: white;
+          font: 12px 'DM Mono', monospace;
+        }
+
+        .gallerySearch input::placeholder {
+          color: #777;
+        }
+
+        .gallerySearch input::-webkit-search-cancel-button {
+          display: none;
+        }
+
+        .clearSearch {
+          border: 0;
+          background: transparent;
+          color: #aaa;
+          font-size: 23px;
+          cursor: pointer;
+        }
+
         .galleryGrid {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -862,6 +1013,14 @@ export default function GalerieFeed({
         }
 
         @media (max-width: 750px) {
+          .gallerySearch {
+            margin-bottom: 20px;
+          }
+
+          .gallerySearch input {
+            font-size: 11px;
+          }
+
           .galleryGrid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
