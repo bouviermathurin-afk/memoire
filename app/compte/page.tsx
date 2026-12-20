@@ -5,8 +5,13 @@ import { useState } from "react";
 import CompteParametres from "./CompteParametres";
 import ComptePublications from "./ComptePublications";
 import CompteEnregistres from "./CompteEnregistres";
+import CompteAbonnements from "./CompteAbonnements";
 
-type Onglet = "parametres" | "publications" | "enregistres";
+type Onglet =
+  | "parametres"
+  | "publications"
+  | "enregistres"
+  | "abonnements";
 
 export default function ComptePage() {
   const [onglet, setOnglet] = useState<Onglet>("publications");
@@ -72,6 +77,14 @@ export default function ComptePage() {
 
         <button
           type="button"
+          className={onglet === "abonnements" ? "selected" : ""}
+          onClick={() => setOnglet("abonnements")}
+        >
+          ABONNEMENTS
+        </button>
+
+        <button
+          type="button"
           className={onglet === "parametres" ? "selected" : ""}
           onClick={() => setOnglet("parametres")}
         >
@@ -83,6 +96,8 @@ export default function ComptePage() {
         {onglet === "publications" && <ComptePublications />}
 
         {onglet === "enregistres" && <CompteEnregistres />}
+
+        {onglet === "abonnements" && <CompteAbonnements />}
 
         {onglet === "parametres" && <CompteParametres />}
       </section>
