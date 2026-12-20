@@ -110,15 +110,6 @@ export default function FollowButton({
 
   return (
     <div className="followContainer">
-      <div className="followStats">
-        <span>
-          <strong>{followersCount}</strong> abonnés
-        </span>
-        <span>
-          <strong>{followingCount}</strong> abonnements
-        </span>
-      </div>
-
       {currentUserId !== profileId && (
         <button
           type="button"
@@ -126,39 +117,45 @@ export default function FollowButton({
           onClick={toggleFollow}
           disabled={loading}
         >
-          {loading
-            ? "..."
-            : isFollowing
-              ? "ABONNÉ"
-              : "SUIVRE"}
+          {loading ? "..." : isFollowing ? "ABONNÉ" : "SUIVRE"}
         </button>
       )}
+
+      <div className="followStats">
+        <span>
+          <strong>{followersCount}</strong> abonnés
+        </span>
+
+        <span>
+          <strong>{followingCount}</strong> abonnements
+        </span>
+      </div>
 
       <style jsx>{`
         .followContainer {
           display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 22px;
-          margin-top: 22px;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 10px;
+          margin-top: 0;
         }
 
         .followStats {
           display: flex;
           flex-wrap: wrap;
-          gap: 20px;
+          gap: 16px;
           color: #999;
-          font-size: 12px;
+          font-size: 11px;
         }
 
         .followStats strong {
           color: white;
-          font-size: 15px;
-          margin-right: 4px;
+          font-size: 14px;
+          margin-right: 3px;
         }
 
         .followButton {
-          padding: 11px 24px;
+          padding: 10px 22px;
           border: 1px solid #e63946;
           background: #e63946;
           color: white;
