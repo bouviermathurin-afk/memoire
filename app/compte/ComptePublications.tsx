@@ -18,6 +18,8 @@ export default function ComptePublications() {
   const [userId, setUserId] = useState("");
   const [username, setUsername] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
+  const [savedPosts, setSavedPosts] = useState<Post[]>([]);
+  const [activeTab, setActiveTab] = useState<"posts" | "saved">("posts");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -25,12 +27,18 @@ export default function ComptePublications() {
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [likingPost, setLikingPost] = useState(false);
+  const [removingSaved, setRemovingSaved] = useState(false);
 
   const [editDate, setEditDate] = useState("");
   const [editCity, setEditCity] = useState("");
   const [editCaption, setEditCaption] = useState("");
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const displayedPosts = activeTab === "posts" ? posts : savedPosts;
+  const isOwnPost = selectedPost
+    ? posts.some((post) => post.id === selectedPost.id)
+    : false;
 
   useEffect(() => {
     async function loadAccountPosts() {
@@ -73,13 +81,53 @@ export default function ComptePublications() {
       const publications = (data || []) as Post[];
       setPosts(publications);
 
-      if (publications.length > 0) {
-        const postIds = publications.map((post) => post.id);
+      // Chargement des publications enregistrées
+      const { data: savedData, error: savedError } = await supabase
+        .from("saved_posts")
+        .select("post_id")
+        .eq("user_id", user.id);
 
+      if (savedError) {
+        setMessage(
+          "Erreur de chargement des publications enregistrées : " +
+            savedError.message
+        );
+      } else if (savedData && savedData.length > 0) {
+        const savedIds = savedData.map((item) => item.post_id);
+
+        const { data: savedPublications, error: savedPostsError } =
+          await supabase
+            .from("posts")
+            .select(
+              "id,caption,city,created_at,event_date,media_url,media_type"
+            )
+            .in("id", savedIds)
+            .eq("published", true)
+            .order("created_at", { ascending: false });
+
+        if (savedPostsError) {
+          setMessage(
+            "Erreur de chargement des publications : " +
+              savedPostsError.message
+          );
+        } else {
+          setSavedPosts((savedPublications || []) as Post[]);
+        }
+      }
+
+      // Chargement des J'aime pour les deux galeries
+      const allPostIds = Array.from(
+        new Set([
+          ...publications.map((post) => post.id),
+          ...(savedData || []).map((item) => item.post_id),
+        ])
+      );
+
+      if (allPostIds.length > 0) {
         const { data: likes, error: likesError } = await supabase
           .from("likes")
           .select("post_id,user_id")
-          .in("post_id", postIds);
+          .in("post_id", allPostIds);
 
         if (likesError) {
           setMessage("Erreur chargement des J'aime : " + likesError.message);
@@ -163,6 +211,40 @@ export default function ComptePublications() {
     setLikingPost(false);
   }
 
+  async function removeSavedPost(postId: string) {
+    if (!userId || removingSaved) return;
+
+    const confirmRemoval = window.confirm(
+      "Retirer cette publication de vos enregistrements ?"
+    );
+
+    if (!confirmRemoval) return;
+
+    setRemovingSaved(true);
+
+    const supabase = createClient();
+
+    const { error } = await supabase
+      .from("saved_posts")
+      .delete()
+      .eq("post_id", postId)
+      .eq("user_id", userId);
+
+    setRemovingSaved(false);
+
+    if (error) {
+      setMessage("Impossible de retirer cette publication : " + error.message);
+      return;
+    }
+
+    setSavedPosts((current) =>
+      current.filter((post) => post.id !== postId)
+    );
+
+    setSelectedPost(null);
+    setMessage("Publication retirée des enregistrements.");
+  }
+
   async function saveChanges() {
     if (!selectedPost) return;
 
@@ -211,7 +293,7 @@ export default function ComptePublications() {
   }
 
   async function deletePost() {
-    if (!selectedPost || deleting) return;
+    if (!selectedPost || deleting || !isOwnPost) return;
 
     if (
       !window.confirm(
@@ -276,6 +358,10 @@ export default function ComptePublications() {
       current.filter((post) => post.id !== selectedPost.id)
     );
 
+    setSavedPosts((current) =>
+      current.filter((post) => post.id !== selectedPost.id)
+    );
+
     setLikeCounts((current) => {
       const updated = { ...current };
       delete updated[selectedPost.id];
@@ -293,7 +379,33 @@ export default function ComptePublications() {
   return (
     <>
       <section className="myPublications">
-        <h2 className="publicationsTitle">MES PUBLICATIONS</h2>
+        <div className="publicationTabs">
+          <button
+            type="button"
+            className={`tabButton ${activeTab === "posts" ? "active" : ""}`}
+            onClick={() => {
+              setActiveTab("posts");
+              setSelectedPost(null);
+              setMessage("");
+            }}
+          >
+            MES PUBLICATIONS
+            <span>{posts.length}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`tabButton ${activeTab === "saved" ? "active" : ""}`}
+            onClick={() => {
+              setActiveTab("saved");
+              setSelectedPost(null);
+              setMessage("");
+            }}
+          >
+            ENREGISTRÉS
+            <span>{savedPosts.length}</span>
+          </button>
+        </div>
 
         {message && !selectedPost && (
           <p className="publicationMessage">{message}</p>
@@ -301,9 +413,9 @@ export default function ComptePublications() {
 
         {loading ? (
           <p className="muted">Chargement...</p>
-        ) : posts.length > 0 ? (
+        ) : displayedPosts.length > 0 ? (
           <div className="accountMasonry">
-            {posts.map((post) => (
+            {displayedPosts.map((post) => (
               <div key={post.id} className="accountCard">
                 <button
                   type="button"
@@ -320,7 +432,7 @@ export default function ComptePublications() {
                   ) : (
                     <img
                       src={post.media_url}
-                      alt={post.caption || "Ma publication"}
+                      alt={post.caption || "Publication"}
                       loading="lazy"
                     />
                   )}
@@ -343,7 +455,11 @@ export default function ComptePublications() {
             ))}
           </div>
         ) : (
-          <p className="muted">Aucune publication pour le moment.</p>
+          <p className="muted">
+            {activeTab === "posts"
+              ? "Aucune publication pour le moment."
+              : "Aucune publication enregistrée pour le moment."}
+          </p>
         )}
       </section>
 
@@ -376,7 +492,11 @@ export default function ComptePublications() {
               <div className="modalHeader">
                 <div>
                   <strong>{username}</strong>
-                  <p className="eyebrow">MODIFIER LA PUBLICATION</p>
+                  <p className="eyebrow">
+                    {isOwnPost
+                      ? "MODIFIER LA PUBLICATION"
+                      : "PUBLICATION ENREGISTRÉE"}
+                  </p>
                 </div>
 
                 <button
@@ -402,63 +522,97 @@ export default function ComptePublications() {
                 {likeCounts[selectedPost.id] || 0} J'AIME
               </button>
 
-              <div className="editFields">
-                <label>
-                  DATE
-                  <input
-                    type="date"
-                    value={editDate}
-                    onChange={(event) => setEditDate(event.target.value)}
-                    required
-                  />
-                </label>
+              {isOwnPost ? (
+                <>
+                  <div className="editFields">
+                    <label>
+                      DATE
+                      <input
+                        type="date"
+                        value={editDate}
+                        onChange={(event) => setEditDate(event.target.value)}
+                        required
+                      />
+                    </label>
 
-                <label>
-                  LIEU
-                  <input
-                    type="text"
-                    value={editCity}
-                    onChange={(event) => setEditCity(event.target.value)}
-                    placeholder="Ville"
-                    required
-                  />
-                </label>
+                    <label>
+                      LIEU
+                      <input
+                        type="text"
+                        value={editCity}
+                        onChange={(event) => setEditCity(event.target.value)}
+                        placeholder="Ville"
+                        required
+                      />
+                    </label>
 
-                <label>
-                  LÉGENDE
-                  <textarea
-                    value={editCaption}
-                    onChange={(event) => setEditCaption(event.target.value)}
-                    placeholder="Ajouter une légende..."
-                  />
-                </label>
+                    <label>
+                      LÉGENDE
+                      <textarea
+                        value={editCaption}
+                        onChange={(event) => setEditCaption(event.target.value)}
+                        placeholder="Ajouter une légende..."
+                      />
+                    </label>
 
-                <p className="currentDate">
-                  DATE ACTUELLE : {formatDate(selectedPost.event_date)}
-                </p>
+                    <p className="currentDate">
+                      DATE ACTUELLE : {formatDate(selectedPost.event_date)}
+                    </p>
 
-                {message && <p className="publicationMessage">{message}</p>}
-              </div>
+                    {message && (
+                      <p className="publicationMessage">{message}</p>
+                    )}
+                  </div>
 
-              <div className="modalActions">
-                <button
-                  type="button"
-                  className="saveButton"
-                  onClick={saveChanges}
-                  disabled={editing || deleting}
-                >
-                  {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
-                </button>
+                  <div className="modalActions">
+                    <button
+                      type="button"
+                      className="saveButton"
+                      onClick={saveChanges}
+                      disabled={editing || deleting}
+                    >
+                      {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
+                    </button>
 
-                <button
-                  type="button"
-                  className="deleteButton"
-                  onClick={deletePost}
-                  disabled={editing || deleting}
-                >
-                  {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
-                </button>
-              </div>
+                    <button
+                      type="button"
+                      className="deleteButton"
+                      onClick={deletePost}
+                      disabled={editing || deleting}
+                    >
+                      {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="savedDetails">
+                    <p>
+                      <strong>DATE :</strong>{" "}
+                      {formatDate(selectedPost.event_date)}
+                    </p>
+                    {selectedPost.city && (
+                      <p>
+                        <strong>LIEU :</strong> {selectedPost.city}
+                      </p>
+                    )}
+                    {selectedPost.caption && (
+                      <p className="savedCaption">{selectedPost.caption}</p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="removeSavedButton"
+                    onClick={() => removeSavedPost(selectedPost.id)}
+                    disabled={removingSaved}
+                  >
+                    {removingSaved
+                      ? "RETRAIT..."
+                      : "RETIRER DES ENREGISTRÉS"}
+                  </button>
+                </>
+              )}
 
               <p className="modalSignature">
                 MÉMOIRE. · DOCUMENTATION ET ARCHIVES
@@ -473,10 +627,40 @@ export default function ComptePublications() {
           padding: 30px 6vw 90px;
         }
 
-        .publicationsTitle {
-          font-size: 16px;
-          letter-spacing: 1px;
+        .publicationTabs {
+          display: flex;
+          gap: 30px;
+          border-bottom: 1px solid #333;
           margin-bottom: 25px;
+        }
+
+        .tabButton {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          padding: 0 0 15px;
+          border: none;
+          border-bottom: 2px solid transparent;
+          margin-bottom: -1px;
+          background: transparent;
+          color: #888;
+          font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
+          cursor: pointer;
+        }
+
+        .tabButton span {
+          color: #777;
+          font-size: 10px;
+        }
+
+        .tabButton.active {
+          color: white;
+          border-bottom-color: white;
+        }
+
+        .tabButton.active span {
+          color: white;
         }
 
         .accountMasonry {
@@ -669,6 +853,24 @@ export default function ComptePublications() {
           padding-top: 15px;
         }
 
+        .savedDetails {
+          flex: 1;
+          color: #ccc;
+          font-size: 13px;
+          line-height: 1.8;
+        }
+
+        .savedDetails strong {
+          color: #888;
+          font: 10px 'DM Mono', monospace;
+          letter-spacing: 1px;
+        }
+
+        .savedCaption {
+          margin-top: 20px;
+          white-space: pre-wrap;
+        }
+
         .modalActions {
           display: grid;
           gap: 12px;
@@ -676,7 +878,8 @@ export default function ComptePublications() {
         }
 
         .saveButton,
-        .deleteButton {
+        .deleteButton,
+        .removeSavedButton {
           width: 100%;
           padding: 14px;
           background: transparent;
@@ -690,6 +893,12 @@ export default function ComptePublications() {
         .deleteButton {
           color: #e45b55;
           border-color: #7e302c;
+        }
+
+        .removeSavedButton {
+          color: #ddd;
+          border-color: #555;
+          margin-top: 25px;
         }
 
         .modalSignature {
@@ -719,6 +928,14 @@ export default function ComptePublications() {
 
           .accountCard {
             margin-bottom: 10px;
+          }
+
+          .publicationTabs {
+            gap: 20px;
+          }
+
+          .tabButton {
+            font-size: 10px;
           }
 
           .postOverlay {
