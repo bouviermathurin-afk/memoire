@@ -10,13 +10,17 @@ export default function Publier() {
   const [city, setCity] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [msg, setMsg] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const backgroundRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function checkUser() {
-      const s = createClient();
-      const { data: { user } } = await s.auth.getUser();
+      const supabase = createClient();
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) {
         window.location.href = "/connexion";
@@ -51,60 +55,71 @@ export default function Publier() {
     };
   }, []);
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (!file) return;
+    if (loading) return;
+
+    if (!file) {
+      setMsg("Veuillez sélectionner une photo ou une vidéo.");
+      return;
+    }
 
     if (!eventDate || !city.trim()) {
       setMsg("Veuillez renseigner la date et le lieu.");
       return;
     }
 
-    setMsg("Envoi…");
+    setLoading(true);
+    setMsg("Envoi et analyse en cours…");
 
-    const s = createClient();
-    const { data: { user } } = await s.auth.getUser();
+    try {
+      const formData = new FormData();
 
-    if (!user) {
-      window.location.href = "/connexion";
-      return;
-    }
+      formData.append("file", file);
+      formData.append("caption", caption);
+      formData.append("city", city.trim());
+      formData.append("eventDate", eventDate);
 
-    const ext = file.name.split(".").pop() || "bin";
-    const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+      const response = await fetch("/api/moderation", {
+        method: "POST",
+        body: formData,
+      });
 
-    const up = await s.storage
-      .from("archives")
-      .upload(path, file, { upsert: false });
+      const result = await response.json();
 
-    if (up.error) {
-      setMsg(up.error.message);
-      return;
-    }
+      if (!response.ok) {
+        setMsg(result.message || result.error || "Une erreur est survenue.");
+        return;
+      }
 
-    const { data: { publicUrl } } = s.storage
-      .from("archives")
-      .getPublicUrl(path);
+      if (result.status === "approved") {
+        setMsg("Publication validée et publiée.");
+      } else if (result.status === "review") {
+        setMsg(
+          "Publication reçue. Elle est en attente de vérification humaine."
+        );
+      } else if (result.status === "rejected") {
+        setMsg(
+          "Publication refusée : ce contenu ne correspond pas au sujet de MÉMOIRE."
+        );
+        return;
+      } else {
+        setMsg("Réponse inattendue du serveur.");
+        return;
+      }
 
-    const ins = await s.from("posts").insert({
-      user_id: user.id,
-      media_url: publicUrl,
-      media_type: file.type.startsWith("video") ? "video" : "image",
-      caption: caption || null,
-      city: city.trim(),
-      event_date: eventDate,
-    });
-
-    setMsg(
-      ins.error ? ins.error.message : "Publication envoyée."
-    );
-
-    if (!ins.error) {
       setFile(null);
       setCaption("");
       setCity("");
       setEventDate("");
+
+      e.currentTarget.reset();
+    } catch (error) {
+      console.error("Erreur publication :", error);
+      setMsg("Impossible de contacter le serveur. Réessayez.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -140,14 +155,18 @@ export default function Publier() {
             <a href="/">ACCUEIL</a>
             <a href="/galerie">GALERIE</a>
             <a href="/decouvrir">DÉCOUVRIR</a>
-            <a href="/publier" className="active">PUBLIER</a>
+            <a href="/publier" className="active">
+              PUBLIER
+            </a>
             <a href="/compte">MON COMPTE</a>
           </nav>
         </header>
 
         <section className="intro">
           <p className="eyebrow">CONTRIBUER AUX ARCHIVES</p>
+
           <h1>Publier.</h1>
+
           <p className="muted">
             Partagez vos photos et vidéos des manifestations.
           </p>
@@ -175,6 +194,7 @@ export default function Publier() {
               type="file"
               accept="image/*,video/*"
               required
+              disabled={loading}
               onChange={(e) =>
                 setFile(e.target.files?.[0] || null)
               }
@@ -194,6 +214,7 @@ export default function Publier() {
             <input
               type="date"
               required
+              disabled={loading}
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
               style={{
@@ -214,6 +235,7 @@ export default function Publier() {
             <input
               placeholder="Ville"
               required
+              disabled={loading}
               value={city}
               onChange={(e) => setCity(e.target.value)}
               style={{
@@ -232,6 +254,7 @@ export default function Publier() {
 
             <textarea
               placeholder="Ajoutez une légende (facultatif)"
+              disabled={loading}
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               style={{
@@ -245,12 +268,24 @@ export default function Publier() {
               }}
             />
 
-            <button className="button" type="submit">
-              ENVOYER LA PUBLICATION
+            <button
+              className="button"
+              type="submit"
+              disabled={loading}
+              style={{
+                opacity: loading ? 0.6 : 1,
+                cursor: loading ? "wait" : "pointer",
+              }}
+            >
+              {loading
+                ? "ANALYSE EN COURS…"
+                : "ENVOYER LA PUBLICATION"}
             </button>
           </form>
 
-          <p className="notice">{msg}</p>
+          <p className="notice" aria-live="polite">
+            {msg}
+          </p>
         </section>
 
         <footer
