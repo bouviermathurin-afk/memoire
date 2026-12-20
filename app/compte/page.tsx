@@ -27,7 +27,25 @@ export default function ComptePage() {
         </nav>
       </header>
 
-      <section className="intro">
+      <section
+        className="intro"
+        style={{
+          position: "relative",
+          overflow: "hidden",
+          backgroundImage: `
+            linear-gradient(
+              rgba(0,0,0,0.55),
+              rgba(0,0,0,0.75)
+            ),
+            url("/fond-galerie.jpg")
+          `,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+          padding: "65px 6vw",
+          minHeight: "230px",
+        }}
+      >
         <p className="eyebrow">ESPACE PERSONNEL</p>
         <h1>Mon compte.</h1>
         <p className="muted">
