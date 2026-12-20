@@ -1,3 +1,4 @@
+
 import ProfilFeed from "@/components/ProfilFeed";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
@@ -12,6 +13,10 @@ export default async function ProfilPage({ params }: Props) {
   const { id } = await params;
   const supabase = await createClient();
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, username")
@@ -24,7 +29,9 @@ export default async function ProfilPage({ params }: Props) {
 
   const { data: posts, error } = await supabase
     .from("posts")
-    .select("id, media_url, media_type, caption, city, event_date, created_at")
+    .select(
+      "id, user_id, media_url, media_type, caption, city, event_date, created_at"
+    )
     .eq("user_id", id)
     .eq("published", true)
     .order("created_at", { ascending: false });
@@ -49,7 +56,8 @@ export default async function ProfilPage({ params }: Props) {
         <p className="eyebrow">PROFIL PUBLIC</p>
         <h1>@{profile.username || "Utilisateur"}</h1>
         <p className="postCount">
-          {(posts?.length ?? 0)} publication{(posts?.length ?? 0) > 1 ? "s" : ""}
+          {(posts?.length ?? 0)} publication
+          {(posts?.length ?? 0) > 1 ? "s" : ""}
         </p>
       </section>
 
@@ -57,40 +65,14 @@ export default async function ProfilPage({ params }: Props) {
         <h2>PUBLICATIONS</h2>
 
         {error ? (
-          <p>Impossible de charger les publications.</p>
-        ) : !posts || posts.length === 0 ? (
-          <p className="empty">Cet utilisateur n'a pas encore publié.</p>
+          <p className="empty">
+            Impossible de charger les publications.
+          </p>
         ) : (
-          <div className="profileGrid">
-            {posts.map((post) => (
-              <article className="profileCard" key={post.id}>
-                {post.media_type === "video" ? (
-                  <video
-                    src={post.media_url}
-                    controls
-                    playsInline
-                    preload="metadata"
-                  />
-                ) : (
-                  <img
-                    src={post.media_url}
-                    alt={post.caption || "Publication"}
-                    loading="lazy"
-                  />
-                )}
-
-                {post.caption && (
-                  <p className="caption">{post.caption}</p>
-                )}
-
-                {(post.city || post.event_date) && (
-                  <p className="details">
-                    {[post.city, post.event_date].filter(Boolean).join(" · ")}
-                  </p>
-                )}
-              </article>
-            ))}
-          </div>
+          <ProfilFeed
+            posts={posts || []}
+            currentUserId={user?.id || null}
+          />
         )}
       </section>
 
@@ -177,39 +159,6 @@ export default async function ProfilPage({ params }: Props) {
           margin-bottom: 30px;
         }
 
-        .profileGrid {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 15px;
-        }
-
-        .profileCard {
-          min-width: 0;
-          background: #151515;
-          overflow: hidden;
-        }
-
-        .profileCard img,
-        .profileCard video {
-          display: block;
-          width: 100%;
-          height: auto;
-          max-height: 600px;
-          object-fit: cover;
-        }
-
-        .caption {
-          padding: 12px 12px 0;
-          font-size: 13px;
-          overflow-wrap: anywhere;
-        }
-
-        .details {
-          padding: 0 12px 12px;
-          color: #888;
-          font-size: 11px;
-        }
-
         .empty {
           color: #999;
         }
@@ -230,11 +179,6 @@ export default async function ProfilPage({ params }: Props) {
 
           nav {
             gap: 14px;
-          }
-
-          .profileGrid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 9px;
           }
 
           .profileHeader,
