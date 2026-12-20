@@ -19,14 +19,6 @@ export function useViewedPostTracking(
     const markedPosts = new Set<string>();
     const viewTimers = new Map<HTMLVideoElement, number>();
 
-    const videoListeners = new Map<
-      HTMLVideoElement,
-      {
-        playing: () => void;
-        pause: () => void;
-      }
-    >();
-
     let activeVideo: HTMLVideoElement | null = null;
 
     function clearViewTimer(video: HTMLVideoElement) {
@@ -43,7 +35,7 @@ export function useViewedPostTracking(
       postId: string
     ) {
       if (
-        activeVideo !== video ||
+        video !== activeVideo ||
         video.paused ||
         video.ended ||
         markedPosts.has(postId) ||
@@ -54,7 +46,7 @@ export function useViewedPostTracking(
 
       const timer = window.setTimeout(() => {
         if (
-          activeVideo === video &&
+          video === activeVideo &&
           !video.paused &&
           !video.ended &&
           !markedPosts.has(postId)
@@ -69,31 +61,83 @@ export function useViewedPostTracking(
       viewTimers.set(video, timer);
     }
 
-    function observeVideo(
-      video: HTMLVideoElement,
-      postId: string
-    ) {
-      if (videoListeners.has(video)) return;
+    function playActiveVideo(video: HTMLVideoElement) {
+      if (video.dataset.userPaused === "true") return;
 
-      const playing = () => {
-        startViewTimer(video, postId);
-      };
+      video.play().catch(async (error) => {
+        console.warn("Lecture avec son impossible, essai sans son :", error);
 
-      const pause = () => {
-        clearViewTimer(video);
-      };
+        if (video !== activeVideo) return;
 
-      video.addEventListener("playing", playing);
-      video.addEventListener("pause", pause);
+        video.muted = true;
 
-      videoListeners.set(video, { playing, pause });
+        try {
+          await video.play();
+        } catch (fallbackError) {
+          console.error("Lecture vidéo impossible :", fallbackError);
+        }
+      });
+    }
+
+    function updateActiveVideo() {
+      let bestArticle: Element | null = null;
+      let bestRatio = 0;
+
+      visibleRatios.forEach((ratio, article) => {
+        if (ratio > bestRatio) {
+          bestRatio = ratio;
+          bestArticle = article;
+        }
+      });
+
+      const article = bestArticle as HTMLElement | null;
+      const nextVideo = article?.querySelector("video") || null;
+
+      if (nextVideo === activeVideo) {
+        if (nextVideo && nextVideo.paused) {
+          playActiveVideo(nextVideo);
+        }
+        return;
+      }
+
+      if (activeVideo) {
+        clearViewTimer(activeVideo);
+        activeVideo.pause();
+        activeVideo.currentTime = 0;
+        activeVideo.dataset.userPaused = "false";
+      }
+
+      activeVideo = nextVideo;
+
+      feedContainer!.querySelectorAll("video").forEach((video) => {
+        if (video !== activeVideo) {
+          clearViewTimer(video);
+          video.pause();
+          video.currentTime = 0;
+          video.dataset.userPaused = "false";
+        }
+      });
+
+      if (activeVideo) {
+        const postId = article?.getAttribute("data-post-id");
+
+        if (postId) {
+          playActiveVideo(activeVideo);
+
+          if (!activeVideo.paused) {
+            startViewTimer(activeVideo, postId);
+          }
+        }
+      }
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          const article = entry.target as HTMLElement;
-          const postId = article.dataset.postId;
+          const article = entry.target;
+          const element = article as HTMLElement;
+          const postId = element.dataset.postId;
+          const video = element.querySelector("video");
 
           visibleRatios.set(
             article,
@@ -101,8 +145,8 @@ export function useViewedPostTracking(
           );
 
           if (
+            !video &&
             postId &&
-            !article.querySelector("video") &&
             entry.isIntersecting &&
             entry.intersectionRatio >= 0.1 &&
             !markedPosts.has(postId)
@@ -112,53 +156,11 @@ export function useViewedPostTracking(
           }
         });
 
-        let mostVisibleArticle: Element | null = null;
-        let highestRatio = 0.1;
-
-        visibleRatios.forEach((ratio, article) => {
-          if (ratio > highestRatio) {
-            highestRatio = ratio;
-            mostVisibleArticle = article;
-          }
-        });
-
-        const activeArticle = mostVisibleArticle as HTMLElement | null;
-        const selectedVideo =
-          activeArticle?.querySelector("video") || null;
-
-        if (activeVideo && activeVideo !== selectedVideo) {
-          clearViewTimer(activeVideo);
-        }
-
-        feedContainer.querySelectorAll("video").forEach((video) => {
-          if (video !== selectedVideo) {
-            if (!video.paused) {
-              video.pause();
-            }
-
-            if (video.currentTime !== 0) {
-              video.currentTime = 0;
-            }
-
-            video.dataset.userPaused = "false";
-          }
-        });
-
-        activeVideo = selectedVideo;
-
-        if (
-          selectedVideo &&
-          selectedVideo.dataset.userPaused !== "true" &&
-          selectedVideo.paused
-        ) {
-          selectedVideo.play().catch((error) => {
-            console.error("Lecture vidéo impossible :", error);
-          });
-        }
+        updateActiveVideo();
       },
       {
         root: feedContainer,
-        threshold: [0, 0.1, 0.25, 0.5, 0.75, 1],
+        threshold: [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1],
       }
     );
 
@@ -168,15 +170,6 @@ export function useViewedPostTracking(
 
         observedArticles.add(article);
         visibleRatios.set(article, 0);
-
-        const element = article as HTMLElement;
-        const postId = element.dataset.postId;
-        const video = element.querySelector("video");
-
-        if (video && postId) {
-          observeVideo(video, postId);
-        }
-
         observer.observe(article);
       });
     }
@@ -200,15 +193,13 @@ export function useViewedPostTracking(
         window.clearTimeout(timer);
       });
 
-      videoListeners.forEach((listeners, video) => {
-        video.removeEventListener("playing", listeners.playing);
-        video.removeEventListener("pause", listeners.pause);
+      feedContainer!.querySelectorAll("video").forEach((video) => {
         video.pause();
+        video.currentTime = 0;
       });
 
       visibleRatios.clear();
       viewTimers.clear();
-      videoListeners.clear();
       observedArticles.clear();
       markedPosts.clear();
       activeVideo = null;
