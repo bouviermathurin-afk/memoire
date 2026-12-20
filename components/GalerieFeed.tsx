@@ -331,8 +331,20 @@ export default function GalerieFeed({
                         ? "Retirer des enregistrements"
                         : "Enregistrer la publication"
                     }
+                    title="Enregistrer"
                   >
-                    <span>{saved ? "▣" : "▢"}</span>
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="29"
+                      height="29"
+                      fill={saved ? "currentColor" : "none"}
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+                    </svg>
                     <span>
                       {savingPost === post.id
                         ? "..."
@@ -411,10 +423,29 @@ export default function GalerieFeed({
                   }`}
                   onClick={() => toggleSave(selectedPost.id)}
                   disabled={savingPost === selectedPost.id}
+                  aria-label={
+                    savedPosts.includes(selectedPost.id)
+                      ? "Retirer des publications enregistrées"
+                      : "Enregistrer cette publication"
+                  }
+                  title="Enregistrer"
                 >
-                  <span>
-                    {savedPosts.includes(selectedPost.id) ? "▣" : "▢"}
-                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="25"
+                    height="25"
+                    fill={
+                      savedPosts.includes(selectedPost.id)
+                        ? "currentColor"
+                        : "none"
+                    }
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+                  </svg>
                   {savingPost === selectedPost.id
                     ? "ENREGISTREMENT..."
                     : savedPosts.includes(selectedPost.id)
@@ -564,8 +595,7 @@ export default function GalerieFeed({
           cursor: pointer;
         }
 
-        .likeButton span:first-child,
-        .bookmarkButton span:first-child {
+        .likeButton span:first-child {
           font-size: 21px;
         }
 
@@ -574,9 +604,19 @@ export default function GalerieFeed({
           color: #ed4545;
         }
 
+        .bookmarkButton {
+          color: white;
+          transition: color 0.2s ease;
+        }
+
         .bookmarkButton.saved,
         .modalBookmark.saved {
-          color: #fff;
+          color: #ffd700;
+        }
+
+        .bookmarkButton:active svg,
+        .modalBookmark:active svg {
+          transform: scale(1.15);
         }
 
         .likeButton:disabled,
@@ -609,9 +649,12 @@ export default function GalerieFeed({
           cursor: pointer;
         }
 
-        .modalLike span,
-        .modalBookmark span {
+        .modalLike span {
           font-size: 23px;
+        }
+
+        .modalBookmark {
+          transition: color 0.2s ease;
         }
 
         .galleryOverlay {
