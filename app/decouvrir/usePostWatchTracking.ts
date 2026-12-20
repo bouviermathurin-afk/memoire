@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 type WatchSession = {
@@ -13,10 +13,11 @@ type WatchSession = {
   completed: boolean;
   timer: number | null;
   viewTimer: number | null;
+  loadPromise: Promise<void> | null;
 };
 
 export function usePostWatchTracking(
-  containerRef: React.RefObject<HTMLDivElement | null>,
+  containerRef: RefObject<HTMLDivElement | null>,
   loading: boolean,
   userId: string | null,
   markAsViewed: (postId: string) => Promise<void>
@@ -28,6 +29,9 @@ export function usePostWatchTracking(
 
     const supabase = createClient();
     const sessions = new Map<HTMLVideoElement, WatchSession>();
+    const visibleVideos = new Set<HTMLVideoElement>();
+
+    let observer: IntersectionObserver;
 
     async function flushSession(
       video: HTMLVideoElement,
@@ -36,6 +40,7 @@ export function usePostWatchTracking(
     ) {
       if (
         !session.loaded ||
+        session.loading ||
         session.flushing ||
         (session.sessionSeconds <= 0 && !session.completed)
       ) {
@@ -73,9 +78,7 @@ export function usePostWatchTracking(
       session.flushing = false;
 
       if (session.sessionSeconds > 0 || session.completed) {
-        if (session.sessionSeconds >= 5) {
-          void flushSession(video, postId, session);
-        }
+        void flushSession(video, postId, session);
       }
     }
 
@@ -95,26 +98,33 @@ export function usePostWatchTracking(
           completed: false,
           timer: null,
           viewTimer: null,
+          loadPromise: null,
         };
 
         sessions.set(video, session);
 
-        const { data, error } = await supabase
-          .from("post_watch_stats")
-          .select("watch_seconds, completed")
-          .eq("post_id", postId)
-          .eq("user_id", userId)
-          .maybeSingle();
+        session.loadPromise = (async () => {
+          const { data, error } = await supabase
+            .from("post_watch_stats")
+            .select("watch_seconds, completed")
+            .eq("post_id", postId)
+            .eq("user_id", userId)
+            .maybeSingle();
 
-        if (error) {
-          console.error("Erreur de lecture du visionnage :", error);
-        } else {
-          session.baseSeconds = data?.watch_seconds || 0;
-          session.completed = data?.completed || false;
-        }
+          if (error) {
+            console.error("Erreur de lecture du visionnage :", error);
+          } else {
+            session!.baseSeconds = data?.watch_seconds || 0;
+            session!.completed = data?.completed || false;
+          }
 
-        session.loaded = true;
-        session.loading = false;
+          session!.loaded = true;
+          session!.loading = false;
+        })();
+      }
+
+      if (session.loadPromise) {
+        await session.loadPromise;
       }
 
       return session;
@@ -138,7 +148,7 @@ export function usePostWatchTracking(
       void flushSession(video, postId, session);
     }
 
-    const onEnded = (event: Event) => {
+    function onEnded(event: Event) {
       const video = event.currentTarget as HTMLVideoElement;
       const article = video.closest(".discoverPost") as HTMLElement | null;
       const postId = article?.dataset.postId;
@@ -148,9 +158,18 @@ export function usePostWatchTracking(
 
       session.completed = true;
       void flushSession(video, postId, session);
-    };
+    }
 
-    const observer = new IntersectionObserver(
+    function observeArticles() {
+      container.querySelectorAll(".discoverPost").forEach((article) => {
+        if (!article.hasAttribute("data-watch-observed")) {
+          article.setAttribute("data-watch-observed", "true");
+          observer.observe(article);
+        }
+      });
+    }
+
+    observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           const article = entry.target as HTMLElement;
@@ -165,13 +184,21 @@ export function usePostWatchTracking(
               return;
             }
 
+            visibleVideos.add(video);
+
+            video.addEventListener("ended", onEnded);
+
             void prepareSession(video, postId).then((session) => {
-              if (!entry.isIntersecting) return;
+              if (!visibleVideos.has(video)) return;
 
               video.play().then(() => {
                 if (session.viewTimer === null) {
                   session.viewTimer = window.setTimeout(() => {
-                    if (!video.paused && !video.ended) {
+                    if (
+                      visibleVideos.has(video) &&
+                      !video.paused &&
+                      !video.ended
+                    ) {
                       void markAsViewed(postId);
                     }
 
@@ -181,7 +208,12 @@ export function usePostWatchTracking(
 
                 if (session.timer === null) {
                   session.timer = window.setInterval(() => {
-                    if (!video.paused && !video.ended) {
+                    if (
+                      visibleVideos.has(video) &&
+                      !video.paused &&
+                      !video.ended &&
+                      video.readyState >= 3
+                    ) {
                       session.sessionSeconds += 1;
 
                       if (session.sessionSeconds >= 5) {
@@ -190,10 +222,14 @@ export function usePostWatchTracking(
                     }
                   }, 1000);
                 }
-              }).catch(() => {});
+              }).catch((error) => {
+                console.error("Lecture vidéo impossible :", error);
+              });
             });
           } else {
             if (video) {
+              visibleVideos.delete(video);
+
               const session = sessions.get(video);
 
               if (session) {
@@ -212,40 +248,47 @@ export function usePostWatchTracking(
       }
     );
 
-    container.querySelectorAll(".discoverPost").forEach((article) => {
-      observer.observe(article);
+    observeArticles();
+
+    const mutationObserver = new MutationObserver(() => {
+      observeArticles();
+
+      container.querySelectorAll("video").forEach((video) => {
+        video.addEventListener("ended", onEnded);
+      });
     });
 
-    const videos = Array.from(
-      container.querySelectorAll("video")
-    );
+    mutationObserver.observe(container, {
+      childList: true,
+      subtree: true,
+    });
 
-    videos.forEach((video) => {
+    container.querySelectorAll("video").forEach((video) => {
       video.addEventListener("ended", onEnded);
     });
 
     return () => {
       observer.disconnect();
+      mutationObserver.disconnect();
 
-      videos.forEach((video) => {
+      container.querySelectorAll("video").forEach((video) => {
         video.removeEventListener("ended", onEnded);
+      });
+
+      sessions.forEach((session, video) => {
+        if (session.timer !== null) {
+          window.clearInterval(session.timer);
+        }
+
+        if (session.viewTimer !== null) {
+          window.clearTimeout(session.viewTimer);
+        }
 
         const article = video.closest(".discoverPost") as HTMLElement | null;
         const postId = article?.dataset.postId;
-        const session = sessions.get(video);
 
-        if (session) {
-          if (session.timer !== null) {
-            window.clearInterval(session.timer);
-          }
-
-          if (session.viewTimer !== null) {
-            window.clearTimeout(session.viewTimer);
-          }
-
-          if (postId) {
-            void flushSession(video, postId, session);
-          }
+        if (postId) {
+          void flushSession(video, postId, session);
         }
       });
     };
