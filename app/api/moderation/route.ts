@@ -1,314 +1,303 @@
 
-import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
+"use client";
 
-export const runtime = "nodejs";
-export const maxDuration = 60;
+import { useEffect, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
-const MAX_FILE_SIZE = 100 * 1024 * 1024;
+export default function Publier() {
+  const [file, setFile] = useState<File | null>(null);
+  const [caption, setCaption] = useState("");
+  const [city, setCity] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [msg, setMsg] = useState("");
+  const [loading, setLoading] = useState(false);
 
-const ALLOWED_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "video/mp4",
-  "video/quicktime",
-  "video/webm",
-];
+  const backgroundRef = useRef<HTMLDivElement>(null);
 
-type Decision = "approved" | "review" | "rejected";
+  useEffect(() => {
+    async function checkUser() {
+      const s = createClient();
+      const {
+        data: { user },
+      } = await s.auth.getUser();
 
-async function analyzeImage(
-  file: File,
-  caption: string,
-  city: string,
-  eventDate: string
-): Promise<{ decision: Decision; reason: string }> {
-  const apiKey = process.env.OPENAI_API_KEY;
+      if (!user) {
+        window.location.href = "/connexion";
+      }
+    }
 
-  if (!apiKey) {
-    return {
-      decision: "review",
-      reason: "Analyse automatique indisponible.",
+    checkUser();
+  }, []);
+
+  useEffect(() => {
+    const updateBackground = () => {
+      if (!backgroundRef.current) return;
+
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+
+      const progress =
+        maxScroll > 0 ? window.scrollY / maxScroll : 0;
+
+      backgroundRef.current.style.backgroundPosition =
+        `center top, center ${progress * 100}%`;
     };
-  }
 
-  const bytes = await file.arrayBuffer();
-  const base64 = Buffer.from(bytes).toString("base64");
-  const imageUrl = `data:${file.type};base64,${base64}`;
-
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "gpt-4.1-mini",
-      input: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "input_text",
-              text: `
-Tu es le système de modération documentaire de MÉMOIRE.
-
-MÉMOIRE archive uniquement les contenus réellement consacrés aux manifestations,
-protestations, mouvements sociaux, contestations, témoignages, analyses ou reportages
-sur ces sujets.
-
-CONTEXTE FOURNI :
-Légende : ${caption || "(aucune légende)"}
-Ville : ${city}
-Date : ${eventDate}
-
-Analyse l'image ET son contexte.
-
-RÈGLES IMPORTANTES :
-- Une légende vide n'est pas un motif de refus.
-- Une image n'a pas besoin de montrer une foule ou une manifestation.
-- Une personne qui témoigne, explique ou analyse un mouvement social peut être acceptée.
-- Une simple mention d'une manifestation dans une légende ne suffit pas si l'image est sans rapport.
-- Les scènes documentaires de violence, arrestations, blessures, affrontements ou dégradations pendant une manifestation sont acceptables si le sujet principal est bien la contestation.
-- Ne refuse jamais une image uniquement parce qu'elle montre de la violence.
-- Si le lien avec une manifestation est incertain, choisis review.
-- Refuse uniquement si le contenu est clairement sans rapport avec le sujet de MÉMOIRE.
-
-Réponds uniquement avec un JSON :
-{
-  "decision": "approved" | "review" | "rejected",
-  "reason": "explication courte en français"
-}
-              `,
-            },
-            {
-              type: "input_image",
-              image_url: imageUrl,
-              detail: "high",
-            },
-          ],
-        },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error("Échec de l'analyse de l'image.");
-  }
-
-  const result = await response.json();
-  const output = result.output_text;
-
-  if (!output) {
-    throw new Error("Réponse de modération vide.");
-  }
-
-  const parsed = JSON.parse(output);
-
-  const allowed: Decision[] = ["approved", "review", "rejected"];
-
-  if (!allowed.includes(parsed.decision)) {
-    throw new Error("Décision de modération invalide.");
-  }
-
-  return {
-    decision: parsed.decision,
-    reason: String(parsed.reason || "Analyse terminée."),
-  };
-}
-
-export async function POST(request: Request) {
-  let uploadedPath: string | null = null;
-
-  try {
-    // Vérifier la session de l'utilisateur
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json(
-        { error: "Vous devez être connecté." },
-        { status: 401 }
-      );
-    }
-
-    // Vérifier les informations envoyées
-    const formData = await request.formData();
-
-    const file = formData.get("file");
-    const caption = String(formData.get("caption") || "").trim();
-    const city = String(formData.get("city") || "").trim();
-    const eventDate = String(formData.get("eventDate") || "");
-
-    if (!(file instanceof File)) {
-      return NextResponse.json(
-        { error: "Aucun fichier reçu." },
-        { status: 400 }
-      );
-    }
-
-    if (!city || !eventDate) {
-      return NextResponse.json(
-        { error: "La ville et la date sont obligatoires." },
-        { status: 400 }
-      );
-    }
-
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return NextResponse.json(
-        { error: "Format de fichier non accepté." },
-        { status: 400 }
-      );
-    }
-
-    if (file.size > MAX_FILE_SIZE || file.size === 0) {
-      return NextResponse.json(
-        { error: "Le fichier est vide ou dépasse 100 Mo." },
-        { status: 400 }
-      );
-    }
-
-    // Connexion administrative réservée au serveur
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!supabaseUrl || !serviceKey) {
-      throw new Error("Configuration Supabase serveur manquante.");
-    }
-
-    const admin = createSupabaseClient(supabaseUrl, serviceKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
+    window.addEventListener("scroll", updateBackground, {
+      passive: true,
     });
 
-    // Stockage privé temporaire
-    const extension = file.type.split("/")[1].replace("jpeg", "jpg");
-    const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
-    uploadedPath = path;
+    updateBackground();
 
-    const bytes = await file.arrayBuffer();
+    return () => {
+      window.removeEventListener("scroll", updateBackground);
+    };
+  }, []);
 
-    const upload = await admin.storage
-      .from("archives-quarantine")
-      .upload(path, bytes, {
-        contentType: file.type,
-        upsert: false,
-      });
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
 
-    if (upload.error) {
-      throw new Error("Impossible de stocker le fichier.");
+    if (loading) return;
+
+    if (!file) {
+      setMsg("Veuillez sélectionner une photo ou une vidéo.");
+      return;
     }
 
-    const isVideo = file.type.startsWith("video/");
+    if (!eventDate || !city.trim()) {
+      setMsg("Veuillez renseigner la date et le lieu.");
+      return;
+    }
 
-    // Les vidéos restent en attente jusqu'à l'analyse de leurs images et de leur audio.
-    let decision: Decision = "review";
-    let reason = "Vidéo en attente d'une analyse visuelle et audio.";
+    setLoading(true);
+    setMsg("Envoi et analyse en cours…");
 
-    if (!isVideo) {
-      try {
-        const analysis = await analyzeImage(
-          file,
-          caption,
-          city,
-          eventDate
+    try {
+      const formData = new FormData();
+
+      formData.append("file", file);
+      formData.append("caption", caption);
+      formData.append("city", city.trim());
+      formData.append("eventDate", eventDate);
+
+      const response = await fetch("/api/moderation", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setMsg(result.error || "Une erreur est survenue.");
+        return;
+      }
+
+      if (result.status === "approved") {
+        setMsg("Publication validée et publiée.");
+      } else if (result.status === "review") {
+        setMsg(
+          "Publication reçue. Elle est en attente de vérification humaine."
         );
-
-        decision = analysis.decision;
-        reason = analysis.reason;
-      } catch {
-        decision = "review";
-        reason = "Analyse automatique indisponible : vérification humaine nécessaire.";
-      }
-    }
-
-    // Refus de la publication, sans sanction du compte
-    if (decision === "rejected") {
-      await admin.storage
-        .from("archives-quarantine")
-        .remove([path]);
-
-      uploadedPath = null;
-
-      return NextResponse.json({
-        status: "rejected",
-        message: "Ce contenu ne correspond pas au sujet de MÉMOIRE.",
-        reason,
-      });
-    }
-
-    let mediaUrl = `quarantine:${path}`;
-    let published = false;
-
-    // Déplacer vers l'archive publique uniquement après validation
-    if (decision === "approved") {
-      const copy = await admin.storage
-        .from("archives-quarantine")
-        .copy(path, "archives", path);
-
-      if (copy.error) {
-        throw new Error("Impossible de transférer le fichier validé.");
+      } else if (result.status === "rejected") {
+        setMsg(
+          "Publication refusée : ce contenu ne correspond pas au sujet de MÉMOIRE."
+        );
+        return;
+      } else {
+        setMsg("Réponse inattendue du serveur.");
+        return;
       }
 
-      await admin.storage
-        .from("archives-quarantine")
-        .remove([path]);
+      setFile(null);
+      setCaption("");
+      setCity("");
+      setEventDate("");
 
-      uploadedPath = null;
-
-      const { data } = admin.storage
-        .from("archives")
-        .getPublicUrl(path);
-
-      mediaUrl = data.publicUrl;
-      published = true;
+      e.currentTarget.reset();
+    } catch (error) {
+      console.error("Erreur publication :", error);
+      setMsg("Impossible de contacter le serveur. Réessayez.");
+    } finally {
+      setLoading(false);
     }
-
-    // Enregistrer la publication
-    const { error: insertError } = await admin
-      .from("posts")
-      .insert({
-        user_id: user.id,
-        media_url: mediaUrl,
-        media_type: isVideo ? "video" : "image",
-        caption: caption || null,
-        city,
-        event_date: eventDate,
-        published,
-        moderation_status: decision,
-        moderation_reason: reason,
-      });
-
-    if (insertError) {
-      throw new Error("Impossible d'enregistrer la publication.");
-    }
-
-    return NextResponse.json({
-      status: decision,
-      message:
-        decision === "approved"
-          ? "Publication validée et publiée."
-          : "Publication reçue, en attente de vérification humaine.",
-    });
-  } catch (error) {
-    console.error("Erreur modération :", error);
-
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Une erreur est survenue.",
-      },
-      { status: 500 }
-    );
   }
+
+  return (
+    <main style={{ minHeight: "100vh", position: "relative" }}>
+      <div
+        ref={backgroundRef}
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 0,
+          pointerEvents: "none",
+          backgroundImage: `
+            linear-gradient(
+              rgba(0,0,0,0.62),
+              rgba(0,0,0,0.72)
+            ),
+            url("/fond-publier.jpg")
+          `,
+          backgroundSize: "100% 100%, cover",
+          backgroundPosition: "center top, center top",
+          backgroundRepeat: "no-repeat",
+        }}
+      />
+
+      <div style={{ position: "relative", zIndex: 1 }}>
+        <header className="top">
+          <a className="brand" href="/">
+            MÉMOIRE<span>.</span>
+          </a>
+
+          <nav>
+            <a href="/">ACCUEIL</a>
+            <a href="/galerie">GALERIE</a>
+            <a href="/decouvrir">DÉCOUVRIR</a>
+            <a href="/publier" className="active">
+              PUBLIER
+            </a>
+            <a href="/compte">MON COMPTE</a>
+          </nav>
+        </header>
+
+        <section className="intro">
+          <p className="eyebrow">CONTRIBUER AUX ARCHIVES</p>
+
+          <h1>Publier.</h1>
+
+          <p className="muted">
+            Partagez vos photos et vidéos des manifestations.
+          </p>
+        </section>
+
+        <section
+          style={{
+            maxWidth: "650px",
+            margin: "0 auto",
+            padding: "55px 24px 90px",
+          }}
+        >
+          <form
+            onSubmit={submit}
+            style={{
+              display: "grid",
+              gap: "18px",
+            }}
+          >
+            <label className="eyebrow">
+              PHOTO OU VIDÉO
+            </label>
+
+            <input
+              type="file"
+              accept="image/*,video/*"
+              required
+              disabled={loading}
+              onChange={(e) =>
+                setFile(e.target.files?.[0] || null)
+              }
+              style={{
+                width: "100%",
+                padding: "18px",
+                background: "#141414",
+                border: "1px solid #292929",
+                color: "white",
+              }}
+            />
+
+            <label className="eyebrow">
+              DATE
+            </label>
+
+            <input
+              type="date"
+              required
+              disabled={loading}
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "15px",
+                background: "#141414",
+                border: "1px solid #292929",
+                color: "white",
+                font: "13px Manrope, Arial, sans-serif",
+                colorScheme: "dark",
+              }}
+            />
+
+            <label className="eyebrow">
+              LIEU
+            </label>
+
+            <input
+              placeholder="Ville"
+              required
+              disabled={loading}
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "15px",
+                background: "#141414",
+                border: "1px solid #292929",
+                color: "white",
+                font: "13px Manrope, Arial, sans-serif",
+              }}
+            />
+
+            <label className="eyebrow">
+              LÉGENDE
+            </label>
+
+            <textarea
+              placeholder="Ajoutez une légende (facultatif)"
+              disabled={loading}
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              style={{
+                width: "100%",
+                minHeight: "130px",
+                padding: "15px",
+                background: "#141414",
+                border: "1px solid #292929",
+                color: "white",
+                fontFamily: "Manrope, Arial, sans-serif",
+              }}
+            />
+
+            <button
+              className="button"
+              type="submit"
+              disabled={loading}
+              style={{
+                opacity: loading ? 0.6 : 1,
+                cursor: loading ? "wait" : "pointer",
+              }}
+            >
+              {loading ? "ANALYSE EN COURS…" : "ENVOYER LA PUBLICATION"}
+            </button>
+          </form>
+
+          <p className="notice" aria-live="polite">
+            {msg}
+          </p>
+        </section>
+
+        <footer
+          style={{
+            background: "#000",
+            position: "relative",
+            zIndex: 2,
+            padding: "35px 6vw",
+            color: "white",
+          }}
+        >
+          MÉMOIRE.
+          <span>Documenter. Archiver. Transmettre.</span>
+        </footer>
+      </div>
+    </main>
+  );
 }
