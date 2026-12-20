@@ -36,7 +36,7 @@ export default function FollowButton({
 
       if (!cancelled) {
         if (error) {
-          console.error("Erreur de vérification du suivi :", error);
+          console.error(error);
         } else {
           setIsFollowing(!!data);
         }
@@ -101,19 +101,16 @@ export default function FollowButton({
       className={`followButton ${isFollowing ? "following" : ""}`}
       onClick={toggleFollow}
       disabled={loading}
-      aria-label={isFollowing ? "Se désabonner" : "Suivre ce créateur"}
     >
       {loading ? (
-        <span className="loadingMark">...</span>
+        "..."
       ) : isFollowing ? (
         <>
-          <span className="checkIcon">✓</span>
-          <span>ABONNÉ</span>
+          <span>✓</span> ABONNÉ
         </>
       ) : (
         <>
-          <span className="plusIcon">+</span>
-          <span>SUIVRE</span>
+          <span className="plusIcon">+</span> SUIVRE
         </>
       )}
 
@@ -131,33 +128,28 @@ export default function FollowButton({
           color: white;
           font-family: 'DM Mono', monospace;
           font-size: 10px;
-          font-weight: 500;
+          font-weight: 600;
           letter-spacing: 1.8px;
           cursor: pointer;
-          transition:
-            background 0.25s ease,
-            color 0.25s ease,
-            border-color 0.25s ease,
-            transform 0.25s ease;
+          transition: all 0.25s ease;
         }
 
         .followButton:hover:not(:disabled) {
-          background: transparent;
-          color: #ff5965;
-          border-color: #ff5965;
+          background: #ff4b57;
+          border-color: #ff4b57;
+          box-shadow: 0 0 18px rgba(230, 57, 70, 0.3);
           transform: translateY(-2px);
         }
 
         .followButton.following {
           background: transparent;
-          color: #aaa;
-          border-color: #444;
+          color: #e63946;
+          border-color: #e63946;
         }
 
         .followButton.following:hover:not(:disabled) {
-          color: white;
-          border-color: #e63946;
-          background: rgba(230, 57, 70, 0.08);
+          background: rgba(230, 57, 70, 0.12);
+          box-shadow: none;
         }
 
         .plusIcon {
@@ -165,14 +157,6 @@ export default function FollowButton({
           font-size: 18px;
           font-weight: 300;
           line-height: 10px;
-        }
-
-        .checkIcon {
-          font-size: 13px;
-        }
-
-        .loadingMark {
-          letter-spacing: 3px;
         }
 
         .followButton:disabled {
