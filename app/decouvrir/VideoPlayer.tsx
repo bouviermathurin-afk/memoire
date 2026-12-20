@@ -46,7 +46,7 @@ export default function VideoPlayer({ src }: VideoPlayerProps) {
         ref={videoRef}
         src={src}
         autoPlay
-        muted={false}
+        muted={muted}
         loop
         playsInline
         preload="metadata"
