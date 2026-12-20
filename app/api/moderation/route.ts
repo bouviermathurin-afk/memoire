@@ -190,7 +190,7 @@ export async function POST(request: Request) {
       return jsonResponse(400, "Fichier vide ou supérieur à 100 Mo.");
     }
 
-    // 3. Connexion administrative Supabase (serveur uniquement)
+    // 3. Connexion administrative Supabase
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -228,7 +228,7 @@ export async function POST(request: Request) {
 
     uploadedPath = path;
 
-    // 5. Déterminer le statut de modération
+    // 5. Modération
     const isVideo = file.type.startsWith("video/");
 
     let decision: Decision = "review";
@@ -255,26 +255,26 @@ export async function POST(request: Request) {
 
     // 6. Refuser les contenus hors sujet
     if (decision === "rejected") {
-      await admin.storage
+      const { error: removeError } = await admin.storage
         .from("archives-quarantine")
         .remove([path]);
 
+      if (removeError) {
+        throw new Error("Impossible de supprimer le fichier refusé.");
+      }
+
       uploadedPath = null;
 
-      return jsonResponse(
-        200,
-        "Contenu refusé.",
-        {
-          status: "rejected",
-          reason,
-        }
-      );
+      return jsonResponse(200, "Contenu refusé.", {
+        status: "rejected",
+        reason,
+      });
     }
 
     let mediaUrl = `quarantine:${path}`;
     let published = false;
 
-    // 7. Transférer uniquement les contenus approuvés
+    // 7. Transférer les contenus approuvés
     if (decision === "approved") {
       const { data: privateFile, error: downloadError } =
         await admin.storage
@@ -343,10 +343,9 @@ export async function POST(request: Request) {
       decision === "approved"
         ? "Publication validée et publiée."
         : "Publication reçue, en attente de vérification.",
-      {
-        status: decision,
-      }
+      { status: decision }
     );
+
   } catch (error) {
     console.error("Erreur API modération :", error);
 
