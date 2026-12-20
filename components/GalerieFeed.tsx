@@ -55,7 +55,7 @@ export default function GalerieFeed({
   const isOwner =
     !!currentUserId && selectedPost?.user_id === currentUserId;
 
-  // Normalisation : ignore majuscules, minuscules et accents.
+  // Ignore les majuscules, minuscules et accents.
   function normalizeText(value: string) {
     return value
       .trim()
@@ -71,7 +71,7 @@ export default function GalerieFeed({
       .filter(Boolean);
   }
 
-  // Ajustement automatique des hauteurs pour une grille compacte.
+  // Ajustement automatique des hauteurs de la grille.
   const resizeGridItems = useCallback(() => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -196,7 +196,7 @@ export default function GalerieFeed({
     loadUsernames();
   }, [posts]);
 
-  // Classement par popularité, puis par date de création.
+  // Classement par popularité, puis par date de publication.
   const sortedPosts = [...posts].sort((a, b) => {
     const likesDifference =
       (likeCounts[b.id] || 0) - (likeCounts[a.id] || 0);
@@ -232,25 +232,21 @@ export default function GalerieFeed({
     setSearchTerm("");
   }
 
+  const canCancelSearch =
+    Boolean(searchTerm) &&
+    (!searchInput.trim() ||
+      normalizeText(searchInput) === normalizeText(searchTerm));
+
   function launchSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const normalizedInput = normalizeText(searchInput);
-    const normalizedTerm = normalizeText(searchTerm);
-
-    // Si la recherche actuelle est affichée, le bouton l'annule.
-    if (searchTerm && normalizedInput === normalizedTerm) {
+    if (canCancelSearch) {
       clearSearch();
       return;
     }
 
     setSearchTerm(searchInput.trim());
   }
-
-  const searchIsActive = Boolean(
-    searchTerm &&
-    normalizeText(searchInput) === normalizeText(searchTerm)
-  );
 
   // Recherche par mots entiers, sans distinction de casse ou d'accents.
   const searchWords = tokenize(searchTerm);
@@ -264,9 +260,6 @@ export default function GalerieFeed({
       post.caption || "",
       post.event_date || "",
       formatDate(post.event_date),
-      post.created_at
-        ? new Date(post.created_at).toLocaleDateString("fr-FR")
-        : "",
       post.media_type || "",
       post.user_id || "",
     ];
@@ -275,7 +268,6 @@ export default function GalerieFeed({
       tokenize(field)
     );
 
-    // Chaque mot saisi doit correspondre à un mot entier.
     return searchWords.every((word) =>
       availableWords.includes(word)
     );
@@ -475,7 +467,7 @@ export default function GalerieFeed({
           className="searchButton"
           disabled={!searchInput.trim() && !searchTerm}
         >
-          {searchIsActive ? "ANNULER" : "RECHERCHER"}
+          {canCancelSearch ? "ANNULER" : "RECHERCHER"}
         </button>
       </form>
 
