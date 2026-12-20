@@ -49,6 +49,7 @@ export default function GalerieFeed({
   const isOwner =
     !!currentUserId && selectedPost?.user_id === currentUserId;
 
+  // Chargement des likes.
   useEffect(() => {
     async function loadLikes() {
       if (posts.length === 0) {
@@ -88,9 +89,25 @@ export default function GalerieFeed({
     loadLikes();
   }, [posts, currentUserId]);
 
+  // Chargement des publications enregistrées.
   useEffect(() => {
     loadSavedPosts(posts.map((post) => post.id));
   }, [posts, loadSavedPosts]);
+
+  // Classement par popularité, puis par date de création.
+  const sortedPosts = [...posts].sort((a, b) => {
+    const likesDifference =
+      (likeCounts[b.id] || 0) - (likeCounts[a.id] || 0);
+
+    if (likesDifference !== 0) {
+      return likesDifference;
+    }
+
+    return (
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime()
+    );
+  });
 
   async function toggleLike(postId: string) {
     if (!currentUserId) {
@@ -149,7 +166,18 @@ export default function GalerieFeed({
 
   function formatDate(date: string | null) {
     if (!date) return "Date non renseignée";
-    return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
+
+    const parsedDate = new Date(date + "T00:00:00");
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Date non renseignée";
+    }
+
+    return parsedDate.toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
   }
 
   function openPost(post: Post) {
@@ -277,11 +305,11 @@ export default function GalerieFeed({
 
   return (
     <>
-      {posts.length === 0 ? (
+      {sortedPosts.length === 0 ? (
         <p className="muted">Aucune publication pour le moment.</p>
       ) : (
         <div className="galleryGrid">
-          {posts.map((post) => {
+          {sortedPosts.map((post) => {
             const liked = likedPosts.includes(post.id);
             const saved = savedPosts.includes(post.id);
 
@@ -321,6 +349,11 @@ export default function GalerieFeed({
                     <span>{likeCounts[post.id] || 0}</span>
                   </button>
 
+                  <div className="galleryPostInfo">
+                    <span>{post.city || "Lieu non précisé"}</span>
+                    <span>{formatDate(post.event_date)}</span>
+                  </div>
+
                   <button
                     type="button"
                     className={`bookmarkButton ${saved ? "saved" : ""}`}
@@ -331,7 +364,11 @@ export default function GalerieFeed({
                         ? "Retirer des enregistrements"
                         : "Enregistrer la publication"
                     }
-                    title="Enregistrer"
+                    title={
+                      saved
+                        ? "Retirer des enregistrements"
+                        : "Enregistrer"
+                    }
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -345,13 +382,6 @@ export default function GalerieFeed({
                     >
                       <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
                     </svg>
-                    <span>
-                      {savingPost === post.id
-                        ? "..."
-                        : saved
-                          ? "ENREGISTRÉ"
-                          : "ENREGISTRER"}
-                    </span>
                   </button>
                 </div>
               </div>
@@ -446,11 +476,6 @@ export default function GalerieFeed({
                   >
                     <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
                   </svg>
-                  {savingPost === selectedPost.id
-                    ? "ENREGISTREMENT..."
-                    : savedPosts.includes(selectedPost.id)
-                      ? "ENREGISTRÉ"
-                      : "ENREGISTRER"}
                 </button>
               </div>
 
@@ -512,12 +537,12 @@ export default function GalerieFeed({
                 </>
               ) : (
                 <div className="publicDetails">
-                  <p className="galleryDate">
-                    {formatDate(selectedPost.event_date)}
-                  </p>
-
                   <p className="galleryCity">
                     {selectedPost.city || "Lieu non précisé"}
+                  </p>
+
+                  <p className="galleryDate">
+                    {formatDate(selectedPost.event_date)}
                   </p>
 
                   {selectedPost.caption && (
@@ -585,6 +610,7 @@ export default function GalerieFeed({
         .bookmarkButton {
           display: flex;
           align-items: center;
+          justify-content: center;
           gap: 7px;
           margin-top: 7px;
           padding: 5px 8px;
@@ -602,6 +628,25 @@ export default function GalerieFeed({
         .likeButton.liked,
         .modalLike.liked {
           color: #ed4545;
+        }
+
+        .galleryPostInfo {
+          display: flex;
+          flex: 1;
+          min-width: 0;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 3px;
+          margin-top: 7px;
+          color: #aaa;
+          font: 10px 'DM Mono', monospace;
+          text-align: center;
+          overflow-wrap: anywhere;
+        }
+
+        .galleryPostInfo span:last-child {
+          color: #777;
         }
 
         .bookmarkButton {
