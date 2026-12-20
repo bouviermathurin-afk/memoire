@@ -95,7 +95,7 @@ export default function GalerieFeed({
       cancelAnimationFrame(animationFrame);
       observer.disconnect();
     };
-  }, [posts, sortedPostsLengthPlaceholder, resizeGridItems]);
+  }, [posts, resizeGridItems]);
 
   // Chargement des likes.
   useEffect(() => {
