@@ -330,13 +330,18 @@ export async function POST(request: Request) {
         moderation_reason: reason,
       });
 
-    if (insertError) {
-      if (published) {
-        await admin.storage.from("archives").remove([path]);
-      }
+    if (ins.error) {
+  console.error("ERREUR SUPABASE INSERT :", {
+    message: ins.error.message,
+    details: ins.error.details,
+    hint: ins.error.hint,
+    code: ins.error.code,
+  });
 
-      throw new Error("Impossible d'enregistrer la publication.");
-    }
+  throw new Error(
+    `Impossible d'enregistrer la publication : ${ins.error.message}`
+  );
+}
 
     return jsonResponse(
       200,
