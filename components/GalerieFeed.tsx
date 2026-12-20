@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import type { CSSProperties } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useDiscoverSaves } from "@/app/decouvrir/useDiscoverSaves";
@@ -39,6 +39,8 @@ export default function GalerieFeed({
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [likingPost, setLikingPost] = useState<string | null>(null);
 
+  const gridRef = useRef<HTMLDivElement>(null);
+
   const {
     savedPosts,
     savingPost,
@@ -48,6 +50,52 @@ export default function GalerieFeed({
 
   const isOwner =
     !!currentUserId && selectedPost?.user_id === currentUserId;
+
+  // Ajustement automatique des hauteurs pour une grille compacte.
+  const resizeGridItems = useCallback(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    const styles = window.getComputedStyle(grid);
+    const rowHeight = parseFloat(styles.getPropertyValue("grid-auto-rows"));
+    const rowGap = parseFloat(styles.getPropertyValue("row-gap"));
+
+    if (!rowHeight) return;
+
+    const cards = grid.querySelectorAll<HTMLElement>(".galleryCard");
+
+    cards.forEach((card) => {
+      const contentHeight = card.getBoundingClientRect().height;
+      const rowSpan = Math.ceil(
+        (contentHeight + rowGap) / (rowHeight + rowGap)
+      );
+
+      card.style.gridRowEnd = `span ${rowSpan}`;
+    });
+  }, []);
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    let animationFrame = requestAnimationFrame(resizeGridItems);
+
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = requestAnimationFrame(resizeGridItems);
+    });
+
+    observer.observe(grid);
+
+    grid.querySelectorAll("img, video").forEach((media) => {
+      observer.observe(media);
+    });
+
+    return () => {
+      cancelAnimationFrame(animationFrame);
+      observer.disconnect();
+    };
+  }, [posts, sortedPostsLengthPlaceholder, resizeGridItems]);
 
   // Chargement des likes.
   useEffect(() => {
@@ -308,7 +356,7 @@ export default function GalerieFeed({
       {sortedPosts.length === 0 ? (
         <p className="muted">Aucune publication pour le moment.</p>
       ) : (
-        <div className="galleryGrid">
+        <div className="galleryGrid" ref={gridRef}>
           {sortedPosts.map((post) => {
             const liked = likedPosts.includes(post.id);
             const saved = savedPosts.includes(post.id);
@@ -333,6 +381,7 @@ export default function GalerieFeed({
                       src={post.media_url}
                       alt={post.caption || "Archive photographique"}
                       loading="lazy"
+                      onLoad={resizeGridItems}
                     />
                   )}
                 </button>
@@ -364,11 +413,7 @@ export default function GalerieFeed({
                         ? "Retirer des enregistrements"
                         : "Enregistrer la publication"
                     }
-                    title={
-                      saved
-                        ? "Retirer des enregistrements"
-                        : "Enregistrer"
-                    }
+                    title={saved ? "Retirer des enregistrements" : "Enregistrer"}
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -566,17 +611,17 @@ export default function GalerieFeed({
 
       <style jsx>{`
         .galleryGrid {
-          column-count: 3;
-          column-gap: 14px;
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-auto-rows: 10px;
+          gap: 14px;
           width: 100%;
+          align-items: start;
         }
 
         .galleryCard {
-          display: inline-block;
-          width: 100%;
-          margin-bottom: 14px;
-          break-inside: avoid;
-          vertical-align: top;
+          min-width: 0;
+          grid-row-end: span 1;
         }
 
         .galleryItem {
@@ -818,8 +863,8 @@ export default function GalerieFeed({
 
         @media (max-width: 750px) {
           .galleryGrid {
-            column-count: 2;
-            column-gap: 10px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
           }
 
           .galleryOverlay {
