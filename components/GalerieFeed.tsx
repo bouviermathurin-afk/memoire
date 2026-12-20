@@ -55,6 +55,22 @@ export default function GalerieFeed({
   const isOwner =
     !!currentUserId && selectedPost?.user_id === currentUserId;
 
+  // Normalisation : ignore majuscules, minuscules et accents.
+  function normalizeText(value: string) {
+    return value
+      .trim()
+      .toLocaleLowerCase("fr")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  }
+
+  // Découpe le texte en mots et nombres entiers.
+  function tokenize(value: string) {
+    return normalizeText(value)
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean);
+  }
+
   // Ajustement automatique des hauteurs pour une grille compacte.
   const resizeGridItems = useCallback(() => {
     const grid = gridRef.current;
@@ -211,41 +227,58 @@ export default function GalerieFeed({
     });
   }
 
-  function normalizeText(value: string) {
-    return value
-      .trim()
-      .toLocaleLowerCase("fr")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
-  }
-
-  function launchSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSearchTerm(searchInput);
-  }
-
   function clearSearch() {
     setSearchInput("");
     setSearchTerm("");
   }
 
-  const normalizedSearch = normalizeText(searchTerm);
+  function launchSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const normalizedInput = normalizeText(searchInput);
+    const normalizedTerm = normalizeText(searchTerm);
+
+    // Si la recherche actuelle est affichée, le bouton l'annule.
+    if (searchTerm && normalizedInput === normalizedTerm) {
+      clearSearch();
+      return;
+    }
+
+    setSearchTerm(searchInput.trim());
+  }
+
+  const searchIsActive = Boolean(
+    searchTerm &&
+    normalizeText(searchInput) === normalizeText(searchTerm)
+  );
+
+  // Recherche par mots entiers, sans distinction de casse ou d'accents.
+  const searchWords = tokenize(searchTerm);
 
   const filteredPosts = sortedPosts.filter((post) => {
-    if (!normalizedSearch) return true;
+    if (searchWords.length === 0) return true;
 
-    const searchableText = normalizeText([
+    const searchableFields = [
       usernames[post.user_id] || "",
       post.city || "",
       post.caption || "",
       post.event_date || "",
       formatDate(post.event_date),
-      post.created_at,
-      post.media_type,
-      post.user_id,
-    ].join(" "));
+      post.created_at
+        ? new Date(post.created_at).toLocaleDateString("fr-FR")
+        : "",
+      post.media_type || "",
+      post.user_id || "",
+    ];
 
-    return searchableText.includes(normalizedSearch);
+    const availableWords = searchableFields.flatMap((field) =>
+      tokenize(field)
+    );
+
+    // Chaque mot saisi doit correspondre à un mot entier.
+    return searchWords.every((word) =>
+      availableWords.includes(word)
+    );
   });
 
   async function toggleLike(postId: string) {
@@ -429,28 +462,6 @@ export default function GalerieFeed({
   return (
     <>
       <form className="gallerySearch" onSubmit={launchSearch}>
-        <button
-          type="submit"
-          className="searchButton"
-          aria-label="Lancer la recherche"
-          title="Rechercher"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
-        </button>
-
         <input
           type="search"
           value={searchInput}
@@ -459,17 +470,13 @@ export default function GalerieFeed({
           aria-label="Rechercher dans la galerie"
         />
 
-        {(searchInput || searchTerm) && (
-          <button
-            type="button"
-            className="clearSearch"
-            onClick={clearSearch}
-            aria-label="Effacer la recherche"
-            title="Effacer"
-          >
-            ×
-          </button>
-        )}
+        <button
+          type="submit"
+          className="searchButton"
+          disabled={!searchInput.trim() && !searchTerm}
+        >
+          {searchIsActive ? "ANNULER" : "RECHERCHER"}
+        </button>
       </form>
 
       {filteredPosts.length === 0 ? (
@@ -772,29 +779,28 @@ export default function GalerieFeed({
           display: none;
         }
 
-        .searchButton,
-        .clearSearch {
+        .searchButton {
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          border: 0;
-          background: transparent;
-          color: #aaa;
-          cursor: pointer;
-        }
-
-        .searchButton {
-          padding: 7px;
-        }
-
-        .searchButton:hover,
-        .clearSearch:hover {
+          padding: 12px 16px;
+          border: 1px solid #555;
+          border-radius: 4px;
+          background: #222;
           color: white;
+          font: 11px 'DM Mono', monospace;
+          cursor: pointer;
+          transition: background 0.2s ease;
         }
 
-        .clearSearch {
-          font-size: 23px;
+        .searchButton:hover {
+          background: #444;
+        }
+
+        .searchButton:disabled {
+          opacity: 0.4;
+          cursor: default;
         }
 
         .galleryGrid {
@@ -1055,6 +1061,11 @@ export default function GalerieFeed({
 
           .gallerySearch input {
             font-size: 11px;
+          }
+
+          .searchButton {
+            padding: 11px 10px;
+            font-size: 10px;
           }
 
           .galleryGrid {
