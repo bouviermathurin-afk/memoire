@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import type { CSSProperties } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useDiscoverSaves } from "@/app/decouvrir/useDiscoverSaves";
 
 type Post = {
   id: string;
@@ -38,12 +39,23 @@ export default function GalerieFeed({
   const [likedPosts, setLikedPosts] = useState<string[]>([]);
   const [likingPost, setLikingPost] = useState<string | null>(null);
 
+  const {
+    savedPosts,
+    savingPost,
+    loadSavedPosts,
+    toggleSave,
+  } = useDiscoverSaves(currentUserId);
+
   const isOwner =
     !!currentUserId && selectedPost?.user_id === currentUserId;
 
   useEffect(() => {
     async function loadLikes() {
-      if (posts.length === 0) return;
+      if (posts.length === 0) {
+        setLikeCounts({});
+        setLikedPosts([]);
+        return;
+      }
 
       const supabase = createClient();
       const postIds = posts.map((post) => post.id);
@@ -75,6 +87,10 @@ export default function GalerieFeed({
 
     loadLikes();
   }, [posts, currentUserId]);
+
+  useEffect(() => {
+    loadSavedPosts(posts.map((post) => post.id));
+  }, [posts, loadSavedPosts]);
 
   async function toggleLike(postId: string) {
     if (!currentUserId) {
@@ -267,6 +283,7 @@ export default function GalerieFeed({
         <div className="galleryGrid">
           {posts.map((post) => {
             const liked = likedPosts.includes(post.id);
+            const saved = savedPosts.includes(post.id);
 
             return (
               <div className="galleryCard" key={post.id}>
@@ -292,16 +309,39 @@ export default function GalerieFeed({
                   )}
                 </button>
 
-                <button
-                  type="button"
-                  className={`likeButton ${liked ? "liked" : ""}`}
-                  onClick={() => toggleLike(post.id)}
-                  disabled={likingPost === post.id}
-                  aria-label={liked ? "Retirer le like" : "Aimer"}
-                >
-                  <span>{liked ? "♥" : "♡"}</span>
-                  <span>{likeCounts[post.id] || 0}</span>
-                </button>
+                <div className="galleryCardActions">
+                  <button
+                    type="button"
+                    className={`likeButton ${liked ? "liked" : ""}`}
+                    onClick={() => toggleLike(post.id)}
+                    disabled={likingPost === post.id}
+                    aria-label={liked ? "Retirer le like" : "Aimer"}
+                  >
+                    <span>{liked ? "♥" : "♡"}</span>
+                    <span>{likeCounts[post.id] || 0}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`bookmarkButton ${saved ? "saved" : ""}`}
+                    onClick={() => toggleSave(post.id)}
+                    disabled={savingPost === post.id}
+                    aria-label={
+                      saved
+                        ? "Retirer des enregistrements"
+                        : "Enregistrer la publication"
+                    }
+                  >
+                    <span>{saved ? "▣" : "▢"}</span>
+                    <span>
+                      {savingPost === post.id
+                        ? "..."
+                        : saved
+                          ? "ENREGISTRÉ"
+                          : "ENREGISTRER"}
+                    </span>
+                  </button>
+                </div>
               </div>
             );
           })}
@@ -349,17 +389,39 @@ export default function GalerieFeed({
                 </button>
               </div>
 
-              <button
-                type="button"
-                className={`modalLike ${likedPosts.includes(selectedPost.id) ? "liked" : ""}`}
-                onClick={() => toggleLike(selectedPost.id)}
-                disabled={likingPost === selectedPost.id}
-              >
-                <span>
-                  {likedPosts.includes(selectedPost.id) ? "♥" : "♡"}
-                </span>
-                {likeCounts[selectedPost.id] || 0} J'AIME
-              </button>
+              <div className="modalActions">
+                <button
+                  type="button"
+                  className={`modalLike ${
+                    likedPosts.includes(selectedPost.id) ? "liked" : ""
+                  }`}
+                  onClick={() => toggleLike(selectedPost.id)}
+                  disabled={likingPost === selectedPost.id}
+                >
+                  <span>
+                    {likedPosts.includes(selectedPost.id) ? "♥" : "♡"}
+                  </span>
+                  {likeCounts[selectedPost.id] || 0} J'AIME
+                </button>
+
+                <button
+                  type="button"
+                  className={`modalBookmark ${
+                    savedPosts.includes(selectedPost.id) ? "saved" : ""
+                  }`}
+                  onClick={() => toggleSave(selectedPost.id)}
+                  disabled={savingPost === selectedPost.id}
+                >
+                  <span>
+                    {savedPosts.includes(selectedPost.id) ? "▣" : "▢"}
+                  </span>
+                  {savingPost === selectedPost.id
+                    ? "ENREGISTREMENT..."
+                    : savedPosts.includes(selectedPost.id)
+                      ? "ENREGISTRÉ"
+                      : "ENREGISTRER"}
+                </button>
+              </div>
 
               {isOwner ? (
                 <>
@@ -480,7 +542,16 @@ export default function GalerieFeed({
           border-radius: 6px;
         }
 
-        .likeButton {
+        .galleryCardActions {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+
+        .likeButton,
+        .bookmarkButton {
           display: flex;
           align-items: center;
           gap: 7px;
@@ -489,11 +560,12 @@ export default function GalerieFeed({
           border: 0;
           background: transparent;
           color: #aaa;
-          font-size: 13px;
+          font-size: 12px;
           cursor: pointer;
         }
 
-        .likeButton span:first-child {
+        .likeButton span:first-child,
+        .bookmarkButton span:first-child {
           font-size: 21px;
         }
 
@@ -502,18 +574,32 @@ export default function GalerieFeed({
           color: #ed4545;
         }
 
+        .bookmarkButton.saved,
+        .modalBookmark.saved {
+          color: #fff;
+        }
+
         .likeButton:disabled,
-        .modalLike:disabled {
+        .bookmarkButton:disabled,
+        .modalLike:disabled,
+        .modalBookmark:disabled {
           opacity: 0.5;
           cursor: wait;
         }
 
-        .modalLike {
+        .modalActions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 24px;
+        }
+
+        .modalLike,
+        .modalBookmark {
           display: flex;
           align-items: center;
           gap: 9px;
           width: fit-content;
-          margin: 0 0 24px;
           padding: 9px 13px;
           background: #1b1b1b;
           border: 1px solid #333;
@@ -523,7 +609,8 @@ export default function GalerieFeed({
           cursor: pointer;
         }
 
-        .modalLike span {
+        .modalLike span,
+        .modalBookmark span {
           font-size: 23px;
         }
 
