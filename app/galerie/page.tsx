@@ -14,7 +14,7 @@ export default async function Galerie() {
   const { data, error } = await supabase
     .from("posts")
     .select(
-      "id,user_id,media_url,media_type,caption,city,event_date,created_at"
+      "id,user_id,media_url,media_type,caption,city,event_date,created_at,cc_license"
     )
     .eq("published", true)
     .order("event_date", { ascending: false, nullsFirst: false })
