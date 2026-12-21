@@ -105,8 +105,8 @@ export default function GalerieFeed({
 
     observer.observe(grid);
 
-    grid.querySelectorAll(".galleryCard").forEach((card) => {
-      observer.observe(card);
+    grid.querySelectorAll("img, video").forEach((media) => {
+      observer.observe(media);
     });
 
     return () => {
@@ -116,61 +116,75 @@ export default function GalerieFeed({
   }, [posts, searchTerm, resizeGridItems]);
 
   useEffect(() => {
-    const s = createClient();
-
     async function loadLikes() {
-      const { data } = await s
-        .from("post_likes")
-        .select("post_id,user_id");
+      if (posts.length === 0) {
+        setLikeCounts({});
+        setLikedPosts([]);
+        return;
+      }
 
-      if (!data) return;
+      const supabase = createClient();
+      const postIds = posts.map((post) => post.id);
+
+      const { data, error } = await supabase
+        .from("likes")
+        .select("post_id,user_id")
+        .in("post_id", postIds);
+
+      if (error) {
+        console.error("Erreur chargement likes :", error.message);
+        return;
+      }
 
       const counts: Record<string, number> = {};
       const liked: string[] = [];
 
-      data.forEach((like) => {
+      for (const like of data || []) {
         counts[like.post_id] = (counts[like.post_id] || 0) + 1;
 
-        if (like.user_id === currentUserId) {
+        if (currentUserId && like.user_id === currentUserId) {
           liked.push(like.post_id);
         }
-      });
+      }
 
       setLikeCounts(counts);
       setLikedPosts(liked);
     }
 
     loadLikes();
-  }, [currentUserId]);
+  }, [posts, currentUserId]);
 
   useEffect(() => {
-    if (!currentUserId) return;
+    loadSavedPosts(posts.map((post) => post.id));
+  }, [posts, loadSavedPosts]);
 
-    loadSavedPosts();
-  }, [currentUserId, loadSavedPosts]);
-
+  // Chargement des pseudos des auteurs.
   useEffect(() => {
-    const s = createClient();
-
     async function loadUsernames() {
-      const userIds = Array.from(
-        new Set(posts.map((post) => post.user_id))
-      );
+      const userIds = [...new Set(posts.map((post) => post.user_id))];
 
-      if (userIds.length === 0) return;
+      if (userIds.length === 0) {
+        setUsernames({});
+        return;
+      }
 
-      const { data } = await s
+      const supabase = createClient();
+
+      const { data, error } = await supabase
         .from("profiles")
-        .select("id,username")
+        .select("id, username")
         .in("id", userIds);
 
-      if (!data) return;
+      if (error) {
+        console.error("Erreur chargement des pseudos :", error.message);
+        return;
+      }
 
       const result: Record<string, string> = {};
 
-      data.forEach((profile) => {
-        result[profile.id] = profile.username;
-      });
+      for (const profile of data || []) {
+        result[profile.id] = profile.username || "";
+      }
 
       setUsernames(result);
     }
@@ -178,55 +192,124 @@ export default function GalerieFeed({
     loadUsernames();
   }, [posts]);
 
-  function openPost(post: Post) {
-    setSelectedPost(post);
-    setEditDate(post.event_date || "");
-    setEditCity(post.city || "");
-    setEditCaption(post.caption || "");
-    setEditing(false);
-    setMessage("");
+  const sortedPosts = [...posts].sort((a, b) => {
+    const likesDifference =
+      (likeCounts[b.id] || 0) - (likeCounts[a.id] || 0);
+
+    if (likesDifference !== 0) {
+      return likesDifference;
+    }
+
+    return (
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime()
+    );
+  });
+
+  function formatDate(date: string | null) {
+    if (!date) return "Date non renseignée";
+
+    const parsedDate = new Date(date + "T00:00:00");
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Date non renseignée";
+    }
+
+    return parsedDate.toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
   }
 
-  function closePost() {
-    setSelectedPost(null);
-    setEditing(false);
-    setMessage("");
+  function clearSearch() {
+    setSearchInput("");
+    setSearchTerm("");
   }
+
+  const canCancelSearch =
+    Boolean(searchTerm) &&
+    (!searchInput.trim() ||
+      normalizeText(searchInput) === normalizeText(searchTerm));
+
+  function launchSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (canCancelSearch) {
+      clearSearch();
+      return;
+    }
+
+    setSearchTerm(searchInput.trim());
+  }
+
+  const searchWords = tokenize(searchTerm);
+
+  const filteredPosts = sortedPosts.filter((post) => {
+    if (searchWords.length === 0) return true;
+
+    const searchableFields = [
+      usernames[post.user_id] || "",
+      post.city || "",
+      post.caption || "",
+      post.event_date || "",
+      formatDate(post.event_date),
+      post.media_type || "",
+      post.user_id || "",
+    ];
+
+    const availableWords = searchableFields.flatMap((field) =>
+      tokenize(field)
+    );
+
+    return searchWords.every((word) =>
+      availableWords.includes(word)
+    );
+  });
 
   async function toggleLike(postId: string) {
-    if (!currentUserId || likingPost) return;
+    if (!currentUserId) {
+      alert("Connectez-vous pour aimer une publication.");
+      return;
+    }
 
-    const s = createClient();
+    if (likingPost === postId) return;
+
     setLikingPost(postId);
 
+    const supabase = createClient();
     const alreadyLiked = likedPosts.includes(postId);
 
     if (alreadyLiked) {
-      const { error } = await s
-        .from("post_likes")
+      const { error } = await supabase
+        .from("likes")
         .delete()
         .eq("post_id", postId)
         .eq("user_id", currentUserId);
 
-      if (!error) {
+      if (error) {
+        alert("Impossible de retirer le like : " + error.message);
+      } else {
         setLikedPosts((current) =>
           current.filter((id) => id !== postId)
         );
 
         setLikeCounts((current) => ({
           ...current,
-          [postId]: Math.max((current[postId] || 1) - 1, 0),
+          [postId]: Math.max(0, (current[postId] || 0) - 1),
         }));
       }
     } else {
-      const { error } = await s
-        .from("post_likes")
+      const { error } = await supabase
+        .from("likes")
         .insert({
           post_id: postId,
           user_id: currentUserId,
         });
 
-      if (!error) {
+      if (error) {
+        alert("Impossible d'ajouter le like : " + error.message);
+      } else {
         setLikedPosts((current) => [...current, postId]);
 
         setLikeCounts((current) => ({
@@ -239,17 +322,28 @@ export default function GalerieFeed({
     setLikingPost(null);
   }
 
-  async function saveChanges(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function openPost(post: Post) {
+    setSelectedPost(post);
+    setEditDate(post.event_date || "");
+    setEditCity(post.city || "");
+    setEditCaption(post.caption || "");
+    setMessage("");
+  }
 
+  async function saveChanges() {
     if (!selectedPost || !currentUserId || !isOwner) return;
 
+    if (!editDate || !editCity.trim()) {
+      setMessage("La date et le lieu sont obligatoires.");
+      return;
+    }
+
     setEditing(true);
-    setMessage("Enregistrement...");
+    setMessage("");
 
-    const s = createClient();
+    const supabase = createClient();
 
-    const { error } = await s
+    const { error } = await supabase
       .from("posts")
       .update({
         event_date: editDate,
@@ -259,9 +353,10 @@ export default function GalerieFeed({
       .eq("id", selectedPost.id)
       .eq("user_id", currentUserId);
 
+    setEditing(false);
+
     if (error) {
-      setMessage("Impossible de modifier la publication.");
-      setEditing(false);
+      setMessage("Erreur : " + error.message);
       return;
     }
 
@@ -279,212 +374,193 @@ export default function GalerieFeed({
     );
 
     setSelectedPost(updatedPost);
-    setMessage("Publication modifiée.");
-    setEditing(false);
+    setMessage("Modifications enregistrées.");
   }
 
   async function deletePost() {
     if (!selectedPost || !currentUserId || !isOwner || deleting) return;
 
     const confirmed = window.confirm(
-      "Voulez-vous vraiment supprimer cette publication ?"
+      "Voulez-vous vraiment supprimer définitivement cette publication ?"
     );
 
     if (!confirmed) return;
 
     setDeleting(true);
-    setMessage("Suppression...");
+    setMessage("");
 
-    const s = createClient();
+    const supabase = createClient();
+
+    let storagePath = "";
 
     try {
       const mediaUrl = new URL(selectedPost.media_url);
-      const path = mediaUrl.pathname.split("/archives/")[1];
+      const marker = "/storage/v1/object/public/archives/";
+      const markerIndex = mediaUrl.pathname.indexOf(marker);
 
-      if (path) {
-        await s.storage
-          .from("archives")
-          .remove([decodeURIComponent(path)]);
+      if (markerIndex !== -1) {
+        storagePath = decodeURIComponent(
+          mediaUrl.pathname.slice(markerIndex + marker.length)
+        );
       }
-
-      const { error } = await s
-        .from("posts")
-        .delete()
-        .eq("id", selectedPost.id)
-        .eq("user_id", currentUserId);
-
-      if (error) {
-        setMessage("Impossible de supprimer la publication.");
-        setDeleting(false);
-        return;
-      }
-
-      setPosts((current) =>
-        current.filter((post) => post.id !== selectedPost.id)
-      );
-
-      setSelectedPost(null);
-      setMessage("");
-    } catch (error) {
-      console.error(error);
-      setMessage("Une erreur est survenue pendant la suppression.");
+    } catch {
+      setMessage("Impossible de retrouver le fichier.");
+      setDeleting(false);
+      return;
     }
+
+    if (!storagePath) {
+      setMessage("Chemin du fichier introuvable.");
+      setDeleting(false);
+      return;
+    }
+
+    const { error: storageError } = await supabase.storage
+      .from("archives")
+      .remove([storagePath]);
+
+    if (storageError) {
+      setMessage("Erreur fichier : " + storageError.message);
+      setDeleting(false);
+      return;
+    }
+
+    const { error: postError } = await supabase
+      .from("posts")
+      .delete()
+      .eq("id", selectedPost.id)
+      .eq("user_id", currentUserId);
 
     setDeleting(false);
-  }
 
-  const filteredPosts = posts.filter((post) => {
-    if (!searchTerm.trim()) return true;
-
-    const terms = tokenize(searchTerm);
-
-    const content = normalizeText(
-      [
-        post.caption || "",
-        post.city || "",
-        post.event_date || "",
-        usernames[post.user_id] || "",
-      ].join(" ")
-    );
-
-    return terms.every((term) => content.includes(term));
-  });
-
-  function formatDate(date: string | null) {
-    if (!date) return "Date non renseignée";
-
-    return new Date(`${date}T00:00:00`).toLocaleDateString("fr-FR", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  }
-
-  function getLicenseLabel(license: string | null) {
-    if (!license || license === "all-rights-reserved") {
-      return "Tous droits réservés";
+    if (postError) {
+      setMessage("Erreur publication : " + postError.message);
+      return;
     }
 
-    return license;
+    setPosts((current) =>
+      current.filter((post) => post.id !== selectedPost.id)
+    );
+
+    setSelectedPost(null);
   }
 
   return (
     <>
-      <div className="gallerySearch">
+      <form className="gallerySearch" onSubmit={launchSearch}>
         <input
           type="search"
-          placeholder="Rechercher une publication, une ville..."
           value={searchInput}
-          onChange={(e) => {
-            setSearchInput(e.target.value);
-            setSearchTerm(e.target.value);
-          }}
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder="Pseudo, lieu, date, description..."
           aria-label="Rechercher dans la galerie"
         />
-      </div>
+
+        <button
+          type="submit"
+          className="searchButton"
+          disabled={!searchInput.trim() && !searchTerm}
+        >
+          {canCancelSearch ? "ANNULER" : "RECHERCHER"}
+        </button>
+      </form>
 
       {filteredPosts.length === 0 ? (
-        <p className="notice">
-          Aucune publication trouvée.
+        <p className="muted">
+          {searchTerm
+            ? "Aucune publication ne correspond à votre recherche."
+            : "Aucune publication pour le moment."}
         </p>
       ) : (
         <div className="galleryGrid" ref={gridRef}>
-          {filteredPosts.map((post) => (
-            <article
-              className="galleryCard"
-              key={post.id}
-              onClick={() => openPost(post)}
-            >
-              <div className="galleryMedia">
-                {post.media_type === "video" ? (
-                  <video
-                    src={post.media_url}
-                    muted
-                    playsInline
-                    preload="metadata"
-                  />
-                ) : (
-                  <img
-                    src={post.media_url}
-                    alt={post.caption || "Publication"}
-                    loading="lazy"
-                  />
-                )}
-              </div>
+          {filteredPosts.map((post) => {
+            const liked = likedPosts.includes(post.id);
+            const saved = savedPosts.includes(post.id);
 
-              <div className="galleryCardContent">
-                <p className="galleryCardCaption">
-                  {post.caption || " "}
-                </p>
-
-                <div className="galleryCardMeta">
-                  <span>{post.city || "Lieu non renseigné"}</span>
-                  <span>{formatDate(post.event_date)}</span>
-                </div>
+            return (
+              <div className="galleryCard" key={post.id}>
+                <button
+                  type="button"
+                  className="galleryItem"
+                  onClick={() => openPost(post)}
+                  aria-label="Afficher la publication"
+                >
+                  {post.media_type === "video" ? (
+                    <video
+                      src={post.media_url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                    />
+                  ) : (
+                    <img
+                      src={post.media_url}
+                      alt={post.caption || "Archive photographique"}
+                      loading="lazy"
+                      onLoad={resizeGridItems}
+                    />
+                  )}
+                </button>
 
                 <div className="galleryCardActions">
                   <button
                     type="button"
-                    className={
-                      likedPosts.includes(post.id) ? "liked" : ""
-                    }
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleLike(post.id);
-                    }}
-                    disabled={!currentUserId || likingPost === post.id}
+                    className={`likeButton ${liked ? "liked" : ""}`}
+                    onClick={() => toggleLike(post.id)}
+                    disabled={likingPost === post.id}
+                    aria-label={liked ? "Retirer le like" : "Aimer"}
                   >
-                    {likedPosts.includes(post.id) ? "♥" : "♡"}
-                    {" "}
-                    {likeCounts[post.id] || 0}
+                    <span>{liked ? "♥" : "♡"}</span>
+                    <span>{likeCounts[post.id] || 0}</span>
                   </button>
+
+                  <div className="galleryPostInfo">
+                    <span>{post.city || "Lieu non précisé"}</span>
+                    <span>{formatDate(post.event_date)}</span>
+                  </div>
 
                   <button
                     type="button"
-                    className={
-                      savedPosts.includes(post.id) ? "saved" : ""
+                    className={`bookmarkButton ${saved ? "saved" : ""}`}
+                    onClick={() => toggleSave(post.id)}
+                    disabled={savingPost === post.id}
+                    aria-label={
+                      saved
+                        ? "Retirer des enregistrements"
+                        : "Enregistrer la publication"
                     }
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleSave(post.id);
-                    }}
-                    disabled={!currentUserId || savingPost === post.id}
+                    title={saved ? "Retirer des enregistrements" : "Enregistrer"}
                   >
-                    {savedPosts.includes(post.id) ? "★" : "☆"}
-                    {" "}
-                    {savedPosts.includes(post.id)
-                      ? "ENREGISTRÉ"
-                      : "ENREGISTRER"}
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="29"
+                      height="29"
+                      fill={saved ? "currentColor" : "none"}
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+                    </svg>
                   </button>
                 </div>
               </div>
-            </article>
-          ))}
+            );
+          })}
         </div>
       )}
 
       {selectedPost && (
         <div
-          className="galleryModal"
-          onClick={closePost}
-          role="presentation"
+          className="galleryOverlay"
+          onClick={() => setSelectedPost(null)}
         >
           <div
-            className="galleryModalContent"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
+            className="galleryModal"
+            onClick={(event) => event.stopPropagation()}
           >
-            <button
-              type="button"
-              className="galleryClose"
-              onClick={closePost}
-              aria-label="Fermer"
-            >
-              ×
-            </button>
-
-            <div className="galleryModalMedia">
+            <div className="galleryMedia">
               {selectedPost.media_type === "video" ? (
                 <video
                   src={selectedPost.media_url}
@@ -500,127 +576,162 @@ export default function GalerieFeed({
               )}
             </div>
 
-            <div className="galleryModalInfo">
-              <a
-                className="galleryAuthor"
-                href={`/profil/${selectedPost.user_id}`}
-              >
-                @{usernames[selectedPost.user_id] || "Utilisateur"}
-              </a>
+            <div className="galleryDetails">
+              <div className="galleryDetailsHeader">
+                <a
+                  className="galleryAuthor"
+                  href={`/profil/${selectedPost.user_id}`}
+                >
+                  @{usernames[selectedPost.user_id] || "Utilisateur"}
+                </a>
 
-              {selectedPost.caption && (
-                <p className="galleryCaption">
-                  {selectedPost.caption}
-                </p>
-              )}
-
-              <div className="publicDetails">
-                <p className="galleryDate">
-                  {formatDate(selectedPost.event_date)}
-                </p>
-                <p className="galleryCity">
-                  {selectedPost.city || "Lieu non renseigné"}
-                </p>
-              </div>
-
-              <div className="licenseDetails">
-                <p className="galleryLabel">
-                  DROITS D'UTILISATION
-                </p>
-                <p className="licenseValue">
-                  {getLicenseLabel(selectedPost.cc_license)}
-                </p>
-              </div>
-
-              <div className="galleryModalActions">
                 <button
                   type="button"
-                  className={
-                    likedPosts.includes(selectedPost.id) ? "liked" : ""
-                  }
-                  onClick={() => toggleLike(selectedPost.id)}
-                  disabled={
-                    !currentUserId ||
-                    likingPost === selectedPost.id
-                  }
+                  className="closeGallery"
+                  onClick={() => setSelectedPost(null)}
+                  aria-label="Fermer"
                 >
-                  {likedPosts.includes(selectedPost.id) ? "♥" : "♡"}
-                  {" "}
+                  ×
+                </button>
+              </div>
+
+              <div className="modalActions">
+                <button
+                  type="button"
+                  className={`modalLike ${
+                    likedPosts.includes(selectedPost.id) ? "liked" : ""
+                  }`}
+                  onClick={() => toggleLike(selectedPost.id)}
+                  disabled={likingPost === selectedPost.id}
+                >
+                  <span>
+                    {likedPosts.includes(selectedPost.id) ? "♥" : "♡"}
+                  </span>
                   {likeCounts[selectedPost.id] || 0} J'AIME
                 </button>
 
                 <button
                   type="button"
-                  className={
+                  className={`modalBookmark ${
                     savedPosts.includes(selectedPost.id) ? "saved" : ""
-                  }
+                  }`}
                   onClick={() => toggleSave(selectedPost.id)}
-                  disabled={
-                    !currentUserId ||
-                    savingPost === selectedPost.id
+                  disabled={savingPost === selectedPost.id}
+                  aria-label={
+                    savedPosts.includes(selectedPost.id)
+                      ? "Retirer des publications enregistrées"
+                      : "Enregistrer cette publication"
                   }
+                  title="Enregistrer"
                 >
-                  {savedPosts.includes(selectedPost.id)
-                    ? "★ ENREGISTRÉ"
-                    : "☆ ENREGISTRER"}
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="25"
+                    height="25"
+                    fill={
+                      savedPosts.includes(selectedPost.id)
+                        ? "currentColor"
+                        : "none"
+                    }
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-4-6 4V4.75Z" />
+                  </svg>
                 </button>
+              </div>
+
+              <div className="licenseDetails">
+                <p className="galleryLabel">DROITS D'UTILISATION</p>
+                <p className="licenseValue">
+                  {!selectedPost.cc_license ||
+                  selectedPost.cc_license === "all-rights-reserved"
+                    ? "Tous droits réservés"
+                    : selectedPost.cc_license}
+                </p>
               </div>
 
               {isOwner ? (
                 <>
-                  <p className="eyebrow">
-                    MODIFIER LA PUBLICATION
-                  </p>
+                  <p className="eyebrow">MODIFIER LA PUBLICATION</p>
 
-                  <form
-                    className="editPostForm"
-                    onSubmit={saveChanges}
-                  >
-                    <label htmlFor="edit-date">DATE</label>
-                    <input
-                      id="edit-date"
-                      type="date"
-                      value={editDate}
-                      onChange={(e) => setEditDate(e.target.value)}
-                    />
+                  <label className="galleryLabel">DATE</label>
+                  <input
+                    type="date"
+                    value={editDate}
+                    onChange={(event) => setEditDate(event.target.value)}
+                    style={fieldStyle}
+                  />
 
-                    <label htmlFor="edit-city">LIEU</label>
-                    <input
-                      id="edit-city"
-                      type="text"
-                      value={editCity}
-                      onChange={(e) => setEditCity(e.target.value)}
-                    />
+                  <label className="galleryLabel">LIEU</label>
+                  <input
+                    type="text"
+                    placeholder="Ville"
+                    value={editCity}
+                    onChange={(event) => setEditCity(event.target.value)}
+                    style={fieldStyle}
+                  />
 
-                    <label htmlFor="edit-caption">LÉGENDE</label>
-                    <textarea
-                      id="edit-caption"
-                      value={editCaption}
-                      onChange={(e) => setEditCaption(e.target.value)}
-                    />
+                  <label className="galleryLabel">LÉGENDE</label>
+                  <textarea
+                    placeholder="Ajouter une légende..."
+                    value={editCaption}
+                    onChange={(event) => setEditCaption(event.target.value)}
+                    style={{
+                      ...fieldStyle,
+                      minHeight: "120px",
+                      resize: "vertical",
+                    }}
+                  />
 
-                    <button
-                      type="submit"
-                      className="button"
-                      disabled={editing}
-                    >
-                      {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
-                    </button>
-                  </form>
+                  {message && <p className="notice">{message}</p>}
 
                   <button
                     type="button"
-                    className="deletePostButton"
-                    onClick={deletePost}
-                    disabled={deleting}
+                    className="button"
+                    onClick={saveChanges}
+                    disabled={editing || deleting}
+                    style={{ width: "100%", marginTop: "15px" }}
                   >
-                    {deleting ? "SUPPRESSION..." : "SUPPRIMER LA PUBLICATION"}
+                    {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={deletePost}
+                    disabled={editing || deleting}
+                    className="deleteGallery"
+                  >
+                    {deleting
+                      ? "SUPPRESSION..."
+                      : "SUPPRIMER LA PUBLICATION"}
                   </button>
                 </>
-              ) : null}
+              ) : (
+                <div className="publicDetails">
+                  <p className="galleryCity">
+                    {selectedPost.city || "Lieu non précisé"}
+                  </p>
 
-              {message && (
-                <p className="notice">{message}</p>
+                  <p className="galleryDate">
+                    {formatDate(selectedPost.event_date)}
+                  </p>
+
+                  {selectedPost.caption && (
+                    <p className="galleryCaption">
+                      {selectedPost.caption}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {isOwner && (
+                <p className="galleryDate" style={{ marginTop: "auto" }}>
+                  DATE DE LA MANIFESTATION :{" "}
+                  {formatDate(selectedPost.event_date)}
+                </p>
               )}
             </div>
           </div>
@@ -629,46 +740,240 @@ export default function GalerieFeed({
 
       <style jsx>{`
         .gallerySearch {
+          display: flex;
+          align-items: center;
+          gap: 10px;
           width: 100%;
-          max-width: 560px;
-          margin: 0 auto 35px;
+          max-width: 700px;
+          min-height: 48px;
+          margin: 0 auto 28px;
+          padding: 0 12px;
+          border: 1px solid #333;
+          border-radius: 6px;
+          background: #111;
+          color: #999;
+          box-sizing: border-box;
+        }
+
+        .gallerySearch:focus-within {
+          border-color: #777;
         }
 
         .gallerySearch input {
-          width: 100%;
-          padding: 14px 16px;
-          background: #141414;
-          border: 1px solid #292929;
-          color: white;
-          font: 13px Manrope, Arial, sans-serif;
+          flex: 1;
+          min-width: 0;
+          padding: 13px 0;
+          border: 0;
           outline: none;
+          background: transparent;
+          color: white;
+          font: 12px 'DM Mono', monospace;
+        }
+
+        .gallerySearch input::placeholder {
+          color: #777;
+        }
+
+        .gallerySearch input::-webkit-search-cancel-button {
+          display: none;
+        }
+
+        .searchButton {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          padding: 12px 16px;
+          border: 1px solid #555;
+          border-radius: 4px;
+          background: #222;
+          color: white;
+          font: 11px 'DM Mono', monospace;
+          cursor: pointer;
+          transition: background 0.2s ease;
+        }
+
+        .searchButton:hover {
+          background: #444;
+        }
+
+        .searchButton:disabled {
+          opacity: 0.4;
+          cursor: default;
         }
 
         .galleryGrid {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          grid-auto-rows: 8px;
-          gap: 18px;
+          grid-auto-rows: 10px;
+          gap: 14px;
+          width: 100%;
           align-items: start;
         }
 
         .galleryCard {
           min-width: 0;
-          background: #111;
-          border: 1px solid #252525;
-          cursor: pointer;
-          overflow: hidden;
-          transition: border-color 0.2s ease;
+          grid-row-end: span 1;
         }
 
-        .galleryCard:hover {
-          border-color: #777;
+        .galleryItem {
+          display: block;
+          width: 100%;
+          height: auto;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          overflow: hidden;
+          cursor: pointer;
+          border-radius: 6px;
+          line-height: 0;
+        }
+
+        .galleryItem img,
+        .galleryItem video {
+          display: block;
+          width: 100%;
+          height: auto;
+          object-fit: contain;
+          border-radius: 6px;
+        }
+
+        .galleryCardActions {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+
+        .likeButton,
+        .bookmarkButton {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          margin-top: 7px;
+          padding: 5px 8px;
+          border: 0;
+          background: transparent;
+          color: #aaa;
+          font-size: 12px;
+          cursor: pointer;
+        }
+
+        .likeButton span:first-child {
+          font-size: 21px;
+        }
+
+        .likeButton.liked,
+        .modalLike.liked {
+          color: #ed4545;
+        }
+
+        .galleryPostInfo {
+          display: flex;
+          flex: 1;
+          min-width: 0;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 3px;
+          margin-top: 7px;
+          color: #aaa;
+          font: 10px 'DM Mono', monospace;
+          text-align: center;
+          overflow-wrap: anywhere;
+        }
+
+        .galleryPostInfo span:last-child {
+          color: #777;
+        }
+
+        .bookmarkButton {
+          color: white;
+          transition: color 0.2s ease;
+        }
+
+        .bookmarkButton.saved,
+        .modalBookmark.saved {
+          color: #ffd700;
+        }
+
+        .bookmarkButton:active svg,
+        .modalBookmark:active svg {
+          transform: scale(1.15);
+        }
+
+        .likeButton:disabled,
+        .bookmarkButton:disabled,
+        .modalLike:disabled,
+        .modalBookmark:disabled {
+          opacity: 0.5;
+          cursor: wait;
+        }
+
+        .modalActions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 24px;
+        }
+
+        .modalLike,
+        .modalBookmark {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          width: fit-content;
+          padding: 9px 13px;
+          background: #1b1b1b;
+          border: 1px solid #333;
+          border-radius: 5px;
+          color: white;
+          font: 11px 'DM Mono', monospace;
+          cursor: pointer;
+        }
+
+        .modalLike span {
+          font-size: 23px;
+        }
+
+        .modalBookmark {
+          transition: color 0.2s ease;
+        }
+
+        .galleryOverlay {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          background: rgba(0, 0, 0, 0.94);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 25px;
+          overflow-y: auto;
+        }
+
+        .galleryModal {
+          display: grid;
+          grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+          width: 100%;
+          max-width: 1150px;
+          min-height: 450px;
+          background: #111;
+          border: 1px solid #292929;
+          margin: auto;
         }
 
         .galleryMedia {
-          width: 100%;
+          min-width: 0;
+          min-height: 450px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #050505;
           overflow: hidden;
-          background: #080808;
+          padding: 8px;
         }
 
         .galleryMedia img,
@@ -676,146 +981,58 @@ export default function GalerieFeed({
           display: block;
           width: 100%;
           height: auto;
-          object-fit: cover;
+          max-width: 100%;
+          max-height: 80vh;
+          object-fit: contain;
+          border-radius: 6px;
         }
 
-        .galleryCardContent {
-          padding: 14px;
-        }
-
-        .galleryCardCaption {
-          color: #eee;
-          font-size: 13px;
-          line-height: 1.6;
-          margin: 0 0 12px;
-          overflow-wrap: anywhere;
-        }
-
-        .galleryCardMeta {
+        .galleryDetails {
           display: flex;
           flex-direction: column;
-          gap: 5px;
-          color: #999;
-          font: 10px 'DM Mono', monospace;
-          text-transform: uppercase;
-        }
-
-        .galleryCardActions {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 10px;
-          margin-top: 14px;
-          padding-top: 10px;
-          border-top: 1px solid #292929;
-        }
-
-        .galleryCardActions button,
-        .galleryModalActions button {
-          border: 0;
-          background: transparent;
-          color: #aaa;
-          font: 10px 'DM Mono', monospace;
-          cursor: pointer;
-        }
-
-        .galleryCardActions button:disabled,
-        .galleryModalActions button:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-        .liked {
-          color: #e65c66 !important;
-        }
-
-        .saved {
-          color: #e2c47a !important;
-        }
-
-        .galleryModal {
-          position: fixed;
-          inset: 0;
-          z-index: 1000;
-          display: flex;
-          align-items: center;
-          justify-content: center;
           padding: 24px;
-          background: rgba(0, 0, 0, 0.88);
-          overflow-y: auto;
+          min-width: 0;
         }
 
-        .galleryModalContent {
-          position: relative;
-          display: grid;
-          grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
-          width: 100%;
-          max-width: 1100px;
-          max-height: 90vh;
-          background: #101010;
-          border: 1px solid #292929;
-          overflow: auto;
-        }
-
-        .galleryClose {
-          position: absolute;
-          z-index: 3;
-          top: 12px;
-          right: 12px;
-          width: 38px;
-          height: 38px;
-          border: 1px solid #444;
-          border-radius: 50%;
-          background: rgba(0, 0, 0, 0.75);
-          color: white;
-          font-size: 25px;
-          cursor: pointer;
-        }
-
-        .galleryModalMedia {
+        .galleryDetailsHeader {
           display: flex;
           align-items: center;
-          justify-content: center;
-          min-height: 300px;
-          background: #050505;
-        }
-
-        .galleryModalMedia img,
-        .galleryModalMedia video {
-          display: block;
-          width: 100%;
-          max-height: 85vh;
-          object-fit: contain;
-        }
-
-        .galleryModalInfo {
-          padding: 30px 24px;
-          overflow-y: auto;
+          justify-content: space-between;
+          border-bottom: 1px solid #292929;
+          padding-bottom: 18px;
+          margin-bottom: 22px;
+          font-size: 13px;
         }
 
         .galleryAuthor {
           color: white;
-          font: 12px 'DM Mono', monospace;
           text-decoration: none;
-        }
-
-        .galleryCaption {
-          margin: 18px 0;
-          color: #ddd;
-          font-size: 14px;
-          line-height: 1.7;
+          font-family: 'DM Mono', monospace;
+          font-size: 13px;
+          font-weight: 600;
+          letter-spacing: 0.5px;
           overflow-wrap: anywhere;
+          transition: color 0.2s ease;
         }
 
-        .publicDetails {
-          padding-top: 8px;
+        .galleryAuthor:hover {
+          color: #bd3449;
         }
 
-        .galleryDate,
-        .galleryCity {
-          margin: 7px 0;
-          color: #999;
+        .closeGallery {
+          border: 0;
+          background: transparent;
+          color: white;
+          font-size: 27px;
+          cursor: pointer;
+        }
+
+        .galleryLabel {
+          display: block;
+          margin-top: 18px;
+          color: #e43b36;
           font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
         }
 
         .licenseDetails {
@@ -829,13 +1046,6 @@ export default function GalerieFeed({
           margin-top: 0;
         }
 
-        .galleryLabel {
-          margin: 0;
-          color: #999;
-          font: 10px 'DM Mono', monospace;
-          letter-spacing: 1px;
-        }
-
         .licenseValue {
           margin: 8px 0 0;
           color: #ddd;
@@ -843,118 +1053,93 @@ export default function GalerieFeed({
           overflow-wrap: anywhere;
         }
 
-        .galleryModalActions {
-          display: flex;
-          gap: 20px;
-          padding: 16px 0;
-          margin-bottom: 20px;
-          border-top: 1px solid #292929;
-          border-bottom: 1px solid #292929;
+        .publicDetails {
+          padding-top: 8px;
         }
 
-        .eyebrow {
-          margin: 25px 0 15px;
-          color: #aaa;
-          font: 10px 'DM Mono', monospace;
+        .galleryDate {
+          color: #888;
+          font: 11px 'DM Mono', monospace;
           letter-spacing: 1px;
         }
 
-        .editPostForm {
-          display: grid;
-          gap: 10px;
-        }
-
-        .editPostForm label {
-          margin-top: 8px;
-          color: #999;
-          font: 10px 'DM Mono', monospace;
-        }
-
-        .editPostForm input,
-        .editPostForm textarea {
-          width: 100%;
-          padding: 12px;
-          background: #171717;
-          border: 1px solid #333;
+        .galleryCity {
           color: white;
-          font: 13px Manrope, Arial, sans-serif;
+          font-size: 15px;
         }
 
-        .editPostForm textarea {
-          min-height: 90px;
-          resize: vertical;
+        .galleryCaption {
+          color: #bbb;
+          font-size: 13px;
+          line-height: 1.7;
+          white-space: pre-wrap;
         }
 
-        .button {
-          padding: 14px 18px;
-          background: white;
-          border: 1px solid white;
-          color: black;
-          font: 11px 'DM Mono', monospace;
-          cursor: pointer;
-        }
-
-        .button:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-        .deletePostButton {
-          width: 100%;
-          margin-top: 15px;
-          padding: 13px;
+        .deleteGallery {
+          margin-top: 12px;
+          padding: 14px;
           background: transparent;
-          border: 1px solid #743b3b;
-          color: #d98b8b;
-          font: 10px 'DM Mono', monospace;
+          color: #e45b55;
+          border: 1px solid #7e302c;
+          font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
           cursor: pointer;
         }
 
-        .deletePostButton:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
+        @media (max-width: 750px) {
+          .gallerySearch {
+            margin-bottom: 20px;
+          }
 
-        .notice {
-          color: #ccc;
-          font-size: 12px;
-          line-height: 1.6;
-        }
+          .gallerySearch input {
+            font-size: 11px;
+          }
 
-        @media (max-width: 800px) {
+          .searchButton {
+            padding: 11px 10px;
+            font-size: 10px;
+          }
+
           .galleryGrid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
           }
 
-          .galleryModalContent {
-            grid-template-columns: 1fr;
-            max-width: 600px;
-          }
-
-          .galleryModalMedia img,
-          .galleryModalMedia video {
-            max-height: 55vh;
-          }
-
-          .galleryModalInfo {
-            padding: 24px 18px;
-          }
-        }
-
-        @media (max-width: 480px) {
-          .galleryGrid {
-            grid-template-columns: 1fr;
-          }
-
-          .galleryModal {
+          .galleryOverlay {
             padding: 10px;
           }
 
-          .galleryModalContent {
-            max-height: 95vh;
+          .galleryModal {
+            grid-template-columns: 1fr;
+          }
+
+          .galleryMedia {
+            min-height: 250px;
+          }
+
+          .galleryMedia img,
+          .galleryMedia video {
+            max-height: 55vh;
+          }
+
+          .galleryDetails {
+            padding: 20px;
           }
         }
       `}</style>
     </>
   );
 }
+
+const fieldStyle: CSSProperties = {
+  display: "block",
+  width: "100%",
+  marginTop: "8px",
+  padding: "13px",
+  background: "#1a1a1a",
+  border: "1px solid #333",
+  color: "white",
+  font: "13px Manrope, Arial, sans-serif",
+  colorScheme: "dark",
+  outline: "none",
+};
