@@ -14,6 +14,7 @@ type Post = {
   city: string | null;
   event_date: string | null;
   created_at: string;
+  cc_license: string | null;
 };
 
 export default function ProfilFeed({
@@ -143,6 +144,14 @@ export default function ProfilFeed({
       month: "2-digit",
       year: "numeric",
     });
+  }
+
+  function formatLicense(license: string | null) {
+    if (!license || license === "all-rights-reserved") {
+      return "Tous droits réservés";
+    }
+
+    return license;
   }
 
   async function toggleLike(postId: string) {
@@ -375,6 +384,13 @@ export default function ProfilFeed({
                 <p className="galleryDate">
                   {formatDate(selectedPost.event_date)}
                 </p>
+
+                <div className="licenseDetails">
+                  <p className="licenseLabel">DROITS D'UTILISATION</p>
+                  <p className="licenseValue">
+                    {formatLicense(selectedPost.cc_license)}
+                  </p>
+                </div>
 
                 {selectedPost.caption && (
                   <p className="galleryCaption">
@@ -617,6 +633,27 @@ export default function ProfilFeed({
         .galleryCity {
           color: white;
           font-size: 15px;
+        }
+
+        .licenseDetails {
+          margin: 18px 0;
+          padding: 12px 0;
+          border-top: 1px solid #292929;
+          border-bottom: 1px solid #292929;
+        }
+
+        .licenseLabel {
+          margin: 0;
+          color: #888;
+          font: 10px 'DM Mono', monospace;
+          letter-spacing: 1px;
+        }
+
+        .licenseValue {
+          margin: 8px 0 0;
+          color: #ddd;
+          font: 12px 'DM Mono', monospace;
+          overflow-wrap: anywhere;
         }
 
         .galleryCaption {
