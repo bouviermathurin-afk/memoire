@@ -40,6 +40,12 @@ export default async function DiscussionsPage({
   searchParams: Promise<{ categorie?: string }>;
 }) {
   const { categorie } = await searchParams;
+  const selectedCategory = categories.some(
+    (item) => item.slug === categorie
+  )
+    ? categorie
+    : "tout";
+
   const supabase = await createClient();
 
   const {
@@ -49,18 +55,24 @@ export default async function DiscussionsPage({
   let query = supabase
     .from("discussions")
     .select("id, user_id, title, content, category, created_at")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(50);
 
-  if (categorie && categorie !== "tout") {
-    query = query.eq("category", categorie);
+  if (selectedCategory !== "tout") {
+    query = query.eq("category", selectedCategory);
   }
 
   const { data: discussions, error } = await query;
 
-  const userIds = [...new Set((discussions || []).map((item) => item.user_id))];
+  const userIds = [
+    ...new Set((discussions || []).map((item) => item.user_id)),
+  ];
 
   const { data: profiles } = userIds.length
-    ? await supabase.from("profiles").select("id, username").in("id", userIds)
+    ? await supabase
+        .from("profiles")
+        .select("id, username")
+        .in("id", userIds)
     : { data: [] };
 
   const usernames = new Map(
@@ -72,7 +84,7 @@ export default async function DiscussionsPage({
   const { data: likes } = discussionIds.length
     ? await supabase
         .from("discussion_likes")
-        .select("discussion_id, user_id")
+        .select("discussion_id")
         .in("discussion_id", discussionIds)
     : { data: [] };
 
@@ -148,7 +160,7 @@ export default async function DiscussionsPage({
                   : `/discussions?categorie=${category.slug}`
               }
               className={
-                (categorie || "tout") === category.slug
+                selectedCategory === category.slug
                   ? "forumCategory selected"
                   : "forumCategory"
               }
@@ -205,8 +217,8 @@ export default async function DiscussionsPage({
                   </Link>
 
                   <div className="discussionStats">
-                    <span>♥ {likeCounts[discussion.id] || 0}</span>
-                    <span>↩ {replyCounts[discussion.id] || 0}</span>
+                    <span>♥ {likeCounts[discussion.id] || 0} likes</span>
+                    <span>↩ {replyCounts[discussion.id] || 0} réponses</span>
                   </div>
                 </div>
               </article>
