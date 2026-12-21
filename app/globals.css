@@ -847,3 +847,141 @@ footer span {
   }
 }
 
+/* =========================================
+   TRIBUNE — PAGE D'UNE DISCUSSION
+========================================= */
+
+.discussionPage {
+  min-height: 100vh;
+  background: #090909;
+  color: white;
+}
+
+.discussionPage .top {
+  min-height: 72px;
+  padding: 0 6vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #292929;
+}
+
+.discussionPage .brand {
+  color: white;
+  text-decoration: none;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.discussionPage .brand span {
+  color: #e43b36;
+}
+
+.discussionPage nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+
+.discussionPage nav a {
+  color: #999;
+  text-decoration: none;
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 1px;
+}
+
+.discussionPage nav a:hover {
+  color: white;
+}
+
+.discussionPage .discussionDetail {
+  max-width: 800px;
+  margin: auto;
+  padding: 55px 25px 90px;
+}
+
+.discussionPage .backLink {
+  color: #999;
+  text-decoration: none;
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 1px;
+}
+
+.discussionPage .discussionDetail .eyebrow {
+  margin-top: 45px;
+  color: #e43b36;
+  font: 11px "DM Mono", monospace;
+  letter-spacing: 2px;
+}
+
+.discussionPage .discussionDetail h1 {
+  margin: 20px 0;
+  font-size: clamp(35px, 6vw, 58px);
+  letter-spacing: -2px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.discussionPage .authorLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: #777;
+  font: 10px "DM Mono", monospace;
+}
+
+.discussionPage .authorLine a {
+  color: #ddd;
+  text-decoration: none;
+}
+
+.discussionPage .discussionFullText {
+  margin-top: 40px;
+  color: #ccc;
+  font-size: 16px;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.discussionPage .detailHashtags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.discussionPage .detailHashtags a {
+  color: #e43b36;
+  text-decoration: none;
+  font: 12px "DM Mono", monospace;
+}
+
+.discussionPageFooter {
+  padding: 30px 6vw;
+  border-top: 1px solid #292929;
+  color: #777;
+  font: 11px "DM Mono", monospace;
+}
+
+@media (max-width: 650px) {
+  .discussionPage .top {
+    padding: 18px 20px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .discussionPage nav {
+    gap: 14px;
+  }
+
+  .discussionPage .discussionDetail {
+    padding: 40px 20px 65px;
+  }
+}
+
+
