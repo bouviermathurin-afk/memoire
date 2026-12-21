@@ -55,6 +55,8 @@ export default async function Galerie() {
           <PublicationFeed
             posts={data || []}
             currentUserId={user?.id || null}
+            showSearch
+            emptyMessage="Aucune publication pour le moment."
           />
         )}
       </section>
