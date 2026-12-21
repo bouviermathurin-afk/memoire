@@ -984,4 +984,208 @@ footer span {
   }
 }
 
+/* =========================================
+   TRIBUNE — PAGE HASHTAGS
+========================================= */
+
+.hashtagsPage {
+  min-height: 100vh;
+  background: #090909;
+  color: white;
+}
+
+.hashtagsPage .top {
+  min-height: 72px;
+  padding: 0 6vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #292929;
+  background: rgba(9, 9, 9, 0.95);
+}
+
+.hashtagsPage .brand {
+  color: white;
+  text-decoration: none;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.hashtagsPage .brand span,
+.hashtagsPage .hashtagsHeading h1 span {
+  color: #e43b36;
+}
+
+.hashtagsPage nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+
+.hashtagsPage nav a {
+  color: #999;
+  text-decoration: none;
+  font: 10px "DM Mono", monospace;
+  letter-spacing: 1px;
+}
+
+.hashtagsPage nav a:hover,
+.hashtagsPage nav a.active {
+  color: white;
+}
+
+.hashtagsPage .hashtagsHeading {
+  max-width: 1000px;
+  margin: auto;
+  padding: 75px 25px 55px;
+  border-bottom: 1px solid #292929;
+}
+
+.hashtagsPage .hashtagsHeading .eyebrow {
+  color: #e43b36;
+  font: 11px "DM Mono", monospace;
+  letter-spacing: 2px;
+}
+
+.hashtagsPage .hashtagsHeading h1 {
+  margin: 20px 0;
+  font-size: clamp(42px, 8vw, 78px);
+  letter-spacing: -4px;
+  line-height: 1;
+}
+
+.hashtagsPage .hashtagsHeading > p:not(.eyebrow) {
+  max-width: 600px;
+  color: #aaa;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.hashtagsPage .hashtagsContent {
+  max-width: 1000px;
+  margin: auto;
+  padding: 40px 25px 80px;
+}
+
+.hashtagsPage .hashtagsSectionTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.hashtagsPage .hashtagsSectionTitle h2 {
+  font: 12px "DM Mono", monospace;
+  letter-spacing: 1px;
+}
+
+.hashtagsPage .hashtagsSectionTitle span {
+  color: #777;
+  font: 10px "DM Mono", monospace;
+}
+
+.hashtagsPage .hashtagsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hashtagsPage .hashtagCard {
+  min-height: 145px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #141414;
+  border: 1px solid #292929;
+  color: white;
+  text-decoration: none;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.hashtagsPage .hashtagCard:hover {
+  border-color: #e43b36;
+  transform: translateY(-2px);
+}
+
+.hashtagsPage .hashtagCardTop {
+  display: flex;
+  justify-content: space-between;
+  color: #777;
+  font: 10px "DM Mono", monospace;
+}
+
+.hashtagsPage .hashtagArrow {
+  color: #e43b36;
+  font-size: 16px;
+}
+
+.hashtagsPage .hashtagCard h3 {
+  margin: 20px 0 8px;
+  color: white;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.hashtagsPage .hashtagCard p {
+  margin: 0;
+  color: #888;
+  font: 10px "DM Mono", monospace;
+}
+
+.hashtagsPage .hashtagEmpty {
+  padding: 55px 20px;
+  text-align: center;
+  color: #999;
+  line-height: 1.8;
+}
+
+.hashtagsPage .hashtagEmpty h2 {
+  color: white;
+  font-size: 20px;
+}
+
+.hashtagsPage .hashtagsFooter {
+  padding: 30px 6vw;
+  border-top: 1px solid #292929;
+  color: #777;
+  font: 11px "DM Mono", monospace;
+}
+
+@media (max-width: 700px) {
+  .hashtagsPage .hashtagsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .hashtagsPage .top {
+    padding: 18px 20px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .hashtagsPage nav {
+    gap: 14px;
+  }
+
+  .hashtagsPage .hashtagsHeading {
+    padding: 55px 20px 40px;
+  }
+
+  .hashtagsPage .hashtagsContent {
+    padding: 30px 15px 55px;
+  }
+}
+
+@media (max-width: 400px) {
+  .hashtagsPage .hashtagsGrid {
+    grid-template-columns: 1fr;
+  }
+}
 
