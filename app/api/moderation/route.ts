@@ -145,6 +145,7 @@ Réponds uniquement en JSON :
 
 export async function POST(request: Request) {
   let uploadedPath: string | null = null;
+  let publicUploadedPath: string | null = null;
 
   try {
     // 1. Vérifier la connexion
@@ -223,7 +224,7 @@ export async function POST(request: Request) {
       });
 
     if (uploadError) {
-      throw new Error("Impossible de stocker le fichier.");
+      throw new Error(`Impossible de stocker le fichier : ${uploadError.message}`);
     }
 
     uploadedPath = path;
@@ -296,12 +297,13 @@ export async function POST(request: Request) {
         throw new Error("Impossible de transférer le fichier validé.");
       }
 
+      publicUploadedPath = path;
+
       const { error: removeError } = await admin.storage
         .from("archives-quarantine")
         .remove([path]);
 
       if (removeError) {
-        await admin.storage.from("archives").remove([path]);
         throw new Error("Impossible de finaliser le transfert.");
       }
 
@@ -330,18 +332,22 @@ export async function POST(request: Request) {
         moderation_reason: reason,
       });
 
-    if (ins.error) {
-  console.error("ERREUR SUPABASE INSERT :", {
-    message: ins.error.message,
-    details: ins.error.details,
-    hint: ins.error.hint,
-    code: ins.error.code,
-  });
+    if (insertError) {
+      console.error("ERREUR SUPABASE INSERT :", {
+        message: insertError.message,
+        details: insertError.details,
+        hint: insertError.hint,
+        code: insertError.code,
+      });
 
-  throw new Error(
-    `Impossible d'enregistrer la publication : ${ins.error.message}`
-  );
-}
+      throw new Error(
+        `Impossible d'enregistrer la publication : ${insertError.message}`
+      );
+    }
+
+    // Le fichier est maintenant associé à une publication enregistrée.
+    uploadedPath = null;
+    publicUploadedPath = null;
 
     return jsonResponse(
       200,
@@ -353,6 +359,39 @@ export async function POST(request: Request) {
 
   } catch (error) {
     console.error("Erreur API modération :", error);
+
+    // Nettoyer les fichiers si l'enregistrement a échoué.
+    try {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+      if (supabaseUrl && serviceKey) {
+        const admin = createSupabaseClient(
+          supabaseUrl,
+          serviceKey,
+          {
+            auth: {
+              autoRefreshToken: false,
+              persistSession: false,
+            },
+          }
+        );
+
+        if (uploadedPath) {
+          await admin.storage
+            .from("archives-quarantine")
+            .remove([uploadedPath]);
+        }
+
+        if (publicUploadedPath) {
+          await admin.storage
+            .from("archives")
+            .remove([publicUploadedPath]);
+        }
+      }
+    } catch (cleanupError) {
+      console.error("Erreur nettoyage fichiers :", cleanupError);
+    }
 
     return jsonResponse(
       500,
