@@ -49,7 +49,9 @@ export default async function DiscussionPage({ params }: Props) {
       .eq("discussion_id", id),
   ]);
 
-  const replyUserIds = [...new Set((replies || []).map((reply) => reply.user_id))];
+  const replyUserIds = [
+    ...new Set((replies || []).map((reply) => reply.user_id)),
+  ];
 
   const { data: replyProfiles } = replyUserIds.length
     ? await supabase
@@ -149,142 +151,7 @@ export default async function DiscussionPage({ params }: Props) {
         />
       </section>
 
-      <footer>TRIBUNE.</footer>
-
-      <style jsx>{`
-        .discussionPage {
-          min-height: 100vh;
-          background: #090909;
-          color: white;
-        }
-
-        .top {
-          min-height: 72px;
-          padding: 0 6vw;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          flex-wrap: wrap;
-          border-bottom: 1px solid #292929;
-        }
-
-        .brand {
-          color: white;
-          text-decoration: none;
-          font-size: 25px;
-          font-weight: 900;
-          letter-spacing: 2px;
-        }
-
-        .brand span {
-          color: #e43b36;
-        }
-
-        nav {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 22px;
-        }
-
-        nav a {
-          color: #999;
-          text-decoration: none;
-          font: 10px 'DM Mono', monospace;
-          letter-spacing: 1px;
-        }
-
-        nav a:hover {
-          color: white;
-        }
-
-        .discussionDetail {
-          max-width: 800px;
-          margin: auto;
-          padding: 55px 25px 90px;
-        }
-
-        .backLink {
-          color: #999;
-          text-decoration: none;
-          font: 10px 'DM Mono', monospace;
-          letter-spacing: 1px;
-        }
-
-        .eyebrow {
-          margin-top: 45px;
-          color: #e43b36;
-          font: 11px 'DM Mono', monospace;
-          letter-spacing: 2px;
-        }
-
-        h1 {
-          margin: 20px 0;
-          font-size: clamp(35px, 6vw, 58px);
-          letter-spacing: -2px;
-          line-height: 1.15;
-          overflow-wrap: anywhere;
-        }
-
-        .authorLine {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 12px;
-          color: #777;
-          font: 10px 'DM Mono', monospace;
-        }
-
-        .authorLine a {
-          color: #ddd;
-          text-decoration: none;
-        }
-
-        .discussionFullText {
-          margin-top: 40px;
-          color: #ccc;
-          font-size: 16px;
-          line-height: 2;
-          white-space: pre-wrap;
-          overflow-wrap: anywhere;
-        }
-
-        .detailHashtags {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          margin-top: 30px;
-        }
-
-        .detailHashtags a {
-          color: #e43b36;
-          text-decoration: none;
-          font: 12px 'DM Mono', monospace;
-        }
-
-        footer {
-          padding: 30px 6vw;
-          border-top: 1px solid #292929;
-          color: #777;
-          font: 11px 'DM Mono', monospace;
-        }
-
-        @media (max-width: 650px) {
-          .top {
-            padding: 18px 20px;
-            align-items: flex-start;
-            flex-direction: column;
-          }
-
-          nav {
-            gap: 14px;
-          }
-
-          .discussionDetail {
-            padding: 40px 20px 65px;
-          }
-        }
-      `}</style>
+      <footer className="discussionPageFooter">TRIBUNE.</footer>
     </main>
   );
 }
