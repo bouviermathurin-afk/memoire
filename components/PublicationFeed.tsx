@@ -662,6 +662,23 @@ export default function PublicationFeed({
                 </button>
               </div>
 
+              {/* Informations affichées dans le même ordre que la première capture */}
+              <div className="publicDetails">
+                <p className="publicationCity">
+                  {selectedPost.city || "Lieu non précisé"}
+                </p>
+
+                <p className="publicationDate">
+                  {formatDate(selectedPost.event_date)}
+                </p>
+
+                {selectedPost.caption && (
+                  <p className="publicationCaption">
+                    {selectedPost.caption}
+                  </p>
+                )}
+              </div>
+
               <div className="licenseDetails">
                 <p className="publicationLabel">DROITS D'UTILISATION</p>
                 <p className="licenseValue">
@@ -669,8 +686,9 @@ export default function PublicationFeed({
                 </p>
               </div>
 
-              {isOwner ? (
-                <>
+              {/* Les commandes du propriétaire restent disponibles en dessous */}
+              {isOwner && (
+                <div className="ownerEditing">
                   <p className="eyebrow">MODIFIER LA PUBLICATION</p>
 
                   <label className="publicationLabel">DATE</label>
@@ -724,30 +742,11 @@ export default function PublicationFeed({
                       ? "SUPPRESSION..."
                       : "SUPPRIMER LA PUBLICATION"}
                   </button>
-                </>
-              ) : (
-                <div className="publicDetails">
-                  <p className="publicationCity">
-                    {selectedPost.city || "Lieu non précisé"}
-                  </p>
-
-                  <p className="publicationDate">
-                    {formatDate(selectedPost.event_date)}
-                  </p>
-
-                  {selectedPost.caption && (
-                    <p className="publicationCaption">
-                      {selectedPost.caption}
-                    </p>
-                  )}
                 </div>
               )}
 
-              {isOwner && (
-                <p className="publicationDate" style={{ marginTop: "auto" }}>
-                  DATE DE LA MANIFESTATION :{" "}
-                  {formatDate(selectedPost.event_date)}
-                </p>
+              {message && !isOwner && (
+                <p className="notice">{message}</p>
               )}
             </div>
           </div>
@@ -1043,6 +1042,28 @@ export default function PublicationFeed({
           cursor: pointer;
         }
 
+        .publicDetails {
+          padding: 8px 0 0;
+        }
+
+        .publicationDate {
+          color: #888;
+          font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
+        }
+
+        .publicationCity {
+          color: white;
+          font-size: 15px;
+        }
+
+        .publicationCaption {
+          color: #bbb;
+          font-size: 13px;
+          line-height: 1.7;
+          white-space: pre-wrap;
+        }
+
         .publicationLabel {
           display: block;
           margin-top: 18px;
@@ -1069,31 +1090,14 @@ export default function PublicationFeed({
           overflow-wrap: anywhere;
         }
 
-        .publicDetails {
-          padding-top: 8px;
-        }
-
-        .publicationDate {
-          color: #888;
-          font: 11px 'DM Mono', monospace;
-          letter-spacing: 1px;
-        }
-
-        .publicationCity {
-          color: white;
-          font-size: 15px;
-        }
-
-        .publicationCaption {
-          color: #bbb;
-          font-size: 13px;
-          line-height: 1.7;
-          white-space: pre-wrap;
+        .ownerEditing {
+          margin-top: 12px;
         }
 
         .deletePublication {
           margin-top: 12px;
           padding: 14px;
+          width: 100%;
           background: transparent;
           color: #e45b55;
           border: 1px solid #7e302c;
