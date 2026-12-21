@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import ProfilFeed from "@/components/ProfilFeed";
 import FollowButton from "@/components/FollowButton";
 import { createClient } from "@/lib/supabase/server";
@@ -29,17 +30,14 @@ export default async function ProfilPage({ params }: Props) {
   }
 
   const [
-    { data: posts, error },
+    { data: discussions, error },
     followersResult,
     followingResult,
   ] = await Promise.all([
     supabase
-      .from("posts")
-      .select(
-        "id, user_id, media_url, media_type, caption, city, event_date, created_at, cc_license"
-      )
+      .from("discussions")
+      .select("id, user_id, title, content, category, created_at")
       .eq("user_id", id)
-      .eq("published", true)
       .order("created_at", { ascending: false }),
 
     supabase
@@ -53,29 +51,29 @@ export default async function ProfilPage({ params }: Props) {
       .eq("follower_id", id),
   ]);
 
-  const postCount = posts?.length ?? 0;
+  const discussionCount = discussions?.length ?? 0;
   const followersCount = followersResult.count ?? 0;
   const followingCount = followingResult.count ?? 0;
 
   return (
     <main className="profilePage">
       <header className="top">
-        <a className="brand" href="/">
-          MÉMOIRE<span>.</span>
-        </a>
+        <Link className="brand" href="/">
+          TRIBUNE<span>.</span>
+        </Link>
 
         <nav>
-          <a href="/">ACCUEIL</a>
-          <a href="/galerie">GALERIE</a>
-          <a href="/decouvrir">DÉCOUVRIR</a>
+          <Link href="/">ACCUEIL</Link>
+          <Link href="/discussions">DISCUSSIONS</Link>
+          <Link href="/hashtags">HASHTAGS</Link>
 
           {user ? (
             <>
-              <a href="/publier">PUBLIER</a>
-              <a href="/compte">MON COMPTE</a>
+              <Link href="/discussions/nouvelle">PUBLIER</Link>
+              <Link href="/compte">MON COMPTE</Link>
             </>
           ) : (
-            <a href="/connexion">SE CONNECTER</a>
+            <Link href="/connexion">SE CONNECTER</Link>
           )}
         </nav>
       </header>
@@ -94,7 +92,7 @@ export default async function ProfilPage({ params }: Props) {
 
         <div className="profileStats">
           <span>
-            <strong>{postCount}</strong> publications
+            <strong>{discussionCount}</strong> discussions
           </span>
 
           <span>
@@ -107,23 +105,23 @@ export default async function ProfilPage({ params }: Props) {
         </div>
       </section>
 
-      <section className="profilePublications">
-        <h2>PUBLICATIONS</h2>
+      <section className="profileDiscussions">
+        <h2>DISCUSSIONS</h2>
 
         {error ? (
           <p className="empty">
-            Impossible de charger les publications.
+            Impossible de charger les discussions.
           </p>
         ) : (
           <ProfilFeed
-            posts={posts || []}
+            discussions={discussions || []}
             currentUserId={user?.id || null}
           />
         )}
       </section>
 
       <footer>
-        MÉMOIRE. Documenter. Archiver. Transmettre.
+        TRIBUNE.
       </footer>
 
       <style>{`
@@ -152,7 +150,7 @@ export default async function ProfilPage({ params }: Props) {
         }
 
         .brand span {
-          color: #e63946;
+          color: #e43b36;
         }
 
         nav {
@@ -178,7 +176,7 @@ export default async function ProfilPage({ params }: Props) {
         }
 
         .eyebrow {
-          color: #e63946;
+          color: #e43b36;
           font: 11px monospace;
           letter-spacing: 2px;
         }
@@ -215,12 +213,12 @@ export default async function ProfilPage({ params }: Props) {
           margin-right: 4px;
         }
 
-        .profilePublications {
+        .profileDiscussions {
           padding: 40px 6vw;
           min-height: 350px;
         }
 
-        .profilePublications h2 {
+        .profileDiscussions h2 {
           font-size: 13px;
           letter-spacing: 2px;
           margin-bottom: 30px;
@@ -249,7 +247,7 @@ export default async function ProfilPage({ params }: Props) {
           }
 
           .profileHeader,
-          .profilePublications {
+          .profileDiscussions {
             padding-left: 20px;
             padding-right: 20px;
           }
