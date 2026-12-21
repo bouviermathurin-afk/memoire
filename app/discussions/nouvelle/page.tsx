@@ -23,8 +23,14 @@ export default function NouvelleDiscussionPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function publishDiscussion(event: React.FormEvent<HTMLFormElement>) {
+  async function publishDiscussion(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
+
+    // Empêche les doubles publications.
+    if (loading) return;
+
     setError("");
 
     const cleanTitle = title.trim();
@@ -40,108 +46,114 @@ export default function NouvelleDiscussionPage() {
       return;
     }
 
+    if (!categories.some((item) => item.slug === category)) {
+      setError("Sélectionne une catégorie valide.");
+      return;
+    }
+
     setLoading(true);
 
-    const supabase = createClient();
+    try {
+      const supabase = createClient();
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-    if (authError || !user) {
-      setError("Connectez-vous pour publier une discussion.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: discussion, error: insertError } = await supabase
-      .from("discussions")
-      .insert({
-        user_id: user.id,
-        title: cleanTitle,
-        content: cleanContent,
-        category,
-      })
-      .select("id")
-      .single();
-
-    if (insertError || !discussion) {
-      setError(
-        insertError?.message || "Impossible de publier la discussion."
-      );
-      setLoading(false);
-      return;
-    }
-
-    const hashtagNames = [
-      ...new Set(
-        (cleanTitle + " " + cleanContent).match(/#[a-zA-Z0-9_]{1,50}/g) || []
-      ),
-    ].map((tag) => tag.slice(1).toLowerCase());
-
-    if (hashtagNames.length > 0) {
-      const { data: existingTags, error: tagsError } = await supabase
-        .from("hashtags")
-        .select("id,name")
-        .in("name", hashtagNames);
-
-      if (tagsError) {
-        setError("Discussion publiée, mais les hashtags n'ont pas pu être associés.");
-        setLoading(false);
-        router.push(`/discussions/${discussion.id}`);
+      if (authError || !user) {
+        router.push("/connexion");
         return;
       }
 
-      const existingNames = new Set(
-        (existingTags || []).map((tag) => tag.name)
-      );
+      const { data: discussion, error: insertError } = await supabase
+        .from("discussions")
+        .insert({
+          user_id: user.id,
+          title: cleanTitle,
+          content: cleanContent,
+          category,
+        })
+        .select("id")
+        .single();
 
-      const missingTags = hashtagNames
-        .filter((name) => !existingNames.has(name))
-        .map((name) => ({ name }));
+      if (insertError || !discussion) {
+        setError(
+          insertError?.message || "Impossible de publier la discussion."
+        );
+        return;
+      }
 
-      let allTags = existingTags || [];
+      // Extraction automatique des hashtags.
+      const hashtagNames = [
+        ...new Set(
+          (cleanTitle + " " + cleanContent).match(
+            /#[a-zA-Z0-9_]{1,50}/g
+          ) || []
+        ),
+      ].map((tag) => tag.slice(1).toLowerCase());
 
-      if (missingTags.length > 0) {
-        const { data: createdTags, error: createTagsError } = await supabase
+      if (hashtagNames.length > 0) {
+        const { data: existingTags } = await supabase
           .from("hashtags")
-          .insert(missingTags)
-          .select("id,name");
+          .select("id,name")
+          .in("name", hashtagNames);
 
-        if (createTagsError) {
-          const { data: refreshedTags } = await supabase
-            .from("hashtags")
-            .select("id,name")
-            .in("name", hashtagNames);
+        let allTags = existingTags || [];
 
-          allTags = refreshedTags || allTags;
-        } else {
-          allTags = [...allTags, ...(createdTags || [])];
+        const existingNames = new Set(
+          allTags.map((tag) => tag.name)
+        );
+
+        const missingTags = hashtagNames
+          .filter((name) => !existingNames.has(name))
+          .map((name) => ({ name }));
+
+        if (missingTags.length > 0) {
+          const { data: createdTags, error: createTagsError } =
+            await supabase
+              .from("hashtags")
+              .insert(missingTags)
+              .select("id,name");
+
+          if (!createTagsError) {
+            allTags = [...allTags, ...(createdTags || [])];
+          } else {
+            // Récupère aussi les hashtags éventuellement créés
+            // entre-temps par une autre publication.
+            const { data: refreshedTags } = await supabase
+              .from("hashtags")
+              .select("id,name")
+              .in("name", hashtagNames);
+
+            allTags = refreshedTags || allTags;
+          }
+        }
+
+        const associations = allTags.map((tag) => ({
+          discussion_id: discussion.id,
+          hashtag_id: tag.id,
+        }));
+
+        if (associations.length > 0) {
+          await supabase
+            .from("discussion_hashtags")
+            .upsert(associations, {
+              onConflict: "discussion_id,hashtag_id",
+              ignoreDuplicates: true,
+            });
         }
       }
 
-      const associations = allTags.map((tag) => ({
-        discussion_id: discussion.id,
-        hashtag_id: tag.id,
-      }));
-
-      if (associations.length > 0) {
-        const { error: associationError } = await supabase
-          .from("discussion_hashtags")
-          .insert(associations);
-
-        if (associationError) {
-          setError("Discussion publiée, mais certains hashtags n'ont pas été associés.");
-          setLoading(false);
-          router.push(`/discussions/${discussion.id}`);
-          return;
-        }
-      }
+      // La discussion reste publiée même si l'association
+      // d'un hashtag rencontre un problème.
+      router.replace(`/discussions/${discussion.id}`);
+      router.refresh();
+    } catch {
+      setError("Une erreur inattendue est survenue. Réessaie.");
+    } finally {
+      setLoading(false);
     }
-
-    router.push(`/discussions/${discussion.id}`);
-    router.refresh();
   }
 
   return (
