@@ -160,9 +160,13 @@ export default function ForumMessages({
   }
 
   function renderMessage(message: ForumMessage, depth = 0): ReactNode {
-    const children = messages.filter(
-      (item) => item.parent_id === message.id
-    );
+    const children = messages
+      .filter((item) => item.parent_id === message.id)
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() -
+          new Date(a.created_at).getTime()
+      );
 
     return (
       <article
@@ -183,18 +187,34 @@ export default function ForumMessages({
         <p className="messageContent">{message.content}</p>
 
         <div className="messageActions">
-          <button type="button" onClick={() => startReply(message)}>
-            ↩ Répondre
+          <button
+            type="button"
+            className="iconButton replyButton"
+            onClick={() => startReply(message)}
+            aria-label="Répondre"
+            title="Répondre"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10a6 6 0 0 1 6 6v1" />
+            </svg>
           </button>
 
           {message.user_id === currentUserId && (
             <button
               type="button"
-              className="deleteButton"
+              className="iconButton deleteButton"
               onClick={() => deleteMessage(message.id)}
               disabled={deleting === message.id}
+              aria-label="Supprimer"
+              title="Supprimer"
             >
-              {deleting === message.id ? "Suppression..." : "Supprimer"}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="m19 6-1 14H6L5 6" />
+                <path d="M10 11v5M14 11v5" />
+              </svg>
             </button>
           )}
         </div>
@@ -208,11 +228,17 @@ export default function ForumMessages({
     );
   }
 
-  const rootMessages = messages.filter(
-    (message) =>
-      !message.parent_id ||
-      !messages.some((item) => item.id === message.parent_id)
-  );
+  const rootMessages = messages
+    .filter(
+      (message) =>
+        !message.parent_id ||
+        !messages.some((item) => item.id === message.parent_id)
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() -
+        new Date(a.created_at).getTime()
+    );
 
   return (
     <section className="forumMessages">
@@ -321,6 +347,8 @@ export default function ForumMessages({
         }
 
         .replyMessage {
+          position: relative;
+          border-color: #303030;
           background: rgba(24, 24, 24, .95);
         }
 
@@ -357,31 +385,61 @@ export default function ForumMessages({
 
         .messageActions {
           display: flex;
-          gap: 16px;
+          align-items: center;
+          gap: 13px;
           margin-top: 8px;
         }
 
-        .messageActions button {
-          padding: 0;
+        .iconButton {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 28px;
+          height: 28px;
+          padding: 5px;
           border: 0;
+          border-radius: 5px;
           background: transparent;
           color: #888;
-          font: 11px "DM Mono", monospace;
           cursor: pointer;
+          transition: background .15s, color .15s;
         }
 
-        .messageActions button:hover {
+        .iconButton svg {
+          width: 17px;
+          height: 17px;
+          fill: none;
+          stroke: currentColor;
+          stroke-width: 1.7;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+        }
+
+        .replyButton:hover {
+          background: rgba(255,255,255,.08);
           color: white;
         }
 
-        .messageActions .deleteButton {
-          color: #d66b65;
+        .deleteButton:hover {
+          background: rgba(228,59,54,.12);
+          color: #e43b36;
+        }
+
+        .iconButton:disabled {
+          opacity: .4;
+          cursor: not-allowed;
         }
 
         .messageChildren {
-          margin-top: 12px;
-          padding-left: 12px;
-          border-left: 2px solid #383838;
+          position: relative;
+          margin-top: 14px;
+          margin-left: 5px;
+          padding-left: 17px;
+          border-left: 2px solid #555;
+        }
+
+        .messageChildren > :global(.forumMessage) {
+          margin-top: 10px;
         }
 
         .emptyMessages {
@@ -512,7 +570,8 @@ export default function ForumMessages({
           }
 
           .messageChildren {
-            padding-left: 6px;
+            margin-left: 2px;
+            padding-left: 10px;
           }
 
           .sendButton {
