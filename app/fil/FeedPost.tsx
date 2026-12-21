@@ -32,6 +32,44 @@ type Props = {
   usernames: Record<string, string>;
 };
 
+function TextWithHashtags({ content }: { content: string }) {
+  const parts = content.split(/(#[\p{L}\p{N}_]+)/gu);
+
+  return (
+    <>
+      {parts.map((part, index) => {
+        if (/^#[\p{L}\p{N}_]+$/u.test(part)) {
+          const hashtag = part.slice(1);
+
+          return (
+            <Link
+              key={`${index}-${hashtag}`}
+              href={`/fil?hashtag=${encodeURIComponent(hashtag)}`}
+              className="hashtagLink"
+            >
+              {part}
+            </Link>
+          );
+        }
+
+        return <span key={index}>{part}</span>;
+      })}
+
+      <style jsx>{`
+        .hashtagLink {
+          color: #e43b36;
+          font-weight: 700;
+          text-decoration: none;
+        }
+
+        .hashtagLink:hover {
+          text-decoration: underline;
+        }
+      `}</style>
+    </>
+  );
+}
+
 export default function FeedPost({
   post,
   username,
@@ -181,7 +219,9 @@ export default function FeedPost({
         </time>
       </div>
 
-      <p className="postContent">{post.content}</p>
+      <p className="postContent">
+        <TextWithHashtags content={post.content} />
+      </p>
 
       <div className="postActions">
         <button
@@ -224,7 +264,11 @@ export default function FeedPost({
               >
                 @{reply.username}
               </Link>
-              <p>{reply.content}</p>
+
+              <p>
+                <TextWithHashtags content={reply.content} />
+              </p>
+
               <time>
                 {new Date(reply.created_at).toLocaleDateString("fr-FR", {
                   day: "2-digit",
@@ -244,6 +288,7 @@ export default function FeedPost({
                 maxLength={5000}
                 required
               />
+
               <button type="submit" disabled={loading || !replyContent.trim()}>
                 {loading ? "ENVOI..." : "RÉPONDRE →"}
               </button>
