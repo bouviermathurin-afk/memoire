@@ -96,7 +96,9 @@ export default async function DiscussionsPage() {
 
           <nav>
             <Link href="/">ACCUEIL</Link>
-            <Link href="/discussions" className="active">DISCUSSIONS</Link>
+            <Link href="/discussions" className="active">
+              DISCUSSIONS
+            </Link>
             <Link href="/fil">FIL</Link>
             {user ? (
               <Link href="/compte">MON COMPTE</Link>
@@ -109,14 +111,19 @@ export default async function DiscussionsPage() {
         <section className="forumsIntro">
           <div>
             <p className="eyebrow">ESPACES COLLECTIFS</p>
-            <h1>Les forums<span>.</span></h1>
+            <h1>
+              Les forums<span>.</span>
+            </h1>
             <p className="forumsSubtitle">
               Créez des espaces, rejoignez des groupes et échangez librement.
             </p>
           </div>
 
           {user ? (
-            <Link className="createForumButton" href="/discussions/nouveau-forum">
+            <Link
+              className="createForumButton"
+              href="/discussions/nouveau-forum"
+            >
               + CRÉER UN FORUM
             </Link>
           ) : (
@@ -147,7 +154,9 @@ export default async function DiscussionsPage() {
                 <article className="forumCard" key={forum.id}>
                   <div className="forumCardTop">
                     <span className="forumLabel">FORUM</span>
-                    <span className="forumDate">{formatDate(forum.created_at)}</span>
+                    <span className="forumDate">
+                      {formatDate(forum.created_at)}
+                    </span>
                   </div>
 
                   <Link
@@ -158,7 +167,8 @@ export default async function DiscussionsPage() {
                   </Link>
 
                   <p className="forumDescription">
-                    {forum.description?.trim() || "Aucune description pour le moment."}
+                    {forum.description?.trim() ||
+                      "Aucune description pour le moment."}
                   </p>
 
                   <div className="forumCreator">
@@ -172,6 +182,7 @@ export default async function DiscussionsPage() {
                     <ForumActions
                       forumId={forum.id}
                       userId={user?.id || null}
+                      createdBy={forum.created_by}
                       initialMemberCount={memberCounts[forum.id] || 0}
                       initialLikeCount={likeCounts[forum.id] || 0}
                       initiallyJoined={joinedForums.has(forum.id)}
