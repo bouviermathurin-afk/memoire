@@ -35,34 +35,61 @@ export default function NouveauForumPage() {
     setLoading(true);
     setError("");
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-    if (authError || !user) {
-      router.push("/connexion");
-      return;
-    }
+      if (authError) {
+        setError("Erreur de connexion : " + authError.message);
+        setLoading(false);
+        return;
+      }
 
-    const { data: forum, error: insertError } = await supabase
-      .from("forums")
-      .insert({
-        name: cleanName,
-        description: cleanDescription,
-        created_by: user.id,
-      })
-      .select("id")
-      .single();
+      if (!user) {
+        setError("Tu dois être connecté pour créer un forum.");
+        setLoading(false);
+        router.push("/connexion");
+        return;
+      }
 
-    if (insertError || !forum) {
-      setError("Impossible de créer le forum. Réessaie.");
+      const { data: forum, error: insertError } = await supabase
+        .from("forums")
+        .insert({
+          name: cleanName,
+          description: cleanDescription,
+          created_by: user.id,
+        })
+        .select("id")
+        .single();
+
+      if (insertError) {
+        console.error("Erreur Supabase création forum :", insertError);
+        setError(
+          `Erreur Supabase (${insertError.code || "inconnue"}) : ${insertError.message}`
+        );
+        setLoading(false);
+        return;
+      }
+
+      if (!forum) {
+        setError("Le forum n'a pas été créé. Aucune donnée retournée.");
+        setLoading(false);
+        return;
+      }
+
+      router.push(`/discussions/forum/${forum.id}`);
+      router.refresh();
+    } catch (err) {
+      console.error("Erreur inattendue :", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Une erreur inattendue est survenue."
+      );
       setLoading(false);
-      return;
     }
-
-    router.push(`/discussions/forum/${forum.id}`);
-    router.refresh();
   }
 
   return (
@@ -71,6 +98,7 @@ export default function NouveauForumPage() {
         <Link className="brand" href="/">
           TRIBUNE<span>.</span>
         </Link>
+
         <nav>
           <Link href="/">ACCUEIL</Link>
           <Link href="/discussions">DISCUSSIONS</Link>
@@ -86,12 +114,14 @@ export default function NouveauForumPage() {
 
         <p className="eyebrow">ESPACE COLLECTIF</p>
         <h1>Créer un forum<span>.</span></h1>
+
         <p className="introText">
           Ouvre un espace pour rassembler des membres et échanger autour d'un sujet.
         </p>
 
         <form onSubmit={createForum}>
           <label htmlFor="forumName">NOM DU FORUM</label>
+
           <input
             id="forumName"
             type="text"
@@ -104,6 +134,7 @@ export default function NouveauForumPage() {
           />
 
           <label htmlFor="forumDescription">DESCRIPTION</label>
+
           <textarea
             id="forumDescription"
             value={description}
@@ -231,8 +262,13 @@ export default function NouveauForumPage() {
         }
 
         .formError {
-          color: #ff7770;
+          padding: 12px;
+          border: 1px solid #71312e;
+          background: #241211;
+          color: #ff918b;
           font-size: 13px;
+          line-height: 1.6;
+          overflow-wrap: anywhere;
         }
       `}</style>
     </main>
