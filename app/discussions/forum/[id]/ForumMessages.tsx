@@ -23,6 +23,29 @@ type Props = {
   initialUsernames: Record<string, string>;
 };
 
+const USER_COLORS = [
+  "#55a8ff",
+  "#e99bff",
+  "#65d6a0",
+  "#ffad66",
+  "#f17c9b",
+  "#b4a0ff",
+  "#e4d66b",
+  "#62cbd1",
+  "#ff8b72",
+  "#9bd17c",
+];
+
+function getUserColor(userId: string) {
+  let hash = 0;
+
+  for (let i = 0; i < userId.length; i++) {
+    hash = (hash * 31 + userId.charCodeAt(i)) | 0;
+  }
+
+  return USER_COLORS[Math.abs(hash) % USER_COLORS.length];
+}
+
 export default function ForumMessages({
   forumId,
   currentUserId,
@@ -83,6 +106,7 @@ export default function ForumMessages({
     }
 
     setMessages((current) => [...current, data]);
+
     setUsernames((current) => ({
       ...current,
       [currentUserId]: current[currentUserId] || "Vous",
@@ -96,7 +120,10 @@ export default function ForumMessages({
   async function deleteMessage(messageId: string) {
     if (deleting) return;
 
-    const confirmed = window.confirm("Supprimer définitivement ce message ?");
+    const confirmed = window.confirm(
+      "Supprimer définitivement ce message ?"
+    );
+
     if (!confirmed) return;
 
     setDeleting(messageId);
@@ -154,49 +181,62 @@ export default function ForumMessages({
             <span>Ouvre la conversation.</span>
           </div>
         ) : (
-          sortedMessages.map((message) => (
-            <article className="forumMessage" key={message.id}>
-              <div className="messageMeta">
-                <Link
-                  href={`/profil/${message.user_id}`}
-                  className="messageAuthor"
-                >
-                  @{usernames[message.user_id] || "Utilisateur"}
-                </Link>
+          sortedMessages.map((message) => {
+            const isCurrentUser = message.user_id === currentUserId;
 
-                <time dateTime={message.created_at}>
-                  {formatDate(message.created_at)}
-                </time>
-              </div>
+            const authorName = isCurrentUser
+              ? "vous"
+              : usernames[message.user_id] || "Utilisateur";
 
-              <p className="messageContent">{message.content}</p>
+            const authorColor = isCurrentUser
+              ? "#55a8ff"
+              : getUserColor(message.user_id);
 
-              {message.user_id === currentUserId && (
-                <div className="messageActions">
-                  <button
-                    type="button"
-                    className="iconButton deleteButton"
-                    onClick={() => deleteMessage(message.id)}
-                    disabled={deleting === message.id}
-                    aria-label="Supprimer le message"
-                    title="Supprimer"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      focusable="false"
+            return (
+              <article className="forumMessage" key={message.id}>
+                <div className="messageHeader">
+                  <div className="messageMeta">
+                    <Link
+                      href={`/profil/${message.user_id}`}
+                      className="messageAuthor"
+                      style={{ color: authorColor }}
                     >
-                      <path d="M4 7h16" />
-                      <path d="M10 11v6" />
-                      <path d="M14 11v6" />
-                      <path d="M5 7l1 14h12l1-14" />
-                      <path d="M9 7V4h6v3" />
-                    </svg>
-                  </button>
+                      @{authorName}
+                    </Link>
+
+                    <time dateTime={message.created_at}>
+                      {formatDate(message.created_at)}
+                    </time>
+                  </div>
+
+                  {isCurrentUser && (
+                    <button
+                      type="button"
+                      className="iconButton deleteButton"
+                      onClick={() => deleteMessage(message.id)}
+                      disabled={deleting === message.id}
+                      aria-label="Supprimer le message"
+                      title="Supprimer"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path d="M4 7h16" />
+                        <path d="M10 11v6" />
+                        <path d="M14 11v6" />
+                        <path d="M5 7l1 14h12l1-14" />
+                        <path d="M9 7V4h6v3" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
-              )}
-            </article>
-          ))
+
+                <p className="messageContent">{message.content}</p>
+              </article>
+            );
+          })
         )}
       </div>
 
@@ -264,15 +304,23 @@ export default function ForumMessages({
         .messagesList {
           display: flex;
           flex-direction: column;
-          gap: 10px;
+          gap: 8px;
         }
 
         .forumMessage {
           min-width: 0;
-          padding: 14px 16px;
+          padding: 9px 13px;
           border: 1px solid #292929;
           border-radius: 7px;
           background: rgba(18, 18, 18, 0.92);
+        }
+
+        .messageHeader {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          min-width: 0;
         }
 
         .messageMeta {
@@ -280,50 +328,46 @@ export default function ForumMessages({
           flex-wrap: wrap;
           align-items: center;
           gap: 10px;
+          min-width: 0;
         }
 
         .messageAuthor {
-          color: #fff;
           font: 12px "DM Mono", monospace;
+          font-weight: 700;
           text-decoration: none;
+          overflow-wrap: anywhere;
         }
 
         .messageAuthor:hover {
-          color: #e43b36;
+          text-decoration: underline;
         }
 
         .messageMeta time {
           color: #777;
-          font: 11px "DM Mono", monospace;
+          font: 10px "DM Mono", monospace;
         }
 
         .messageContent {
-          margin: 10px 0;
+          margin: 5px 0 2px;
           color: #dedede;
           font-size: 14px;
-          line-height: 1.65;
+          line-height: 1.5;
           white-space: pre-wrap;
           overflow-wrap: anywhere;
         }
 
-        .messageActions {
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          margin-top: 8px;
-        }
-
         .iconButton {
           display: inline-flex;
+          flex-shrink: 0;
           align-items: center;
           justify-content: center;
-          width: 34px;
-          height: 34px;
-          padding: 7px;
+          width: 27px;
+          height: 27px;
+          padding: 5px;
           border: none;
           border-radius: 50%;
           background: transparent;
-          color: #999;
+          color: #777;
           cursor: pointer;
           appearance: none;
           box-shadow: none;
@@ -332,8 +376,8 @@ export default function ForumMessages({
 
         .iconButton svg {
           display: block;
-          width: 19px;
-          height: 19px;
+          width: 16px;
+          height: 16px;
           fill: none;
           stroke: currentColor;
           stroke-width: 1.8;
@@ -454,11 +498,15 @@ export default function ForumMessages({
           }
 
           .forumMessage {
-            padding: 12px;
+            padding: 9px 10px;
           }
 
           .sendButton {
             padding: 11px 12px;
+          }
+
+          .messageMeta {
+            gap: 7px;
           }
         }
 
