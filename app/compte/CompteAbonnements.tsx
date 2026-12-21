@@ -2,12 +2,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 type Abonnement = {
   id: string;
   username: string;
-  discussionCount: number;
+  publicationCount: number;
 };
 
 export default function CompteAbonnements() {
@@ -51,7 +52,7 @@ export default function CompteAbonnements() {
         return;
       }
 
-      const [{ data: profiles }, { data: discussions, error: discussionsError }] =
+      const [{ data: profiles }, { data: publications, error: publicationsError }] =
         await Promise.all([
           supabase
             .from("profiles")
@@ -59,26 +60,26 @@ export default function CompteAbonnements() {
             .in("id", ids),
 
           supabase
-            .from("discussions")
+            .from("feed_posts")
             .select("user_id")
             .in("user_id", ids),
         ]);
 
-      if (discussionsError) {
-        console.error(discussionsError);
+      if (publicationsError) {
+        console.error(publicationsError);
       }
 
       const counts: Record<string, number> = {};
 
-      (discussions || []).forEach((discussion) => {
-        counts[discussion.user_id] =
-          (counts[discussion.user_id] || 0) + 1;
+      (publications || []).forEach((publication) => {
+        counts[publication.user_id] =
+          (counts[publication.user_id] || 0) + 1;
       });
 
       const result = (profiles || []).map((profile) => ({
         id: profile.id,
         username: profile.username || "Utilisateur",
-        discussionCount: counts[profile.id] || 0,
+        publicationCount: counts[profile.id] || 0,
       }));
 
       if (!cancelled) {
@@ -142,22 +143,23 @@ export default function CompteAbonnements() {
           {abonnements.map((abonnement) => (
             <article className="creator" key={abonnement.id}>
               <div className="creatorInfo">
-                <a href={`/profil/${abonnement.id}`}>
+                <Link href={`/profil/${abonnement.id}`}>
                   @{abonnement.username}
-                </a>
+                </Link>
+
                 <p>
-                  {abonnement.discussionCount} discussion
-                  {abonnement.discussionCount > 1 ? "s" : ""}
+                  {abonnement.publicationCount} publication
+                  {abonnement.publicationCount > 1 ? "s" : ""}
                 </p>
               </div>
 
               <div className="creatorActions">
-                <a
+                <Link
                   className="profileLink"
                   href={`/profil/${abonnement.id}`}
                 >
                   VOIR LE PROFIL
-                </a>
+                </Link>
 
                 <button
                   type="button"
@@ -264,3 +266,4 @@ export default function CompteAbonnements() {
     </section>
   );
 }
+
