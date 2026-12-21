@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo, useState, useRef, useEffect } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -36,7 +36,6 @@ export default function ForumMessages({
   const [messages, setMessages] = useState(initialMessages);
   const [usernames, setUsernames] = useState(initialUsernames);
   const [content, setContent] = useState("");
-  const [replyingTo, setReplyingTo] = useState<ForumMessage | null>(null);
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -46,7 +45,10 @@ export default function ForumMessages({
     if (!textarea) return;
 
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(Math.max(textarea.scrollHeight, 42), 150)}px`;
+    textarea.style.height = `${Math.min(
+      Math.max(textarea.scrollHeight, 42),
+      150
+    )}px`;
   }, [content]);
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -64,7 +66,7 @@ export default function ForumMessages({
       .insert({
         forum_id: forumId,
         user_id: currentUserId,
-        parent_id: replyingTo?.id || null,
+        parent_id: null,
         content: cleanContent,
       })
       .select("id, forum_id, user_id, parent_id, content, created_at")
@@ -87,7 +89,6 @@ export default function ForumMessages({
     }));
 
     setContent("");
-    setReplyingTo(null);
     setLoading(false);
     router.refresh();
   }
@@ -95,7 +96,7 @@ export default function ForumMessages({
   async function deleteMessage(messageId: string) {
     if (deleting) return;
 
-    const confirmed = window.confirm("Supprimer ce message et ses réponses ?");
+    const confirmed = window.confirm("Supprimer définitivement ce message ?");
     if (!confirmed) return;
 
     setDeleting(messageId);
@@ -108,45 +109,19 @@ export default function ForumMessages({
       .eq("user_id", currentUserId);
 
     if (deleteError) {
-      setError(`Impossible de supprimer ce message : ${deleteError.message}`);
+      setError(
+        `Impossible de supprimer ce message : ${deleteError.message}`
+      );
       setDeleting(null);
       return;
     }
 
-    const descendants = new Set<string>([messageId]);
-    let changed = true;
-
-    while (changed) {
-      changed = false;
-
-      for (const message of messages) {
-        if (
-          message.parent_id &&
-          descendants.has(message.parent_id) &&
-          !descendants.has(message.id)
-        ) {
-          descendants.add(message.id);
-          changed = true;
-        }
-      }
-    }
-
     setMessages((current) =>
-      current.filter((message) => !descendants.has(message.id))
+      current.filter((message) => message.id !== messageId)
     );
-
-    if (replyingTo && descendants.has(replyingTo.id)) {
-      setReplyingTo(null);
-    }
 
     setDeleting(null);
     router.refresh();
-  }
-
-  function startReply(message: ForumMessage) {
-    setReplyingTo(message);
-    setError("");
-    inputRef.current?.focus();
   }
 
   function formatDate(date: string) {
@@ -159,86 +134,11 @@ export default function ForumMessages({
     }).format(new Date(date));
   }
 
-  function renderMessage(message: ForumMessage, depth = 0): ReactNode {
-    const children = messages
-      .filter((item) => item.parent_id === message.id)
-      .sort(
-        (a, b) =>
-          new Date(b.created_at).getTime() -
-          new Date(a.created_at).getTime()
-      );
-
-    return (
-      <article
-        className={`forumMessage ${depth > 0 ? "replyMessage" : ""}`}
-        key={message.id}
-        style={{ marginLeft: `${Math.min(depth, 4) * 18}px` }}
-      >
-        <div className="messageMeta">
-          <Link href={`/profil/${message.user_id}`} className="messageAuthor">
-            @{usernames[message.user_id] || "Utilisateur"}
-          </Link>
-
-          <time dateTime={message.created_at}>
-            {formatDate(message.created_at)}
-          </time>
-        </div>
-
-        <p className="messageContent">{message.content}</p>
-
-        <div className="messageActions">
-          <button
-            type="button"
-            className="iconButton replyButton"
-            onClick={() => startReply(message)}
-            aria-label="Répondre"
-            title="Répondre"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 14 4 9l5-5" />
-              <path d="M4 9h10a6 6 0 0 1 6 6v1" />
-            </svg>
-          </button>
-
-          {message.user_id === currentUserId && (
-            <button
-              type="button"
-              className="iconButton deleteButton"
-              onClick={() => deleteMessage(message.id)}
-              disabled={deleting === message.id}
-              aria-label="Supprimer"
-              title="Supprimer"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 6h18" />
-                <path d="M8 6V4h8v2" />
-                <path d="m19 6-1 14H6L5 6" />
-                <path d="M10 11v5M14 11v5" />
-              </svg>
-            </button>
-          )}
-        </div>
-
-        {children.length > 0 && (
-          <div className="messageChildren">
-            {children.map((child) => renderMessage(child, depth + 1))}
-          </div>
-        )}
-      </article>
-    );
-  }
-
-  const rootMessages = messages
-    .filter(
-      (message) =>
-        !message.parent_id ||
-        !messages.some((item) => item.id === message.parent_id)
-    )
-    .sort(
-      (a, b) =>
-        new Date(b.created_at).getTime() -
-        new Date(a.created_at).getTime()
-    );
+  const sortedMessages = [...messages].sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() -
+      new Date(a.created_at).getTime()
+  );
 
   return (
     <section className="forumMessages">
@@ -248,13 +148,55 @@ export default function ForumMessages({
       </div>
 
       <div className="messagesList">
-        {rootMessages.length === 0 ? (
+        {sortedMessages.length === 0 ? (
           <div className="emptyMessages">
             <p>Aucun message pour le moment.</p>
             <span>Ouvre la conversation.</span>
           </div>
         ) : (
-          rootMessages.map((message) => renderMessage(message))
+          sortedMessages.map((message) => (
+            <article className="forumMessage" key={message.id}>
+              <div className="messageMeta">
+                <Link
+                  href={`/profil/${message.user_id}`}
+                  className="messageAuthor"
+                >
+                  @{usernames[message.user_id] || "Utilisateur"}
+                </Link>
+
+                <time dateTime={message.created_at}>
+                  {formatDate(message.created_at)}
+                </time>
+              </div>
+
+              <p className="messageContent">{message.content}</p>
+
+              {message.user_id === currentUserId && (
+                <div className="messageActions">
+                  <button
+                    type="button"
+                    className="iconButton deleteButton"
+                    onClick={() => deleteMessage(message.id)}
+                    disabled={deleting === message.id}
+                    aria-label="Supprimer le message"
+                    title="Supprimer"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M4 7h16" />
+                      <path d="M10 11v6" />
+                      <path d="M14 11v6" />
+                      <path d="M5 7l1 14h12l1-14" />
+                      <path d="M9 7V4h6v3" />
+                    </svg>
+                  </button>
+                </div>
+              )}
+            </article>
+          ))
         )}
       </div>
 
@@ -262,17 +204,6 @@ export default function ForumMessages({
 
       <div className="composerDock">
         <form className="messageForm" onSubmit={sendMessage}>
-          {replyingTo && (
-            <div className="replyingBanner">
-              <span>
-                Réponse à @{usernames[replyingTo.user_id] || "Utilisateur"}
-              </span>
-              <button type="button" onClick={() => setReplyingTo(null)}>
-                Annuler
-              </button>
-            </div>
-          )}
-
           <div className="inputRow">
             <textarea
               ref={inputRef}
@@ -285,9 +216,7 @@ export default function ForumMessages({
                   event.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder={
-                replyingTo ? "Écris ta réponse..." : "Écris un message..."
-              }
+              placeholder="Écris un message..."
               maxLength={10000}
               rows={1}
               required
@@ -343,13 +272,7 @@ export default function ForumMessages({
           padding: 14px 16px;
           border: 1px solid #292929;
           border-radius: 7px;
-          background: rgba(18, 18, 18, .92);
-        }
-
-        .replyMessage {
-          position: relative;
-          border-color: #303030;
-          background: rgba(24, 24, 24, .95);
+          background: rgba(18, 18, 18, 0.92);
         }
 
         .messageMeta {
@@ -386,7 +309,7 @@ export default function ForumMessages({
         .messageActions {
           display: flex;
           align-items: center;
-          gap: 13px;
+          gap: 20px;
           margin-top: 8px;
         }
 
@@ -394,52 +317,38 @@ export default function ForumMessages({
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          width: 28px;
-          height: 28px;
-          padding: 5px;
-          border: 0;
-          border-radius: 5px;
+          width: 34px;
+          height: 34px;
+          padding: 7px;
+          border: none;
+          border-radius: 50%;
           background: transparent;
-          color: #888;
+          color: #999;
           cursor: pointer;
-          transition: background .15s, color .15s;
+          appearance: none;
+          box-shadow: none;
+          transition: background 0.2s ease, color 0.2s ease;
         }
 
         .iconButton svg {
-          width: 17px;
-          height: 17px;
+          display: block;
+          width: 19px;
+          height: 19px;
           fill: none;
           stroke: currentColor;
-          stroke-width: 1.7;
+          stroke-width: 1.8;
           stroke-linecap: round;
           stroke-linejoin: round;
         }
 
-        .replyButton:hover {
-          background: rgba(255,255,255,.08);
-          color: white;
-        }
-
         .deleteButton:hover {
-          background: rgba(228,59,54,.12);
+          background: rgba(228, 59, 54, 0.12);
           color: #e43b36;
         }
 
         .iconButton:disabled {
-          opacity: .4;
+          opacity: 0.4;
           cursor: not-allowed;
-        }
-
-        .messageChildren {
-          position: relative;
-          margin-top: 14px;
-          margin-left: 5px;
-          padding-left: 17px;
-          border-left: 2px solid #555;
-        }
-
-        .messageChildren > :global(.forumMessage) {
-          margin-top: 10px;
         }
 
         .emptyMessages {
@@ -467,7 +376,7 @@ export default function ForumMessages({
           right: 0;
           padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
           border-top: 1px solid #333;
-          background: rgba(9, 9, 9, .97);
+          background: rgba(9, 9, 9, 0.97);
           backdrop-filter: blur(14px);
         }
 
@@ -522,7 +431,7 @@ export default function ForumMessages({
         }
 
         .sendButton:disabled {
-          opacity: .45;
+          opacity: 0.45;
           cursor: not-allowed;
         }
 
@@ -533,27 +442,6 @@ export default function ForumMessages({
           margin-top: 8px;
           color: #777;
           font: 10px "DM Mono", monospace;
-        }
-
-        .replyingBanner {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 10px;
-          margin-bottom: 8px;
-          padding: 9px 12px;
-          border-left: 2px solid #e43b36;
-          background: #202020;
-          color: #ccc;
-          font-size: 12px;
-        }
-
-        .replyingBanner button {
-          border: 0;
-          background: transparent;
-          color: #e43b36;
-          font: 10px "DM Mono", monospace;
-          cursor: pointer;
         }
 
         @media (max-width: 600px) {
@@ -567,11 +455,6 @@ export default function ForumMessages({
 
           .forumMessage {
             padding: 12px;
-          }
-
-          .messageChildren {
-            margin-left: 2px;
-            padding-left: 10px;
           }
 
           .sendButton {
