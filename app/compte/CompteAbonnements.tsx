@@ -4,14 +4,14 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type Createur = {
+type Abonnement = {
   id: string;
   username: string;
-  postCount: number;
+  discussionCount: number;
 };
 
 export default function CompteAbonnements() {
-  const [createurs, setCreateurs] = useState<Createur[]>([]);
+  const [abonnements, setAbonnements] = useState<Abonnement[]>([]);
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
@@ -45,39 +45,44 @@ export default function CompteAbonnements() {
 
       if (ids.length === 0) {
         if (!cancelled) {
-          setCreateurs([]);
+          setAbonnements([]);
           setLoading(false);
         }
         return;
       }
 
-      const [{ data: profiles }, { data: posts }] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, username")
-          .in("id", ids),
+      const [{ data: profiles }, { data: discussions, error: discussionsError }] =
+        await Promise.all([
+          supabase
+            .from("profiles")
+            .select("id, username")
+            .in("id", ids),
 
-        supabase
-          .from("posts")
-          .select("user_id")
-          .in("user_id", ids)
-          .eq("published", true),
-      ]);
+          supabase
+            .from("discussions")
+            .select("user_id")
+            .in("user_id", ids),
+        ]);
+
+      if (discussionsError) {
+        console.error(discussionsError);
+      }
 
       const counts: Record<string, number> = {};
 
-      (posts || []).forEach((post) => {
-        counts[post.user_id] = (counts[post.user_id] || 0) + 1;
+      (discussions || []).forEach((discussion) => {
+        counts[discussion.user_id] =
+          (counts[discussion.user_id] || 0) + 1;
       });
 
       const result = (profiles || []).map((profile) => ({
         id: profile.id,
         username: profile.username || "Utilisateur",
-        postCount: counts[profile.id] || 0,
+        discussionCount: counts[profile.id] || 0,
       }));
 
       if (!cancelled) {
-        setCreateurs(result);
+        setAbonnements(result);
         setLoading(false);
       }
     }
@@ -112,8 +117,8 @@ export default function CompteAbonnements() {
     if (error) {
       alert("Impossible de vous désabonner : " + error.message);
     } else {
-      setCreateurs((previous) =>
-        previous.filter((createur) => createur.id !== profileId)
+      setAbonnements((previous) =>
+        previous.filter((abonnement) => abonnement.id !== profileId)
       );
     }
 
@@ -128,40 +133,38 @@ export default function CompteAbonnements() {
     <section className="subscriptions">
       <h2>MES ABONNEMENTS</h2>
 
-      {createurs.length === 0 ? (
+      {abonnements.length === 0 ? (
         <p className="message">
-          Tu ne suis encore aucun créateur.
+          Tu ne suis encore aucun membre.
         </p>
       ) : (
         <div className="creatorList">
-          {createurs.map((createur) => (
-            <article className="creator" key={createur.id}>
+          {abonnements.map((abonnement) => (
+            <article className="creator" key={abonnement.id}>
               <div className="creatorInfo">
-                <a href={`/profil/${createur.id}`}>
-                  @{createur.username}
+                <a href={`/profil/${abonnement.id}`}>
+                  @{abonnement.username}
                 </a>
                 <p>
-                  {createur.postCount} publication
-                  {createur.postCount > 1 ? "s" : ""}
+                  {abonnement.discussionCount} discussion
+                  {abonnement.discussionCount > 1 ? "s" : ""}
                 </p>
               </div>
 
               <div className="creatorActions">
                 <a
                   className="profileLink"
-                  href={`/profil/${createur.id}`}
+                  href={`/profil/${abonnement.id}`}
                 >
                   VOIR LE PROFIL
                 </a>
 
                 <button
                   type="button"
-                  onClick={() => unfollow(createur.id)}
-                  disabled={removingId === createur.id}
+                  onClick={() => unfollow(abonnement.id)}
+                  disabled={removingId === abonnement.id}
                 >
-                  {removingId === createur.id
-                    ? "..."
-                    : "ABONNÉ"}
+                  {removingId === abonnement.id ? "..." : "ABONNÉ"}
                 </button>
               </div>
             </article>
