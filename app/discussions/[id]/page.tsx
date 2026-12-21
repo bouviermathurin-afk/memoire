@@ -12,6 +12,15 @@ type Props = {
 
 export default async function DiscussionPage({ params }: Props) {
   const { id } = await params;
+
+  // Vérifie que l'identifiant est bien un UUID.
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuidRegex.test(id)) {
+    notFound();
+  }
+
   const supabase = await createClient();
 
   const {
@@ -24,7 +33,9 @@ export default async function DiscussionPage({ params }: Props) {
     .eq("id", id)
     .maybeSingle();
 
-  if (error || !discussion) notFound();
+  if (error || !discussion) {
+    notFound();
+  }
 
   const [
     { data: profile },
@@ -69,6 +80,7 @@ export default async function DiscussionPage({ params }: Props) {
       const tag = Array.isArray(item.hashtags)
         ? item.hashtags[0]
         : item.hashtags;
+
       return tag;
     })
     .filter(Boolean);
@@ -80,6 +92,14 @@ export default async function DiscussionPage({ params }: Props) {
     debats: "DÉBATS",
     actualites: "ACTUALITÉS",
   };
+
+  const formattedDate = new Date(
+    discussion.created_at
+  ).toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
 
   return (
     <main className="discussionPage">
@@ -119,16 +139,13 @@ export default async function DiscussionPage({ params }: Props) {
           <Link href={`/profil/${discussion.user_id}`}>
             @{profile?.username || "Utilisateur"}
           </Link>
-          <span>
-            {new Date(discussion.created_at).toLocaleDateString("fr-FR", {
-              day: "2-digit",
-              month: "long",
-              year: "numeric",
-            })}
-          </span>
+
+          <span>{formattedDate}</span>
         </div>
 
-        <div className="discussionFullText">{discussion.content}</div>
+        <div className="discussionFullText">
+          {discussion.content}
+        </div>
 
         {hashtagList.length > 0 && (
           <div className="detailHashtags">
@@ -151,7 +168,9 @@ export default async function DiscussionPage({ params }: Props) {
         />
       </section>
 
-      <footer className="discussionPageFooter">TRIBUNE.</footer>
+      <footer className="discussionPageFooter">
+        TRIBUNE.
+      </footer>
     </main>
   );
 }
