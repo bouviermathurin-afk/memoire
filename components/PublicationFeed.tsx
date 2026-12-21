@@ -664,10 +664,12 @@ export default function PublicationFeed({
 
               {isOwner ? (
                 <>
-                  {/* Présentation du propriétaire : date, lieu, droits, description */}
+                  {/* Présentation du propriétaire : inchangée */}
                   <div className="publicDetails ownerPublicDetails">
                     <p className="publicationDate">
-                      <span className="publicationLabel">DATE DE LA MANIFESTATION</span>
+                      <span className="publicationLabel">
+                        DATE DE LA MANIFESTATION
+                      </span>
                       {formatDate(selectedPost.event_date)}
                     </p>
 
@@ -750,12 +752,12 @@ export default function PublicationFeed({
               ) : (
                 <>
                   {/* Présentation des publications des autres utilisateurs */}
-                  <div className="publicDetails">
-                    <p className="publicationCity">
-                      {selectedPost.city || "Lieu non précisé"}
+                  <div className="publicDetails otherPublicDetails">
+                    <p className="publicationCity otherPublicationCity">
+                      {(selectedPost.city || "Lieu non précisé").toLocaleUpperCase("fr")}
                     </p>
 
-                    <p className="publicationDate">
+                    <p className="publicationDate otherPublicationDate">
                       {formatDate(selectedPost.event_date)}
                     </p>
                   </div>
@@ -767,9 +769,8 @@ export default function PublicationFeed({
                     </p>
                   </div>
 
-                  {selectedPost.caption && (
-                    <div className="descriptionDetails">
-                      <p className="publicationLabel">DESCRIPTION</p>
+                  {selectedPost.caption?.trim() && (
+                    <div className="descriptionDetails otherDescriptionDetails">
                       <p className="publicationCaption">
                         {selectedPost.caption}
                       </p>
@@ -1092,6 +1093,22 @@ export default function PublicationFeed({
           line-height: 1.7;
         }
 
+        .otherPublicDetails .otherPublicationCity {
+          margin: 0 0 8px;
+          color: white;
+          font-size: 15px;
+          line-height: 1.7;
+          text-transform: uppercase;
+        }
+
+        .otherPublicDetails .otherPublicationDate {
+          margin: 0;
+          color: #888;
+          font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
+          line-height: 1.7;
+        }
+
         .publicationCaption {
           color: #bbb;
           font-size: 13px;
@@ -1138,6 +1155,14 @@ export default function PublicationFeed({
 
         .descriptionDetails .publicationLabel {
           margin-top: 0;
+        }
+
+        .otherDescriptionDetails {
+          margin-top: 8px;
+        }
+
+        .otherDescriptionDetails .publicationCaption {
+          margin: 0;
         }
 
         .ownerEditing {
