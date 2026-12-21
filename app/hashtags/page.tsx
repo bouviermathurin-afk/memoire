@@ -115,6 +115,168 @@ export default async function HashtagsPage() {
       </section>
 
       <footer className="hashtagsFooter">TRIBUNE.</footer>
+
+      <style>{`
+        .hashtagsPage {
+          min-height: 100vh;
+          background: #090909;
+          color: white;
+        }
+
+        .hashtagsPage .top {
+          position: sticky;
+          top: 0;
+          z-index: 20;
+        }
+
+        .hashtagsHeading {
+          max-width: 1000px;
+          margin: auto;
+          padding: 100px 25px 65px;
+        }
+
+        .hashtagsHeading h1 {
+          font-size: clamp(48px, 8vw, 88px);
+          letter-spacing: -5px;
+          line-height: 1;
+          margin: 20px 0;
+        }
+
+        .hashtagsHeading h1 span {
+          color: #e43b36;
+        }
+
+        .hashtagsHeading > p:last-child {
+          color: #999;
+          max-width: 550px;
+          font-size: 15px;
+          line-height: 1.8;
+        }
+
+        .hashtagsContent {
+          max-width: 1000px;
+          margin: auto;
+          padding: 0 25px 100px;
+        }
+
+        .hashtagsSectionTitle {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 20px;
+          padding-bottom: 20px;
+          margin-bottom: 25px;
+          border-bottom: 1px solid #292929;
+        }
+
+        .hashtagsSectionTitle h2 {
+          font-size: 12px;
+          letter-spacing: 2px;
+        }
+
+        .hashtagsSectionTitle span {
+          color: #888;
+          font: 10px monospace;
+          letter-spacing: 1px;
+        }
+
+        .hashtagsGrid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 15px;
+        }
+
+        .hashtagCard {
+          display: block;
+          min-height: 145px;
+          padding: 22px;
+          color: white;
+          text-decoration: none;
+          background: #141414;
+          border: 1px solid #292929;
+          transition: border-color .2s, transform .2s;
+        }
+
+        .hashtagCard:hover {
+          border-color: #e43b36;
+          transform: translateY(-3px);
+        }
+
+        .hashtagCardTop {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .hashtagRank {
+          color: #777;
+          font: 11px monospace;
+        }
+
+        .hashtagArrow {
+          color: #e43b36;
+          font-size: 18px;
+        }
+
+        .hashtagCard h3 {
+          margin: 25px 0 10px;
+          font-size: 19px;
+          overflow-wrap: anywhere;
+        }
+
+        .hashtagCard p {
+          color: #888;
+          font: 11px monospace;
+        }
+
+        .hashtagEmpty {
+          padding: 45px 20px;
+          color: #999;
+          text-align: center;
+          background: #141414;
+          border: 1px solid #292929;
+          line-height: 1.8;
+        }
+
+        .hashtagEmpty h2 {
+          color: white;
+          font-size: 17px;
+          margin-bottom: 10px;
+        }
+
+        .hashtagsFooter {
+          padding: 35px 20px;
+          background: #000;
+          border-top: 1px solid #222;
+          color: white;
+          text-align: center;
+        }
+
+        @media (max-width: 700px) {
+          .hashtagsHeading {
+            padding-top: 70px;
+          }
+
+          .hashtagsHeading h1 {
+            letter-spacing: -3px;
+          }
+
+          .hashtagsGrid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+          }
+
+          .hashtagCard {
+            padding: 16px;
+          }
+        }
+
+        @media (max-width: 420px) {
+          .hashtagsGrid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
     </main>
   );
 }
