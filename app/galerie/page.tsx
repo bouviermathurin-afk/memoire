@@ -1,6 +1,6 @@
 
 import { createClient } from "@/lib/supabase/server";
-import GalerieFeed from "@/components/GalerieFeed";
+import PublicationFeed from "@/components/PublicationFeed";
 
 export const dynamic = "force-dynamic";
 
@@ -48,9 +48,11 @@ export default async function Galerie() {
         <h1>GALERIE</h1>
 
         {error ? (
-          <p className="notice">Impossible de charger les publications.</p>
+          <p className="notice">
+            Impossible de charger les publications.
+          </p>
         ) : (
-          <GalerieFeed
+          <PublicationFeed
             posts={data || []}
             currentUserId={user?.id || null}
           />
