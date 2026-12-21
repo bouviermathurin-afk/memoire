@@ -36,7 +36,7 @@ export default async function ProfilPage({ params }: Props) {
     supabase
       .from("posts")
       .select(
-        "id, user_id, media_url, media_type, caption, city, event_date, created_at"
+        "id, user_id, media_url, media_type, caption, city, event_date, created_at, cc_license"
       )
       .eq("user_id", id)
       .eq("published", true)
@@ -271,4 +271,3 @@ export default async function ProfilPage({ params }: Props) {
     </main>
   );
 }
-
