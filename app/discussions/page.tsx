@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import ForumActions from "./ForumActions";
+import ParallaxBackground from "@/components/ParallaxBackground";
 
 export const dynamic = "force-dynamic";
 
@@ -85,115 +86,127 @@ export default async function DiscussionsPage() {
 
   return (
     <main className="forumsPage">
-      <header className="top">
-        <Link className="brand" href="/">
-          TRIBUNE<span>.</span>
-        </Link>
+      <ParallaxBackground image="/fond-publier.jpg" />
 
-        <nav>
-          <Link href="/">ACCUEIL</Link>
-          <Link href="/discussions" className="active">DISCUSSIONS</Link>
-          <Link href="/fil">FIL</Link>
-          {user ? (
-            <Link href="/compte">MON COMPTE</Link>
-          ) : (
-            <Link href="/connexion">CONNEXION</Link>
-          )}
-        </nav>
-      </header>
-
-      <section className="forumsIntro">
-        <div>
-          <p className="eyebrow">ESPACES COLLECTIFS</p>
-          <h1>Les forums<span>.</span></h1>
-          <p className="forumsSubtitle">
-            Créez des espaces, rejoignez des groupes et échangez librement.
-          </p>
-        </div>
-
-        {user ? (
-          <Link className="createForumButton" href="/discussions/nouveau-forum">
-            + CRÉER UN FORUM
+      <div className="forumsForeground">
+        <header className="top">
+          <Link className="brand" href="/">
+            TRIBUNE<span>.</span>
           </Link>
-        ) : (
-          <Link className="createForumButton" href="/inscription">
-            CRÉER UN COMPTE
-          </Link>
-        )}
-      </section>
 
-      <section className="forumsContent">
-        <div className="forumsTopline">
-          <span>TOUS LES FORUMS</span>
-          <span>{forums?.length || 0} ESPACE(S)</span>
-        </div>
+          <nav>
+            <Link href="/">ACCUEIL</Link>
+            <Link href="/discussions" className="active">DISCUSSIONS</Link>
+            <Link href="/fil">FIL</Link>
+            {user ? (
+              <Link href="/compte">MON COMPTE</Link>
+            ) : (
+              <Link href="/connexion">CONNEXION</Link>
+            )}
+          </nav>
+        </header>
 
-        {error ? (
-          <p className="forumsEmpty">
-            Impossible de charger les forums pour le moment.
-          </p>
-        ) : !forums?.length ? (
-          <div className="forumsEmpty">
-            <h2>Aucun forum pour le moment.</h2>
-            <p>Créez le premier espace de discussion de TRIBUNE.</p>
+        <section className="forumsIntro">
+          <div>
+            <p className="eyebrow">ESPACES COLLECTIFS</p>
+            <h1>Les forums<span>.</span></h1>
+            <p className="forumsSubtitle">
+              Créez des espaces, rejoignez des groupes et échangez librement.
+            </p>
           </div>
-        ) : (
-          <div className="forumsGrid">
-            {(forums as Forum[]).map((forum) => (
-              <article className="forumCard" key={forum.id}>
-                <div className="forumCardTop">
-                  <span className="forumLabel">FORUM</span>
-                  <span className="forumDate">{formatDate(forum.created_at)}</span>
-                </div>
 
-                <Link
-                  href={`/discussions/forum/${forum.id}`}
-                  className="forumName"
-                >
-                  {forum.name}
-                </Link>
+          {user ? (
+            <Link className="createForumButton" href="/discussions/nouveau-forum">
+              + CRÉER UN FORUM
+            </Link>
+          ) : (
+            <Link className="createForumButton" href="/inscription">
+              CRÉER UN COMPTE
+            </Link>
+          )}
+        </section>
 
-                <p className="forumDescription">
-                  {forum.description?.trim() || "Aucune description pour le moment."}
-                </p>
+        <section className="forumsContent">
+          <div className="forumsTopline">
+            <span>TOUS LES FORUMS</span>
+            <span>{forums?.length || 0} ESPACE(S)</span>
+          </div>
 
-                <div className="forumCreator">
-                  Créé par{" "}
-                  <Link href={`/profil/${forum.created_by}`}>
-                    @{usernames.get(forum.created_by) || "Utilisateur"}
-                  </Link>
-                </div>
-
-                <div className="forumCardBottom">
-                  <ForumActions
-                    forumId={forum.id}
-                    userId={user?.id || null}
-                    initialMemberCount={memberCounts[forum.id] || 0}
-                    initialLikeCount={likeCounts[forum.id] || 0}
-                    initiallyJoined={joinedForums.has(forum.id)}
-                    initiallyLiked={likedForums.has(forum.id)}
-                  />
+          {error ? (
+            <p className="forumsEmpty">
+              Impossible de charger les forums pour le moment.
+            </p>
+          ) : !forums?.length ? (
+            <div className="forumsEmpty">
+              <h2>Aucun forum pour le moment.</h2>
+              <p>Créez le premier espace de discussion de TRIBUNE.</p>
+            </div>
+          ) : (
+            <div className="forumsGrid">
+              {(forums as Forum[]).map((forum) => (
+                <article className="forumCard" key={forum.id}>
+                  <div className="forumCardTop">
+                    <span className="forumLabel">FORUM</span>
+                    <span className="forumDate">{formatDate(forum.created_at)}</span>
+                  </div>
 
                   <Link
                     href={`/discussions/forum/${forum.id}`}
-                    className="openForumLink"
+                    className="forumName"
                   >
-                    OUVRIR <span>→</span>
+                    {forum.name}
                   </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
 
-      <footer className="forumsFooter">TRIBUNE.</footer>
+                  <p className="forumDescription">
+                    {forum.description?.trim() || "Aucune description pour le moment."}
+                  </p>
+
+                  <div className="forumCreator">
+                    Créé par{" "}
+                    <Link href={`/profil/${forum.created_by}`}>
+                      @{usernames.get(forum.created_by) || "Utilisateur"}
+                    </Link>
+                  </div>
+
+                  <div className="forumCardBottom">
+                    <ForumActions
+                      forumId={forum.id}
+                      userId={user?.id || null}
+                      initialMemberCount={memberCounts[forum.id] || 0}
+                      initialLikeCount={likeCounts[forum.id] || 0}
+                      initiallyJoined={joinedForums.has(forum.id)}
+                      initiallyLiked={likedForums.has(forum.id)}
+                    />
+
+                    <Link
+                      href={`/discussions/forum/${forum.id}`}
+                      className="openForumLink"
+                    >
+                      OUVRIR <span>→</span>
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <footer className="forumsFooter">TRIBUNE.</footer>
+      </div>
 
       <style>{`
         .forumsPage {
+          position: relative;
           min-height: 100vh;
           color: #f5f5f5;
           background: transparent;
+          isolation: isolate;
+        }
+
+        .forumsForeground {
+          position: relative;
+          z-index: 1;
+          min-height: 100vh;
         }
 
         .forumsIntro {
@@ -355,6 +368,7 @@ export default async function DiscussionsPage() {
           text-align: center;
           color: #999;
           line-height: 1.8;
+          background: rgba(15, 15, 15, .75);
         }
 
         .forumsEmpty h2 {
@@ -365,7 +379,7 @@ export default async function DiscussionsPage() {
         .forumsFooter {
           padding: 30px 20px;
           border-top: 1px solid #292929;
-          background: #000;
+          background: rgba(0, 0, 0, .8);
           text-align: center;
           font-weight: 700;
         }
