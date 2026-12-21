@@ -4,11 +4,23 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+const licenses = [
+  { value: "all-rights-reserved", label: "Tous droits réservés" },
+  { value: "CC BY", label: "CC BY — Attribution" },
+  { value: "CC BY-SA", label: "CC BY-SA — Attribution - Partage dans les mêmes conditions" },
+  { value: "CC BY-ND", label: "CC BY-ND — Attribution - Pas de modification" },
+  { value: "CC BY-NC", label: "CC BY-NC — Attribution - Pas d'utilisation commerciale" },
+  { value: "CC BY-NC-SA", label: "CC BY-NC-SA — Attribution - Pas d'utilisation commerciale - Partage dans les mêmes conditions" },
+  { value: "CC BY-NC-ND", label: "CC BY-NC-ND — Attribution - Pas d'utilisation commerciale - Pas de modification" },
+  { value: "CC0", label: "CC0 — Mise à disposition dans le domaine public" },
+];
+
 export default function Publier() {
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState("");
   const [city, setCity] = useState("");
   const [eventDate, setEventDate] = useState("");
+  const [ccLicense, setCcLicense] = useState("all-rights-reserved");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -19,9 +31,7 @@ export default function Publier() {
       const s = createClient();
       const { data: { user } } = await s.auth.getUser();
 
-      if (!user) {
-        window.location.href = "/connexion";
-      }
+      if (!user) window.location.href = "/connexion";
     }
 
     checkUser();
@@ -47,9 +57,7 @@ export default function Publier() {
 
     updateBackground();
 
-    return () => {
-      window.removeEventListener("scroll", updateBackground);
-    };
+    return () => window.removeEventListener("scroll", updateBackground);
   }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -95,28 +103,25 @@ export default function Publier() {
         });
 
       if (upload.error) {
-        throw new Error(
-          `Erreur de stockage : ${upload.error.message}`
-        );
+        throw new Error(`Erreur de stockage : ${upload.error.message}`);
       }
 
       uploadedPath = path;
 
-      const {
-        data: { publicUrl },
-      } = s.storage.from("archives").getPublicUrl(path);
+      const { data: { publicUrl } } = s.storage
+        .from("archives")
+        .getPublicUrl(path);
 
       const { error: insertError } = await s
         .from("posts")
         .insert({
           user_id: user.id,
           media_url: publicUrl,
-          media_type: file.type.startsWith("video/")
-            ? "video"
-            : "image",
+          media_type: file.type.startsWith("video/") ? "video" : "image",
           caption: caption.trim() || null,
           city: city.trim(),
           event_date: eventDate,
+          cc_license: ccLicense,
           published: true,
           moderation_status: "approved",
           moderation_reason: "Publication directe, sans modération automatique.",
@@ -125,9 +130,7 @@ export default function Publier() {
       if (insertError) {
         await s.storage.from("archives").remove([path]);
         uploadedPath = null;
-        throw new Error(
-          `Erreur d'enregistrement : ${insertError.message}`
-        );
+        throw new Error(`Erreur d'enregistrement : ${insertError.message}`);
       }
 
       uploadedPath = null;
@@ -137,11 +140,9 @@ export default function Publier() {
       setCaption("");
       setCity("");
       setEventDate("");
+      setCcLicense("all-rights-reserved");
 
-      const input = document.getElementById(
-        "media-file"
-      ) as HTMLInputElement | null;
-
+      const input = document.getElementById("media-file") as HTMLInputElement | null;
       if (input) input.value = "";
 
     } catch (error) {
@@ -161,6 +162,15 @@ export default function Publier() {
     }
   }
 
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    padding: "15px",
+    background: "#141414",
+    border: "1px solid #292929",
+    color: "white",
+    font: "13px Manrope, Arial, sans-serif",
+  };
+
   return (
     <main style={{ minHeight: "100vh", position: "relative" }}>
       <div
@@ -171,10 +181,7 @@ export default function Publier() {
           zIndex: 0,
           pointerEvents: "none",
           backgroundImage: `
-            linear-gradient(
-              rgba(0,0,0,0.62),
-              rgba(0,0,0,0.72)
-            ),
+            linear-gradient(rgba(0,0,0,0.62), rgba(0,0,0,0.72)),
             url("/fond-publier.jpg")
           `,
           backgroundSize: "100% 100%, cover",
@@ -185,10 +192,7 @@ export default function Publier() {
 
       <div style={{ position: "relative", zIndex: 1 }}>
         <header className="top">
-          <a className="brand" href="/">
-            MÉMOIRE<span>.</span>
-          </a>
-
+          <a className="brand" href="/">MÉMOIRE<span>.</span></a>
           <nav>
             <a href="/">ACCUEIL</a>
             <a href="/galerie">GALERIE</a>
@@ -213,39 +217,22 @@ export default function Publier() {
             padding: "55px 24px 90px",
           }}
         >
-          <form
-            onSubmit={submit}
-            style={{
-              display: "grid",
-              gap: "18px",
-            }}
-          >
-            <label className="eyebrow" htmlFor="media-file">
-              PHOTO OU VIDÉO
-            </label>
-
+          <form onSubmit={submit} style={{ display: "grid", gap: "18px" }}>
+            <label className="eyebrow" htmlFor="media-file">PHOTO OU VIDÉO</label>
             <input
               id="media-file"
               type="file"
               accept="image/*,video/*"
               required
               disabled={loading}
-              onChange={(e) =>
-                setFile(e.target.files?.[0] || null)
-              }
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
               style={{
-                width: "100%",
+                ...inputStyle,
                 padding: "18px",
-                background: "#141414",
-                border: "1px solid #292929",
-                color: "white",
               }}
             />
 
-            <label className="eyebrow" htmlFor="event-date">
-              DATE
-            </label>
-
+            <label className="eyebrow" htmlFor="event-date">DATE</label>
             <input
               id="event-date"
               type="date"
@@ -253,21 +240,10 @@ export default function Publier() {
               disabled={loading}
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "15px",
-                background: "#141414",
-                border: "1px solid #292929",
-                color: "white",
-                font: "13px Manrope, Arial, sans-serif",
-                colorScheme: "dark",
-              }}
+              style={{ ...inputStyle, colorScheme: "dark" }}
             />
 
-            <label className="eyebrow" htmlFor="city">
-              LIEU
-            </label>
-
+            <label className="eyebrow" htmlFor="city">LIEU</label>
             <input
               id="city"
               placeholder="Ville"
@@ -275,20 +251,31 @@ export default function Publier() {
               disabled={loading}
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "15px",
-                background: "#141414",
-                border: "1px solid #292929",
-                color: "white",
-                font: "13px Manrope, Arial, sans-serif",
-              }}
+              style={inputStyle}
             />
 
-            <label className="eyebrow" htmlFor="caption">
-              LÉGENDE
+            <label className="eyebrow" htmlFor="cc-license">
+              DROITS D'UTILISATION
             </label>
+            <select
+              id="cc-license"
+              value={ccLicense}
+              disabled={loading}
+              onChange={(e) => setCcLicense(e.target.value)}
+              style={{
+                ...inputStyle,
+                minHeight: "50px",
+                cursor: "pointer",
+              }}
+            >
+              {licenses.map((license) => (
+                <option key={license.value} value={license.value}>
+                  {license.label}
+                </option>
+              ))}
+            </select>
 
+            <label className="eyebrow" htmlFor="caption">LÉGENDE</label>
             <textarea
               id="caption"
               placeholder="Ajoutez une légende (facultatif)"
@@ -296,13 +283,8 @@ export default function Publier() {
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               style={{
-                width: "100%",
+                ...inputStyle,
                 minHeight: "130px",
-                padding: "15px",
-                background: "#141414",
-                border: "1px solid #292929",
-                color: "white",
-                fontFamily: "Manrope, Arial, sans-serif",
               }}
             />
 
