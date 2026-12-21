@@ -23,7 +23,6 @@ type PublicationFeedProps = {
   currentUserId: string | null;
   showSearch?: boolean;
   emptyMessage?: string;
-  forceOwnerView?: boolean;
 };
 
 export default function PublicationFeed({
@@ -31,7 +30,6 @@ export default function PublicationFeed({
   currentUserId,
   showSearch = false,
   emptyMessage = "Aucune publication pour le moment.",
-  forceOwnerView = false,
 }: PublicationFeedProps) {
   const [posts, setPosts] = useState(initialPosts);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -62,9 +60,7 @@ export default function PublicationFeed({
   } = useDiscoverSaves(currentUserId);
 
   const isOwner =
-    !!selectedPost &&
-    (forceOwnerView ||
-      (!!currentUserId && selectedPost.user_id === currentUserId));
+    !!currentUserId && selectedPost?.user_id === currentUserId;
 
   function normalizeText(value: string) {
     return value
@@ -668,31 +664,11 @@ export default function PublicationFeed({
 
               {isOwner ? (
                 <>
-                  <div className="publicDetails ownerPublicDetails">
-                    <p className="publicationDate">
-                      <span className="publicationLabel">
-                        DATE DE LA MANIFESTATION
-                      </span>
-                      {formatDate(selectedPost.event_date)}
-                    </p>
-
-                    <p className="publicationCity">
-                      <span className="publicationLabel">LIEU</span>
-                      {selectedPost.city || "Lieu non précisé"}
-                    </p>
-                  </div>
-
+                  {/* Une seule présentation pour le propriétaire */}
                   <div className="licenseDetails">
                     <p className="publicationLabel">DROITS D'UTILISATION</p>
                     <p className="licenseValue">
                       {formatLicense(selectedPost.cc_license)}
-                    </p>
-                  </div>
-
-                  <div className="descriptionDetails">
-                    <p className="publicationLabel">DESCRIPTION</p>
-                    <p className="publicationCaption">
-                      {selectedPost.caption || "Aucune description."}
                     </p>
                   </div>
 
@@ -754,6 +730,7 @@ export default function PublicationFeed({
                 </>
               ) : (
                 <>
+                  {/* Présentation des publications des autres utilisateurs */}
                   <div className="publicDetails otherPublicDetails">
                     <p className="publicationCity otherPublicationCity">
                       {(selectedPost.city || "Lieu non précisé").toLocaleUpperCase("fr")}
