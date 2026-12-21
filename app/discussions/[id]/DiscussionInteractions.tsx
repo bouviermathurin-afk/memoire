@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -26,45 +27,63 @@ export default function DiscussionInteractions({
   initialReplies: Reply[];
 }) {
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [replies, setReplies] = useState(initialReplies);
   const [content, setContent] = useState("");
+  const [replyingTo, setReplyingTo] = useState<Reply | null>(null);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [replyLikes, setReplyLikes] = useState<Record<string, number>>({});
   const [likedReplies, setLikedReplies] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [liking, setLiking] = useState(false);
+  const [likingReply, setLikingReply] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [deletingDiscussion, setDeletingDiscussion] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let cancelled = false;
+
     async function loadLikes() {
       const { data: discussionLikes } = await supabase
         .from("discussion_likes")
         .select("user_id")
         .eq("discussion_id", discussionId);
 
+      if (cancelled) return;
+
       setLikeCount(discussionLikes?.length || 0);
       setLiked(
         !!currentUserId &&
-        !!discussionLikes?.some((item) => item.user_id === currentUserId)
+          !!discussionLikes?.some(
+            (item) => item.user_id === currentUserId
+          )
       );
 
-      if (replies.length === 0) return;
+      if (replies.length === 0) {
+        setReplyLikes({});
+        setLikedReplies([]);
+        return;
+      }
 
       const { data: likes } = await supabase
         .from("reply_likes")
         .select("reply_id,user_id")
         .in("reply_id", replies.map((reply) => reply.id));
 
+      if (cancelled) return;
+
       const counts: Record<string, number> = {};
       const mine: string[] = [];
 
       for (const item of likes || []) {
         counts[item.reply_id] = (counts[item.reply_id] || 0) + 1;
-        if (item.user_id === currentUserId) mine.push(item.reply_id);
+
+        if (item.user_id === currentUserId) {
+          mine.push(item.reply_id);
+        }
       }
 
       setReplyLikes(counts);
@@ -72,6 +91,10 @@ export default function DiscussionInteractions({
     }
 
     loadLikes();
+
+    return () => {
+      cancelled = true;
+    };
   }, [discussionId, currentUserId, replies, supabase]);
 
   async function toggleDiscussionLike() {
@@ -81,6 +104,7 @@ export default function DiscussionInteractions({
     }
 
     if (liking) return;
+
     setLiking(true);
 
     if (liked) {
@@ -93,16 +117,22 @@ export default function DiscussionInteractions({
       if (!error) {
         setLiked(false);
         setLikeCount((value) => Math.max(0, value - 1));
+      } else {
+        setError("Impossible de modifier le j'aime.");
       }
     } else {
-      const { error } = await supabase.from("discussion_likes").insert({
-        discussion_id: discussionId,
-        user_id: currentUserId,
-      });
+      const { error } = await supabase
+        .from("discussion_likes")
+        .insert({
+          discussion_id: discussionId,
+          user_id: currentUserId,
+        });
 
       if (!error) {
         setLiked(true);
         setLikeCount((value) => value + 1);
+      } else {
+        setError("Impossible de modifier le j'aime.");
       }
     }
 
@@ -115,6 +145,10 @@ export default function DiscussionInteractions({
       return;
     }
 
+    if (likingReply) return;
+
+    setLikingReply(replyId);
+
     const alreadyLiked = likedReplies.includes(replyId);
 
     if (alreadyLiked) {
@@ -125,30 +159,56 @@ export default function DiscussionInteractions({
         .eq("user_id", currentUserId);
 
       if (!error) {
-        setLikedReplies((value) => value.filter((id) => id !== replyId));
+        setLikedReplies((value) =>
+          value.filter((id) => id !== replyId)
+        );
+
         setReplyLikes((value) => ({
           ...value,
           [replyId]: Math.max(0, (value[replyId] || 0) - 1),
         }));
+      } else {
+        setError("Impossible de modifier le j'aime.");
       }
     } else {
-      const { error } = await supabase.from("reply_likes").insert({
-        reply_id: replyId,
-        user_id: currentUserId,
-      });
+      const { error } = await supabase
+        .from("reply_likes")
+        .insert({
+          reply_id: replyId,
+          user_id: currentUserId,
+        });
 
       if (!error) {
         setLikedReplies((value) => [...value, replyId]);
+
         setReplyLikes((value) => ({
           ...value,
           [replyId]: (value[replyId] || 0) + 1,
         }));
+      } else {
+        setError("Impossible de modifier le j'aime.");
       }
     }
+
+    setLikingReply(null);
+  }
+
+  function startReply(reply: Reply) {
+    if (!currentUserId) {
+      router.push("/connexion");
+      return;
+    }
+
+    setReplyingTo(reply);
+    setError("");
+
+    document.getElementById("replyContent")?.focus();
   }
 
   async function publishReply(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (loading) return;
 
     if (!currentUserId) {
       router.push("/connexion");
@@ -157,7 +217,10 @@ export default function DiscussionInteractions({
 
     const cleanContent = content.trim();
 
-    if (!cleanContent || cleanContent.length > 5000) return;
+    if (!cleanContent || cleanContent.length > 5000) {
+      setError("La réponse doit contenir entre 1 et 5 000 caractères.");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -167,13 +230,14 @@ export default function DiscussionInteractions({
       .insert({
         discussion_id: discussionId,
         user_id: currentUserId,
+        parent_id: replyingTo?.id || null,
         content: cleanContent,
       })
       .select("id,user_id,parent_id,content,created_at")
       .single();
 
-    if (insertError) {
-      setError("Impossible de publier la réponse : " + insertError.message);
+    if (insertError || !data) {
+      setError("Impossible de publier la réponse.");
       setLoading(false);
       return;
     }
@@ -186,20 +250,38 @@ export default function DiscussionInteractions({
 
     setReplies((value) => [
       ...value,
-      { ...data, username: profile?.username || "Utilisateur" },
+      {
+        ...data,
+        username: profile?.username || "Utilisateur",
+      },
     ]);
 
     setContent("");
+    setReplyingTo(null);
     setLoading(false);
     router.refresh();
+  }
+
+  function getDescendantIds(replyId: string): string[] {
+    const children = replies.filter(
+      (reply) => reply.parent_id === replyId
+    );
+
+    return children.flatMap((child) => [
+      child.id,
+      ...getDescendantIds(child.id),
+    ]);
   }
 
   async function deleteReply(replyId: string) {
     if (!currentUserId || deleting) return;
 
-    if (!window.confirm("Supprimer cette réponse ?")) return;
+    if (!window.confirm("Supprimer cette réponse et ses éventuelles sous-réponses ?")) {
+      return;
+    }
 
     setDeleting(replyId);
+    setError("");
 
     const { error } = await supabase
       .from("replies")
@@ -210,18 +292,53 @@ export default function DiscussionInteractions({
     if (error) {
       setError("Impossible de supprimer la réponse.");
     } else {
-      setReplies((value) => value.filter((reply) => reply.id !== replyId));
+      const descendants = getDescendantIds(replyId);
+      const idsToRemove = new Set([replyId, ...descendants]);
+
+      setReplies((value) =>
+        value.filter((reply) => !idsToRemove.has(reply.id))
+      );
+
+      setLikedReplies((value) =>
+        value.filter((id) => !idsToRemove.has(id))
+      );
+
+      setReplyLikes((value) => {
+        const updated = { ...value };
+
+        idsToRemove.forEach((id) => {
+          delete updated[id];
+        });
+
+        return updated;
+      });
+
+      if (replyingTo && idsToRemove.has(replyingTo.id)) {
+        setReplyingTo(null);
+      }
     }
 
     setDeleting(null);
   }
 
   async function deleteDiscussion() {
-    if (currentUserId !== discussionAuthorId) return;
-
-    if (!window.confirm("Supprimer définitivement cette discussion et ses réponses ?")) {
+    if (
+      currentUserId !== discussionAuthorId ||
+      deletingDiscussion
+    ) {
       return;
     }
+
+    if (
+      !window.confirm(
+        "Supprimer définitivement cette discussion et toutes ses réponses ?"
+      )
+    ) {
+      return;
+    }
+
+    setDeletingDiscussion(true);
+    setError("");
 
     const { error } = await supabase
       .from("discussions")
@@ -231,12 +348,88 @@ export default function DiscussionInteractions({
 
     if (error) {
       setError("Impossible de supprimer la discussion.");
+      setDeletingDiscussion(false);
       return;
     }
 
     router.push("/discussions");
     router.refresh();
   }
+
+  function renderReply(reply: Reply, depth = 0): React.ReactNode {
+    const children = replies.filter(
+      (item) => item.parent_id === reply.id
+    );
+
+    return (
+      <div
+        key={reply.id}
+        className="replyThread"
+        style={{ marginLeft: `${Math.min(depth, 4) * 18}px` }}
+      >
+        <article className="replyCard">
+          <div className="replyHeader">
+            <Link href={`/profil/${reply.user_id}`}>
+              @{reply.username}
+            </Link>
+
+            <span>
+              {new Date(reply.created_at).toLocaleDateString("fr-FR", {
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              })}
+            </span>
+          </div>
+
+          <p>{reply.content}</p>
+
+          <div className="replyActions">
+            <button
+              type="button"
+              className={
+                likedReplies.includes(reply.id)
+                  ? "replyLike liked"
+                  : "replyLike"
+              }
+              onClick={() => toggleReplyLike(reply.id)}
+              disabled={likingReply === reply.id}
+            >
+              {likedReplies.includes(reply.id) ? "♥" : "♡"}{" "}
+              {replyLikes[reply.id] || 0}
+            </button>
+
+            <button
+              type="button"
+              className="replyToButton"
+              onClick={() => startReply(reply)}
+            >
+              RÉPONDRE
+            </button>
+
+            {currentUserId === reply.user_id && (
+              <button
+                type="button"
+                className="replyDelete"
+                onClick={() => deleteReply(reply.id)}
+                disabled={deleting === reply.id}
+              >
+                {deleting === reply.id ? "SUPPRESSION..." : "SUPPRIMER"}
+              </button>
+            )}
+          </div>
+        </article>
+
+        {children.map((child) => renderReply(child, depth + 1))}
+      </div>
+    );
+  }
+
+  const rootReplies = replies.filter(
+    (reply) =>
+      !reply.parent_id ||
+      !replies.some((item) => item.id === reply.parent_id)
+  );
 
   return (
     <section className="interactionSection">
@@ -255,8 +448,11 @@ export default function DiscussionInteractions({
             type="button"
             className="deleteButton"
             onClick={deleteDiscussion}
+            disabled={deletingDiscussion}
           >
-            SUPPRIMER LA DISCUSSION
+            {deletingDiscussion
+              ? "SUPPRESSION..."
+              : "SUPPRIMER LA DISCUSSION"}
           </button>
         )}
       </div>
@@ -265,48 +461,30 @@ export default function DiscussionInteractions({
         <h2>RÉPONSES ({replies.length})</h2>
 
         {replies.length === 0 && (
-          <p className="emptyReplies">Aucune réponse pour le moment.</p>
+          <p className="emptyReplies">
+            Aucune réponse pour le moment.
+          </p>
         )}
 
-        {replies.map((reply) => (
-          <article className="replyCard" key={reply.id}>
-            <div className="replyHeader">
-              <a href={`/profil/${reply.user_id}`}>
-                @{reply.username}
-              </a>
-              <span>
-                {new Date(reply.created_at).toLocaleDateString("fr-FR")}
-              </span>
-            </div>
-
-            <p>{reply.content}</p>
-
-            <div className="replyActions">
-              <button
-                type="button"
-                className={likedReplies.includes(reply.id) ? "replyLike liked" : "replyLike"}
-                onClick={() => toggleReplyLike(reply.id)}
-              >
-                {likedReplies.includes(reply.id) ? "♥" : "♡"}{" "}
-                {replyLikes[reply.id] || 0}
-              </button>
-
-              {currentUserId === reply.user_id && (
-                <button
-                  type="button"
-                  className="replyDelete"
-                  onClick={() => deleteReply(reply.id)}
-                  disabled={deleting === reply.id}
-                >
-                  {deleting === reply.id ? "SUPPRESSION..." : "SUPPRIMER"}
-                </button>
-              )}
-            </div>
-          </article>
-        ))}
+        {rootReplies.map((reply) => renderReply(reply))}
 
         <form className="replyForm" onSubmit={publishReply}>
-          <label htmlFor="replyContent">PARTICIPER À LA DISCUSSION</label>
+          <label htmlFor="replyContent">
+            {replyingTo
+              ? `RÉPONDRE À @${replyingTo.username}`
+              : "PARTICIPER À LA DISCUSSION"}
+          </label>
+
+          {replyingTo && (
+            <button
+              type="button"
+              className="cancelReply"
+              onClick={() => setReplyingTo(null)}
+            >
+              ANNULER LA RÉPONSE
+            </button>
+          )}
+
           <textarea
             id="replyContent"
             value={content}
@@ -319,6 +497,7 @@ export default function DiscussionInteractions({
 
           <div className="replyFormFooter">
             <span>{content.length}/5000</span>
+
             <button type="submit" disabled={loading || !content.trim()}>
               {loading ? "ENVOI..." : "RÉPONDRE"}
             </button>
@@ -361,6 +540,11 @@ export default function DiscussionInteractions({
           color: #d66;
         }
 
+        button:disabled {
+          opacity: .5;
+          cursor: not-allowed;
+        }
+
         .repliesSection {
           margin-top: 55px;
         }
@@ -374,6 +558,11 @@ export default function DiscussionInteractions({
         .emptyReplies {
           color: #888;
           font-size: 13px;
+        }
+
+        .replyThread {
+          border-left: 1px solid #292929;
+          padding-left: 15px;
         }
 
         .replyCard {
@@ -408,17 +597,23 @@ export default function DiscussionInteractions({
 
         .replyActions {
           display: flex;
+          flex-wrap: wrap;
           gap: 20px;
           align-items: center;
         }
 
         .replyLike,
-        .replyDelete {
+        .replyDelete,
+        .replyToButton {
           border: 0;
           background: transparent;
           color: #999;
           cursor: pointer;
           font: 11px 'DM Mono', monospace;
+        }
+
+        .replyToButton:hover {
+          color: white;
         }
 
         .replyForm {
@@ -431,6 +626,17 @@ export default function DiscussionInteractions({
           margin-bottom: 12px;
           color: #ccc;
           font: 11px 'DM Mono', monospace;
+        }
+
+        .cancelReply {
+          align-self: flex-start;
+          margin-bottom: 12px;
+          padding: 7px 0;
+          border: 0;
+          background: transparent;
+          color: #e43b36;
+          font: 10px 'DM Mono', monospace;
+          cursor: pointer;
         }
 
         textarea {
@@ -472,6 +678,17 @@ export default function DiscussionInteractions({
           margin-top: 20px;
           color: #ff7777;
           font-size: 13px;
+          overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 600px) {
+          .replyThread {
+            padding-left: 9px;
+          }
+
+          .replyActions {
+            gap: 14px;
+          }
         }
       `}</style>
     </section>
