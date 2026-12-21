@@ -5,52 +5,42 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
-type Discussion = {
+type Publication = {
   id: string;
   user_id: string;
-  title: string;
   content: string;
-  category: string;
   created_at: string;
 };
 
 export default function ProfilFeed({
-  discussions: initialDiscussions,
+  publications: initialPublications,
   currentUserId,
 }: {
-  discussions: Discussion[];
+  publications: Publication[];
   currentUserId: string | null;
 }) {
-  const [discussions] = useState(initialDiscussions);
+  const [publications] = useState(initialPublications);
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
-  const [likedDiscussions, setLikedDiscussions] = useState<string[]>([]);
-  const [likingDiscussion, setLikingDiscussion] = useState<string | null>(null);
-
-  const categories: Record<string, string> = {
-    manifestations: "Manifestations",
-    "mouvements-sociaux": "Mouvements sociaux",
-    temoignages: "Témoignages",
-    debats: "Débats",
-    actualites: "Actualités",
-  };
+  const [likedPublications, setLikedPublications] = useState<string[]>([]);
+  const [likingPublication, setLikingPublication] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadLikes() {
-      if (discussions.length === 0) {
+      if (publications.length === 0) {
         setLikeCounts({});
-        setLikedDiscussions([]);
+        setLikedPublications([]);
         return;
       }
 
       const supabase = createClient();
-      const discussionIds = discussions.map((discussion) => discussion.id);
+      const publicationIds = publications.map((publication) => publication.id);
 
       const { data, error } = await supabase
-        .from("discussion_likes")
-        .select("discussion_id,user_id")
-        .in("discussion_id", discussionIds);
+        .from("feed_post_likes")
+        .select("post_id,user_id")
+        .in("post_id", publicationIds);
 
       if (cancelled) return;
 
@@ -63,16 +53,15 @@ export default function ProfilFeed({
       const liked: string[] = [];
 
       for (const like of data || []) {
-        counts[like.discussion_id] =
-          (counts[like.discussion_id] || 0) + 1;
+        counts[like.post_id] = (counts[like.post_id] || 0) + 1;
 
         if (currentUserId && like.user_id === currentUserId) {
-          liked.push(like.discussion_id);
+          liked.push(like.post_id);
         }
       }
 
       setLikeCounts(counts);
-      setLikedDiscussions(liked);
+      setLikedPublications(liked);
     }
 
     loadLikes();
@@ -80,7 +69,7 @@ export default function ProfilFeed({
     return () => {
       cancelled = true;
     };
-  }, [discussions, currentUserId]);
+  }, [publications, currentUserId]);
 
   function formatDate(date: string) {
     return new Date(date).toLocaleDateString("fr-FR", {
@@ -90,71 +79,71 @@ export default function ProfilFeed({
     });
   }
 
-  async function toggleLike(discussionId: string) {
+  async function toggleLike(publicationId: string) {
     if (!currentUserId) {
       window.location.href = "/connexion";
       return;
     }
 
-    if (likingDiscussion === discussionId) return;
+    if (likingPublication === publicationId) return;
 
-    setLikingDiscussion(discussionId);
+    setLikingPublication(publicationId);
 
     const supabase = createClient();
-    const alreadyLiked = likedDiscussions.includes(discussionId);
+    const alreadyLiked = likedPublications.includes(publicationId);
 
     if (alreadyLiked) {
       const { error } = await supabase
-        .from("discussion_likes")
+        .from("feed_post_likes")
         .delete()
-        .eq("discussion_id", discussionId)
+        .eq("post_id", publicationId)
         .eq("user_id", currentUserId);
 
       if (error) {
         alert("Impossible de retirer le like : " + error.message);
       } else {
-        setLikedDiscussions((current) =>
-          current.filter((id) => id !== discussionId)
+        setLikedPublications((current) =>
+          current.filter((id) => id !== publicationId)
         );
 
         setLikeCounts((current) => ({
           ...current,
-          [discussionId]: Math.max(
+          [publicationId]: Math.max(
             0,
-            (current[discussionId] || 0) - 1
+            (current[publicationId] || 0) - 1
           ),
         }));
       }
     } else {
       const { error } = await supabase
-        .from("discussion_likes")
+        .from("feed_post_likes")
         .insert({
-          discussion_id: discussionId,
+          post_id: publicationId,
           user_id: currentUserId,
         });
 
       if (error) {
         alert("Impossible d'ajouter le like : " + error.message);
       } else {
-        setLikedDiscussions((current) => [...current, discussionId]);
+        setLikedPublications((current) => [...current, publicationId]);
 
         setLikeCounts((current) => ({
           ...current,
-          [discussionId]: (current[discussionId] || 0) + 1,
+          [publicationId]: (current[publicationId] || 0) + 1,
         }));
       }
     }
 
-    setLikingDiscussion(null);
+    setLikingPublication(null);
   }
 
-  if (discussions.length === 0) {
+  if (publications.length === 0) {
     return (
-      <div className="profileDiscussionsEmpty">
-        Cet utilisateur n'a pas encore publié de discussion.
+      <div className="profilePublicationsEmpty">
+        Cet utilisateur n'a pas encore publié de message.
 
         <style jsx>{`
-          .profileDiscussionsEmpty {
+          .profilePublicationsEmpty {
             padding: 45px 20px;
             color: #999;
             text-align: center;
@@ -167,50 +156,35 @@ export default function ProfilFeed({
   }
 
   return (
-    <section className="profileDiscussions">
-      <div className="profileDiscussionList">
-        {discussions.map((discussion) => {
-          const liked = likedDiscussions.includes(discussion.id);
+    <section className="profilePublications">
+      <div className="profilePublicationList">
+        {publications.map((publication) => {
+          const liked = likedPublications.includes(publication.id);
 
           return (
-            <article className="profileDiscussionCard" key={discussion.id}>
-              <div className="discussionMeta">
-                <span className="discussionCategory">
-                  {categories[discussion.category] || discussion.category}
-                </span>
-
-                <time>{formatDate(discussion.created_at)}</time>
+            <article className="profilePublicationCard" key={publication.id}>
+              <div className="publicationMeta">
+                <span className="publicationType">FIL</span>
+                <time>{formatDate(publication.created_at)}</time>
               </div>
 
-              <Link
-                href={`/discussions/${discussion.id}`}
-                className="discussionTitle"
-              >
-                {discussion.title}
-              </Link>
-
-              <p className="discussionContent">
-                {discussion.content.length > 280
-                  ? discussion.content.slice(0, 280) + "…"
-                  : discussion.content}
+              <p className="publicationContent">
+                {publication.content}
               </p>
 
-              <div className="discussionFooter">
+              <div className="publicationFooter">
                 <button
                   type="button"
                   className={`likeButton ${liked ? "liked" : ""}`}
-                  onClick={() => toggleLike(discussion.id)}
-                  disabled={likingDiscussion === discussion.id}
+                  onClick={() => toggleLike(publication.id)}
+                  disabled={likingPublication === publication.id}
                 >
                   <span>{liked ? "♥" : "♡"}</span>
-                  {likeCounts[discussion.id] || 0}
+                  {likeCounts[publication.id] || 0}
                 </button>
 
-                <Link
-                  href={`/discussions/${discussion.id}`}
-                  className="readDiscussion"
-                >
-                  VOIR LA DISCUSSION →
+                <Link href="/fil" className="readPublication">
+                  VOIR DANS LE FIL →
                 </Link>
               </div>
             </article>
@@ -219,28 +193,28 @@ export default function ProfilFeed({
       </div>
 
       <style jsx>{`
-        .profileDiscussions {
+        .profilePublications {
           width: 100%;
         }
 
-        .profileDiscussionList {
+        .profilePublicationList {
           display: flex;
           flex-direction: column;
           gap: 14px;
         }
 
-        .profileDiscussionCard {
+        .profilePublicationCard {
           padding: 24px;
           background: #111;
           border: 1px solid #292929;
           transition: border-color 0.2s ease;
         }
 
-        .profileDiscussionCard:hover {
+        .profilePublicationCard:hover {
           border-color: #555;
         }
 
-        .discussionMeta {
+        .publicationMeta {
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -248,37 +222,23 @@ export default function ProfilFeed({
           gap: 10px;
           color: #888;
           font: 10px 'DM Mono', monospace;
-          text-transform: uppercase;
         }
 
-        .discussionCategory {
+        .publicationType {
           color: #e43b36;
+          letter-spacing: 1px;
         }
 
-        .discussionTitle {
-          display: block;
-          margin: 18px 0 10px;
-          color: white;
-          font-size: 20px;
-          font-weight: 600;
-          line-height: 1.4;
-          text-decoration: none;
-        }
-
-        .discussionTitle:hover {
-          color: #e43b36;
-        }
-
-        .discussionContent {
-          margin: 0;
-          color: #aaa;
-          font-size: 13px;
+        .publicationContent {
+          margin: 18px 0 0;
+          color: #ddd;
+          font-size: 14px;
           line-height: 1.8;
           white-space: pre-wrap;
           overflow-wrap: anywhere;
         }
 
-        .discussionFooter {
+        .publicationFooter {
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -313,27 +273,23 @@ export default function ProfilFeed({
           cursor: wait;
         }
 
-        .readDiscussion {
+        .readPublication {
           color: #888;
           font: 10px 'DM Mono', monospace;
           letter-spacing: 1px;
           text-decoration: none;
         }
 
-        .readDiscussion:hover {
+        .readPublication:hover {
           color: #e43b36;
         }
 
         @media (max-width: 600px) {
-          .profileDiscussionCard {
+          .profilePublicationCard {
             padding: 18px;
           }
 
-          .discussionTitle {
-            font-size: 17px;
-          }
-
-          .discussionFooter {
+          .publicationFooter {
             align-items: flex-start;
           }
         }
