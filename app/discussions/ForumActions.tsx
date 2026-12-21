@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 type Props = {
   forumId: string;
   userId: string | null;
+  createdBy: string;
   initialMemberCount: number;
   initialLikeCount: number;
   initiallyJoined: boolean;
@@ -17,6 +18,7 @@ type Props = {
 export default function ForumActions({
   forumId,
   userId,
+  createdBy,
   initialMemberCount,
   initialLikeCount,
   initiallyJoined,
@@ -24,12 +26,15 @@ export default function ForumActions({
 }: Props) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
+
   const [memberCount, setMemberCount] = useState(initialMemberCount);
   const [likeCount, setLikeCount] = useState(initialLikeCount);
   const [joined, setJoined] = useState(initiallyJoined);
   const [liked, setLiked] = useState(initiallyLiked);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const isCreator = userId === createdBy;
 
   async function toggleLike() {
     if (!userId) {
@@ -78,7 +83,8 @@ export default function ForumActions({
       return;
     }
 
-    if (loading) return;
+    // Le créateur ne peut pas quitter son propre forum.
+    if (isCreator || loading) return;
 
     setLoading(true);
     setError("");
@@ -113,6 +119,34 @@ export default function ForumActions({
     setLoading(false);
   }
 
+  async function deleteForum() {
+    if (!userId || !isCreator || loading) return;
+
+    const confirmed = window.confirm(
+      "Veux-tu vraiment supprimer ce forum ? Cette action est définitive et supprimera également tous ses messages et ses membres."
+    );
+
+    if (!confirmed) return;
+
+    setLoading(true);
+    setError("");
+
+    const { error } = await supabase
+      .from("forums")
+      .delete()
+      .eq("id", forumId)
+      .eq("created_by", userId);
+
+    if (error) {
+      setError("Impossible de supprimer le forum : " + error.message);
+      setLoading(false);
+      return;
+    }
+
+    router.push("/discussions");
+    router.refresh();
+  }
+
   return (
     <div className="forumActions">
       <div className="forumActionRow">
@@ -133,14 +167,29 @@ export default function ForumActions({
         </button>
       </div>
 
-      <button
-        type="button"
-        className={joined ? "forumJoin joined" : "forumJoin"}
-        onClick={toggleMembership}
-        disabled={loading}
-      >
-        {loading ? "..." : joined ? "QUITTER LE FORUM" : "REJOINDRE"}
-      </button>
+      {isCreator ? (
+        <div className="creatorActions">
+          <span className="creatorLabel">CRÉATEUR</span>
+
+          <button
+            type="button"
+            className="forumDelete"
+            onClick={deleteForum}
+            disabled={loading}
+          >
+            {loading ? "..." : "SUPPRIMER LE FORUM"}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={joined ? "forumJoin joined" : "forumJoin"}
+          onClick={toggleMembership}
+          disabled={loading}
+        >
+          {loading ? "..." : joined ? "QUITTER LE FORUM" : "REJOINDRE"}
+        </button>
+      )}
 
       {error && <p className="forumActionError">{error}</p>}
 
@@ -201,8 +250,38 @@ export default function ForumActions({
           background: #e43b36;
         }
 
+        .creatorActions {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .creatorLabel {
+          color: #aaa;
+          font: 10px "DM Mono", monospace;
+          letter-spacing: .7px;
+        }
+
+        .forumDelete {
+          padding: 9px 12px;
+          border: 1px solid #e43b36;
+          background: transparent;
+          color: #e43b36;
+          font: 10px "DM Mono", monospace;
+          letter-spacing: .7px;
+          cursor: pointer;
+          transition: background .2s, color .2s;
+        }
+
+        .forumDelete:hover {
+          background: #e43b36;
+          color: white;
+        }
+
         .forumJoin:disabled,
-        .forumLike:disabled {
+        .forumLike:disabled,
+        .forumDelete:disabled {
           opacity: .5;
           cursor: wait;
         }
@@ -211,6 +290,7 @@ export default function ForumActions({
           margin: 0;
           color: #ff7770;
           font-size: 11px;
+          overflow-wrap: anywhere;
         }
       `}</style>
     </div>
