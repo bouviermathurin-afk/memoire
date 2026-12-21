@@ -23,6 +23,7 @@ type PublicationFeedProps = {
   currentUserId: string | null;
   showSearch?: boolean;
   emptyMessage?: string;
+  forceOwnerView?: boolean;
 };
 
 export default function PublicationFeed({
@@ -30,6 +31,7 @@ export default function PublicationFeed({
   currentUserId,
   showSearch = false,
   emptyMessage = "Aucune publication pour le moment.",
+  forceOwnerView = false,
 }: PublicationFeedProps) {
   const [posts, setPosts] = useState(initialPosts);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -60,7 +62,11 @@ export default function PublicationFeed({
   } = useDiscoverSaves(currentUserId);
 
   const isOwner =
-    !!currentUserId && selectedPost?.user_id === currentUserId;
+    !!selectedPost &&
+    (
+      forceOwnerView ||
+      (!!currentUserId && selectedPost.user_id === currentUserId)
+    );
 
   function normalizeText(value: string) {
     return value
@@ -664,7 +670,6 @@ export default function PublicationFeed({
 
               {isOwner ? (
                 <>
-                  {/* Une seule présentation pour le propriétaire */}
                   <div className="licenseDetails">
                     <p className="publicationLabel">DROITS D'UTILISATION</p>
                     <p className="licenseValue">
@@ -730,7 +735,6 @@ export default function PublicationFeed({
                 </>
               ) : (
                 <>
-                  {/* Présentation des publications des autres utilisateurs */}
                   <div className="publicDetails otherPublicDetails">
                     <p className="publicationCity otherPublicationCity">
                       {(selectedPost.city || "Lieu non précisé").toLocaleUpperCase("fr")}
@@ -1223,3 +1227,4 @@ const fieldStyle: CSSProperties = {
   colorScheme: "dark",
   outline: "none",
 };
+
