@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
+import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -30,6 +31,7 @@ export default function ForumMessages({
 }: Props) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const [messages, setMessages] = useState(initialMessages);
   const [usernames, setUsernames] = useState(initialUsernames);
@@ -39,7 +41,15 @@ export default function ForumMessages({
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    const textarea = inputRef.current;
+    if (!textarea) return;
+
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(Math.max(textarea.scrollHeight, 42), 150)}px`;
+  }, [content]);
+
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const cleanContent = content.trim();
@@ -61,7 +71,11 @@ export default function ForumMessages({
       .single();
 
     if (insertError || !data) {
-      setError("Impossible d'envoyer le message. Réessaie.");
+      setError(
+        insertError
+          ? `Impossible d'envoyer le message : ${insertError.message}`
+          : "Impossible d'envoyer le message."
+      );
       setLoading(false);
       return;
     }
@@ -71,6 +85,7 @@ export default function ForumMessages({
       ...current,
       [currentUserId]: current[currentUserId] || "Vous",
     }));
+
     setContent("");
     setReplyingTo(null);
     setLoading(false);
@@ -93,7 +108,7 @@ export default function ForumMessages({
       .eq("user_id", currentUserId);
 
     if (deleteError) {
-      setError("Impossible de supprimer ce message.");
+      setError(`Impossible de supprimer ce message : ${deleteError.message}`);
       setDeleting(null);
       return;
     }
@@ -131,17 +146,27 @@ export default function ForumMessages({
   function startReply(message: ForumMessage) {
     setReplyingTo(message);
     setError("");
-    document.getElementById("forum-message-input")?.focus();
+    inputRef.current?.focus();
   }
 
-  function renderMessage(message: ForumMessage, depth = 0): React.ReactNode {
+  function formatDate(date: string) {
+    return new Intl.DateTimeFormat("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(date));
+  }
+
+  function renderMessage(message: ForumMessage, depth = 0): ReactNode {
     const children = messages.filter(
       (item) => item.parent_id === message.id
     );
 
     return (
       <article
-        className="forumMessage"
+        className={`forumMessage ${depth > 0 ? "replyMessage" : ""}`}
         key={message.id}
         style={{ marginLeft: `${Math.min(depth, 4) * 18}px` }}
       >
@@ -149,12 +174,9 @@ export default function ForumMessages({
           <Link href={`/profil/${message.user_id}`} className="messageAuthor">
             @{usernames[message.user_id] || "Utilisateur"}
           </Link>
-          <time>
-            {new Date(message.created_at).toLocaleDateString("fr-FR", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })}
+
+          <time dateTime={message.created_at}>
+            {formatDate(message.created_at)}
           </time>
         </div>
 
@@ -162,7 +184,7 @@ export default function ForumMessages({
 
         <div className="messageActions">
           <button type="button" onClick={() => startReply(message)}>
-            ↩ RÉPONDRE
+            ↩ Répondre
           </button>
 
           {message.user_id === currentUserId && (
@@ -172,7 +194,7 @@ export default function ForumMessages({
               onClick={() => deleteMessage(message.id)}
               disabled={deleting === message.id}
             >
-              {deleting === message.id ? "SUPPRESSION..." : "SUPPRIMER"}
+              {deleting === message.id ? "Suppression..." : "Supprimer"}
             </button>
           )}
         </div>
@@ -199,42 +221,6 @@ export default function ForumMessages({
         <span>{messages.length} message(s)</span>
       </div>
 
-      <form className="messageForm" onSubmit={sendMessage}>
-        {replyingTo && (
-          <div className="replyingBanner">
-            <span>
-              Réponse à @{usernames[replyingTo.user_id] || "Utilisateur"}
-            </span>
-            <button type="button" onClick={() => setReplyingTo(null)}>
-              ANNULER
-            </button>
-          </div>
-        )}
-
-        <textarea
-          id="forum-message-input"
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
-          placeholder={
-            replyingTo
-              ? "Écris ta réponse..."
-              : "Participe à la discussion..."
-          }
-          maxLength={10000}
-          rows={4}
-          required
-        />
-
-        <div className="formBottom">
-          <span>{content.length}/10000</span>
-          <button type="submit" disabled={loading || !content.trim()}>
-            {loading ? "ENVOI..." : "ENVOYER →"}
-          </button>
-        </div>
-      </form>
-
-      {error && <p className="messageError">{error}</p>}
-
       <div className="messagesList">
         {rootMessages.length === 0 ? (
           <div className="emptyMessages">
@@ -246,9 +232,61 @@ export default function ForumMessages({
         )}
       </div>
 
+      {error && <p className="messageError">{error}</p>}
+
+      <div className="composerDock">
+        <form className="messageForm" onSubmit={sendMessage}>
+          {replyingTo && (
+            <div className="replyingBanner">
+              <span>
+                Réponse à @{usernames[replyingTo.user_id] || "Utilisateur"}
+              </span>
+              <button type="button" onClick={() => setReplyingTo(null)}>
+                Annuler
+              </button>
+            </div>
+          )}
+
+          <div className="inputRow">
+            <textarea
+              ref={inputRef}
+              id="forum-message-input"
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder={
+                replyingTo ? "Écris ta réponse..." : "Écris un message..."
+              }
+              maxLength={10000}
+              rows={1}
+              required
+            />
+
+            <button
+              className="sendButton"
+              type="submit"
+              disabled={loading || !content.trim()}
+            >
+              {loading ? "..." : "Envoyer"}
+            </button>
+          </div>
+
+          <div className="formBottom">
+            <span>{content.length}/10000 · Entrée pour envoyer</span>
+            <span>Maj + Entrée pour revenir à la ligne</span>
+          </div>
+        </form>
+      </div>
+
       <style jsx>{`
         .forumMessages {
           width: 100%;
+          padding-bottom: 125px;
         }
 
         .messagesHeading {
@@ -268,112 +306,51 @@ export default function ForumMessages({
           font: 11px "DM Mono", monospace;
         }
 
-        .messageForm {
-          padding: 18px;
-          border: 1px solid #333;
-          background: rgba(15, 15, 15, .9);
-        }
-
-        textarea {
-          display: block;
-          width: 100%;
-          box-sizing: border-box;
-          border: 0;
-          outline: none;
-          resize: vertical;
-          background: transparent;
-          color: white;
-          font: inherit;
-          line-height: 1.7;
-        }
-
-        textarea::placeholder {
-          color: #777;
-        }
-
-        .formBottom {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 12px;
-          margin-top: 15px;
-          padding-top: 13px;
-          border-top: 1px solid #292929;
-        }
-
-        .formBottom span {
-          color: #777;
-          font: 10px "DM Mono", monospace;
-        }
-
-        .formBottom button {
-          padding: 10px 15px;
-          border: 1px solid #e43b36;
-          background: #e43b36;
-          color: white;
-          font: 10px "DM Mono", monospace;
-          cursor: pointer;
-        }
-
-        .formBottom button:disabled {
-          opacity: .5;
-          cursor: not-allowed;
-        }
-
-        .replyingBanner {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 10px;
-          margin-bottom: 15px;
-          padding: 10px;
-          background: #202020;
-          color: #ccc;
-          font-size: 12px;
-        }
-
-        .replyingBanner button {
-          border: 0;
-          background: transparent;
-          color: #e43b36;
-          font: 10px "DM Mono", monospace;
-          cursor: pointer;
-        }
-
         .messagesList {
-          margin-top: 25px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
         }
 
         .forumMessage {
-          margin-top: 15px;
-          padding: 18px;
-          border: 1px solid #292929;
-          background: rgba(15, 15, 15, .85);
           min-width: 0;
+          padding: 14px 16px;
+          border: 1px solid #292929;
+          border-radius: 7px;
+          background: rgba(18, 18, 18, .92);
+        }
+
+        .replyMessage {
+          background: rgba(24, 24, 24, .95);
         }
 
         .messageMeta {
           display: flex;
           flex-wrap: wrap;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
         }
 
         .messageAuthor {
-          color: white;
+          color: #fff;
           font: 12px "DM Mono", monospace;
           text-decoration: none;
         }
 
+        .messageAuthor:hover {
+          color: #e43b36;
+        }
+
         .messageMeta time {
           color: #777;
-          font: 10px "DM Mono", monospace;
+          font: 11px "DM Mono", monospace;
         }
 
         .messageContent {
-          margin: 15px 0;
-          color: #ddd;
-          line-height: 1.8;
+          margin: 10px 0;
+          color: #dedede;
+          font-size: 14px;
+          line-height: 1.65;
           white-space: pre-wrap;
           overflow-wrap: anywhere;
         }
@@ -381,14 +358,15 @@ export default function ForumMessages({
         .messageActions {
           display: flex;
           gap: 16px;
+          margin-top: 8px;
         }
 
         .messageActions button {
           padding: 0;
           border: 0;
           background: transparent;
-          color: #999;
-          font: 10px "DM Mono", monospace;
+          color: #888;
+          font: 11px "DM Mono", monospace;
           cursor: pointer;
         }
 
@@ -403,7 +381,7 @@ export default function ForumMessages({
         .messageChildren {
           margin-top: 12px;
           padding-left: 12px;
-          border-left: 1px solid #444;
+          border-left: 2px solid #383838;
         }
 
         .emptyMessages {
@@ -418,17 +396,133 @@ export default function ForumMessages({
         }
 
         .messageError {
+          margin: 12px 0;
           color: #ff7770;
           font-size: 13px;
         }
 
-        @media (max-width: 500px) {
+        .composerDock {
+          position: fixed;
+          z-index: 50;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+          border-top: 1px solid #333;
+          background: rgba(9, 9, 9, .97);
+          backdrop-filter: blur(14px);
+        }
+
+        .messageForm {
+          width: 100%;
+          max-width: 980px;
+          margin: 0 auto;
+        }
+
+        .inputRow {
+          display: flex;
+          align-items: flex-end;
+          gap: 10px;
+          padding: 8px 10px 8px 14px;
+          border: 1px solid #414141;
+          border-radius: 8px;
+          background: #171717;
+        }
+
+        textarea {
+          display: block;
+          flex: 1;
+          min-width: 0;
+          min-height: 42px;
+          max-height: 150px;
+          box-sizing: border-box;
+          padding: 10px 0;
+          border: 0;
+          outline: none;
+          resize: none;
+          overflow-y: auto;
+          background: transparent;
+          color: white;
+          font: inherit;
+          font-size: 14px;
+          line-height: 1.5;
+        }
+
+        textarea::placeholder {
+          color: #777;
+        }
+
+        .sendButton {
+          flex-shrink: 0;
+          padding: 11px 16px;
+          border: 0;
+          border-radius: 5px;
+          background: #e43b36;
+          color: white;
+          font: 11px "DM Mono", monospace;
+          cursor: pointer;
+        }
+
+        .sendButton:disabled {
+          opacity: .45;
+          cursor: not-allowed;
+        }
+
+        .formBottom {
+          display: flex;
+          justify-content: space-between;
+          gap: 10px;
+          margin-top: 8px;
+          color: #777;
+          font: 10px "DM Mono", monospace;
+        }
+
+        .replyingBanner {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 8px;
+          padding: 9px 12px;
+          border-left: 2px solid #e43b36;
+          background: #202020;
+          color: #ccc;
+          font-size: 12px;
+        }
+
+        .replyingBanner button {
+          border: 0;
+          background: transparent;
+          color: #e43b36;
+          font: 10px "DM Mono", monospace;
+          cursor: pointer;
+        }
+
+        @media (max-width: 600px) {
+          .composerDock {
+            padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+          }
+
+          .formBottom {
+            font-size: 9px;
+          }
+
           .forumMessage {
-            padding: 13px;
+            padding: 12px;
           }
 
           .messageChildren {
             padding-left: 6px;
+          }
+
+          .sendButton {
+            padding: 11px 12px;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .formBottom span:last-child {
+            display: none;
           }
         }
       `}</style>
