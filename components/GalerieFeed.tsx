@@ -328,7 +328,39 @@ export default function GalerieFeed({
     setEditCity(post.city || "");
     setEditCaption(post.caption || "");
     setMessage("");
+
+    // Ajoute l'identifiant de la publication dans l'adresse.
+    const url = new URL(window.location.href);
+    url.searchParams.set("publication", post.id);
+
+    window.history.replaceState({}, "", url.toString());
   }
+
+  function closePost() {
+    setSelectedPost(null);
+
+    // Retire l'identifiant de l'adresse lorsque la fenêtre se ferme.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("publication");
+
+    window.history.replaceState({}, "", url.toString());
+  }
+
+  // Ouvre automatiquement la publication demandée dans l'URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const publicationId = params.get("publication");
+
+    if (!publicationId || posts.length === 0) return;
+
+    const postToOpen = posts.find(
+      (post) => post.id === publicationId
+    );
+
+    if (postToOpen) {
+      openPost(postToOpen);
+    }
+  }, [posts]);
 
   async function saveChanges() {
     if (!selectedPost || !currentUserId || !isOwner) return;
@@ -442,7 +474,7 @@ export default function GalerieFeed({
       current.filter((post) => post.id !== selectedPost.id)
     );
 
-    setSelectedPost(null);
+    closePost();
   }
 
   return (
@@ -554,7 +586,7 @@ export default function GalerieFeed({
       {selectedPost && (
         <div
           className="galleryOverlay"
-          onClick={() => setSelectedPost(null)}
+          onClick={closePost}
         >
           <div
             className="galleryModal"
@@ -588,7 +620,7 @@ export default function GalerieFeed({
                 <button
                   type="button"
                   className="closeGallery"
-                  onClick={() => setSelectedPost(null)}
+                  onClick={closePost}
                   aria-label="Fermer"
                 >
                   ×
