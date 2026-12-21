@@ -3,7 +3,13 @@
 
 import { useEffect, useRef } from "react";
 
-export default function ParallaxBackground() {
+type ParallaxBackgroundProps = {
+  image?: string;
+};
+
+export default function ParallaxBackground({
+  image = "/fond.jpg",
+}: ParallaxBackgroundProps) {
   const backgroundRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -17,7 +23,7 @@ export default function ParallaxBackground() {
         maxScroll > 0 ? window.scrollY / maxScroll : 0;
 
       backgroundRef.current.style.backgroundPosition =
-        `center ${progress * 100}%`;
+        `center ${progress * 100}%, center ${progress * 100}%`;
     };
 
     window.addEventListener("scroll", updateBackground, {
@@ -40,14 +46,11 @@ export default function ParallaxBackground() {
         zIndex: 0,
         pointerEvents: "none",
         backgroundImage: `
-          linear-gradient(
-            rgba(0,0,0,0.62),
-            rgba(0,0,0,0.72)
-          ),
-          url("/fond.jpg")
+          linear-gradient(rgba(0,0,0,0.62), rgba(0,0,0,0.72)),
+          url("${image}")
         `,
         backgroundSize: "100% 100%, cover",
-        backgroundPosition: "center top",
+        backgroundPosition: "center top, center top",
         backgroundRepeat: "no-repeat",
       }}
     />
