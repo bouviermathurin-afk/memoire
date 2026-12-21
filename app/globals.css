@@ -1,27 +1,318 @@
 
-/* =========================================
-   TRIBUNE — NOUVEAU FORUM
-   ========================================= */
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --forum-width: 1000px;
-  --forum-panel: #111;
+  color-scheme: dark;
+  --bg: #090909;
+  --panel: #141414;
+  --line: #292929;
+  --muted: #888;
+  --red: #e43b36;
 }
 
-/* Navigation */
+* {
+  box-sizing: border-box;
+}
 
-.top nav {
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #f4f4f4;
+  font-family: Manrope, Arial, sans-serif;
+}
+
+.top {
+  height: 72px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  padding: 0 6vw;
+  position: sticky;
+  top: 0;
+  background: #090909ed;
+  backdrop-filter: blur(12px);
+  z-index: 5;
 }
 
-.top nav a {
-  white-space: nowrap;
+.brand {
+  font-weight: 800;
+  letter-spacing: -2px;
+  font-size: 25px;
+  color: white;
+  text-decoration: none;
 }
 
-/* Structure des pages */
+.brand span {
+  color: var(--red);
+}
+
+nav {
+  display: flex;
+  gap: 28px;
+}
+
+nav a,
+.eyebrow,
+.sectionHead span,
+small {
+  font: 11px 'DM Mono', monospace;
+  letter-spacing: 1px;
+  color: #aaa;
+  text-decoration: none;
+}
+
+nav a {
+  position: relative;
+  padding: 10px 0;
+  transition: color 0.2s ease;
+}
+
+nav a:hover {
+  color: white;
+}
+
+nav a.active {
+  color: white;
+}
+
+nav a.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  background: var(--red);
+  border-radius: 2px;
+}
+
+.intro {
+  padding: 105px 12vw 85px;
+  border-bottom: 1px solid var(--line);
+}
+
+.eyebrow {
+  color: var(--red);
+}
+
+h1 {
+  font-size: clamp(54px, 9vw, 112px);
+  line-height: .95;
+  letter-spacing: -8px;
+  margin: 22px 0;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.feed,
+.gallery {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 55px 24px;
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+}
+
+.sectionHead h2,
+.gallery h1 {
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.stream {
+  max-width: 650px;
+  margin: 35px auto;
+}
+
+.post {
+  margin-bottom: 55px;
+}
+
+.media {
+  background: #161616;
+  max-height: 78vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.media img,
+.media video {
+  display: block;
+  width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.postMeta {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.postMeta span,
+.caption {
+  color: var(--muted);
+}
+
+.caption {
+  font-size: 13px;
+}
+
+.empty {
+  text-align: center;
+  padding: 80px 0;
+  color: var(--muted);
+}
+
+.button {
+  background: var(--red);
+  color: white;
+  border: 0;
+  padding: 15px 20px;
+  font: 12px 'DM Mono', monospace;
+  letter-spacing: 1px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.auth {
+  max-width: 420px;
+  margin: 12vh auto;
+  padding: 24px;
+}
+
+.auth h1 {
+  font-size: 40px;
+  letter-spacing: -2px;
+  margin: 55px 0 30px;
+}
+
+.auth form {
+  display: grid;
+  gap: 12px;
+}
+
+.auth input,
+.auth textarea {
+  width: 100%;
+  padding: 15px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: white;
+  font: 13px Manrope;
+}
+
+.auth textarea {
+  min-height: 110px;
+}
+
+.textButton {
+  margin-top: 20px;
+  background: none;
+  border: 0;
+  color: #aaa;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.notice {
+  font-size: 12px;
+  color: #aaa;
+  overflow-wrap: anywhere;
+}
+
+.gallery h1 {
+  font-size: 32px;
+  letter-spacing: -1px;
+  margin: 40px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.grid a {
+  color: #aaa;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.thumb {
+  background: transparent;
+  overflow: hidden;
+  margin-bottom: 8px;
+  border-radius: 6px;
+}
+
+.thumb img,
+.thumb video {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.grid small {
+  font-size: 9px;
+}
+
+.account-media img,
+.account-media video {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+img,
+video {
+  border-radius: 6px;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  padding: 30px 6vw;
+  font: 11px 'DM Mono', monospace;
+  color: #ddd;
+}
+
+footer span {
+  float: right;
+  color: var(--muted);
+}
+
+/* =========================================
+   TRIBUNE — STYLES DU FORUM
+   Ces règles ne modifient pas le design global.
+   ========================================= */
 
 .forumPage {
-  max-width: var(--forum-width);
+  max-width: 1000px;
   margin: 0 auto;
   padding: 55px 25px 90px;
 }
@@ -47,8 +338,6 @@
   color: var(--muted);
   font-size: 12px;
 }
-
-/* Catégories */
 
 .forumCategories {
   display: grid;
@@ -80,8 +369,6 @@
   line-height: 1.7;
   margin: 0;
 }
-
-/* Publications textuelles */
 
 .discussionList {
   display: flex;
@@ -124,11 +411,9 @@
   font: 10px 'DM Mono', monospace;
 }
 
-/* Hashtags */
-
 .hashtag {
   display: inline-block;
-  color: #e43b36;
+  color: var(--red);
   text-decoration: none;
   font: 11px 'DM Mono', monospace;
   margin-right: 10px;
@@ -158,8 +443,6 @@
   border-color: var(--red);
   color: white;
 }
-
-/* Formulaire de discussion */
 
 .discussionForm {
   display: grid;
@@ -203,8 +486,6 @@
   cursor: pointer;
 }
 
-/* Réponses */
-
 .replyList {
   display: flex;
   flex-direction: column;
@@ -236,8 +517,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Actions */
-
 .discussionActions {
   display: flex;
   flex-wrap: wrap;
@@ -259,9 +538,41 @@
   color: white;
 }
 
-/* Responsive */
-
 @media (max-width: 600px) {
+  .top {
+    padding: 0 18px;
+  }
+
+  nav {
+    gap: 13px;
+  }
+
+  nav a {
+    font-size: 9px;
+  }
+
+  .intro {
+    padding: 80px 24px;
+  }
+
+  .intro h1 {
+    letter-spacing: -4px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .auth {
+    margin: 7vh auto;
+  }
+
+  footer span {
+    float: none;
+    display: block;
+    margin-top: 10px;
+  }
+
   .forumPage {
     padding: 35px 18px 65px;
   }
@@ -284,13 +595,5 @@
 
   .discussionMeta {
     gap: 10px;
-  }
-
-  .top {
-    overflow-x: auto;
-  }
-
-  .top nav {
-    gap: 13px;
   }
 }
