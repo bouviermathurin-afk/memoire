@@ -4,30 +4,25 @@
 import { useState } from "react";
 import CompteParametres from "./CompteParametres";
 import ComptePublications from "./ComptePublications";
-import CompteEnregistres from "./CompteEnregistres";
 import CompteAbonnements from "./CompteAbonnements";
 
-type Onglet =
-  | "parametres"
-  | "publications"
-  | "enregistres"
-  | "abonnements";
+type Onglet = "discussions" | "abonnements" | "parametres";
 
 export default function ComptePage() {
-  const [onglet, setOnglet] = useState<Onglet>("publications");
+  const [onglet, setOnglet] = useState<Onglet>("discussions");
 
   return (
     <main style={{ minHeight: "100vh", position: "relative" }}>
       <header className="top">
         <a className="brand" href="/">
-          MÉMOIRE<span>.</span>
+          TRIBUNE<span>.</span>
         </a>
 
         <nav>
           <a href="/">ACCUEIL</a>
-          <a href="/galerie">GALERIE</a>
-          <a href="/decouvrir">DÉCOUVRIR</a>
-          <a href="/publier">PUBLIER</a>
+          <a href="/discussions">DISCUSSIONS</a>
+          <a href="/hashtags">HASHTAGS</a>
+          <a href="/discussions/nouvelle">PUBLIER</a>
           <a href="/compte" className="active">MON COMPTE</a>
         </nav>
       </header>
@@ -54,25 +49,17 @@ export default function ComptePage() {
         <p className="eyebrow">ESPACE PERSONNEL</p>
         <h1>Mon compte.</h1>
         <p className="muted">
-          Gérer mes informations et mes publications.
+          Gérer mes informations, mes discussions et mes abonnements.
         </p>
       </section>
 
       <div className="accountTabs">
         <button
           type="button"
-          className={onglet === "publications" ? "selected" : ""}
-          onClick={() => setOnglet("publications")}
+          className={onglet === "discussions" ? "selected" : ""}
+          onClick={() => setOnglet("discussions")}
         >
-          MES PUBLICATIONS
-        </button>
-
-        <button
-          type="button"
-          className={onglet === "enregistres" ? "selected" : ""}
-          onClick={() => setOnglet("enregistres")}
-        >
-          ENREGISTRÉS
+          MES DISCUSSIONS
         </button>
 
         <button
@@ -93,9 +80,7 @@ export default function ComptePage() {
       </div>
 
       <section className="accountContent">
-        {onglet === "publications" && <ComptePublications />}
-
-        {onglet === "enregistres" && <CompteEnregistres />}
+        {onglet === "discussions" && <ComptePublications />}
 
         {onglet === "abonnements" && <CompteAbonnements />}
 
@@ -110,7 +95,7 @@ export default function ComptePage() {
           marginTop: "60px",
         }}
       >
-        MÉMOIRE. <span>Documenter. Archiver. Transmettre.</span>
+        TRIBUNE.
       </footer>
 
       <style jsx>{`
@@ -148,7 +133,7 @@ export default function ComptePage() {
           right: 0;
           bottom: -1px;
           height: 2px;
-          background: #e63946;
+          background: #e43b36;
         }
 
         .accountContent {
