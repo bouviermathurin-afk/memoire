@@ -1,298 +1,315 @@
 
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import ParallaxBackground from "@/components/ParallaxBackground";
 
 export const dynamic = "force-dynamic";
 
-const categories = [
-  {
-    name: "MANIFESTATIONS",
-    description: "Mobilisations, rassemblements et actions collectives.",
-    slug: "manifestations",
-  },
-  {
-    name: "MOUVEMENTS SOCIAUX",
-    description: "Luttes sociales, revendications et mobilisations citoyennes.",
-    slug: "mouvements-sociaux",
-  },
-  {
-    name: "TÉMOIGNAGES",
-    description: "Récits personnels et expériences de terrain.",
-    slug: "temoignages",
-  },
-  {
-    name: "DÉBATS",
-    description: "Échanger des idées et confronter les points de vue.",
-    slug: "debats",
-  },
-  {
-    name: "ACTUALITÉS",
-    description: "Informations et événements liés aux mouvements sociaux.",
-    slug: "actualites",
-  },
-];
-
 export default async function Home() {
-  let isLoggedIn = false;
-
-  try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    isLoggedIn = !!user;
-  } catch {}
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   return (
-    <main style={{ minHeight: "100vh", position: "relative" }}>
+    <main className="home">
       <ParallaxBackground />
 
-      <div style={{ position: "relative", zIndex: 1 }}>
-        <header className="top">
-          <a className="brand" href="/">
-            TRIBUNE<span>.</span>
-          </a>
+      <header className="top">
+        <Link href="/" className="brand">
+          TRIBUNE<span>.</span>
+        </Link>
 
-          <nav>
-            <a href="/" className="active">ACCUEIL</a>
-            <a href="/discussions">DISCUSSIONS</a>
-            <a href="/hashtags">HASHTAGS</a>
+        <nav>
+          <Link href="/" className="active">ACCUEIL</Link>
+          <Link href="/discussions">DISCUSSIONS</Link>
+          <Link href="/fil">FIL</Link>
+          <Link href={user ? "/compte" : "/connexion"}>
+            {user ? "MON COMPTE" : "CONNEXION"}
+          </Link>
+        </nav>
+      </header>
 
-            {isLoggedIn ? (
-              <>
-                <a href="/discussions/nouvelle">PUBLIER</a>
-                <a href="/compte">MON COMPTE</a>
-              </>
-            ) : (
-              <a href="/connexion">CONNEXION</a>
-            )}
-          </nav>
-        </header>
+      <section className="intro">
+        <p className="eyebrow">UN ESPACE D'EXPRESSION LIBRE</p>
 
-        <section
-          className="intro"
-          style={{
-            textAlign: "left",
-            maxWidth: "1000px",
-            marginLeft: "auto",
-            marginRight: "auto",
-            paddingLeft: "25px",
-            paddingRight: "25px",
-          }}
-        >
-          <p className="eyebrow">
-            ESPACE INDÉPENDANT DE DISCUSSION
-          </p>
+        <h1>
+          Les idées
+          <br />
+          se discutent<span>.</span>
+        </h1>
 
-          <h1>
-            Les idées
-            <br />
-            se discutent.
-          </h1>
+        <p className="description">
+          TRIBUNE est un espace pour partager des idées, raconter des
+          expériences, échanger et faire entendre les voix qui comptent.
+        </p>
 
-          <p className="muted">
-            Mouvements sociaux · Témoignages · Débats
-          </p>
+        <div className="actions">
+          <Link href="/discussions" className="primary">
+            EXPLORER LES DISCUSSIONS
+          </Link>
+          <Link href="/fil" className="secondary">
+            DÉCOUVRIR LE FIL →
+          </Link>
+        </div>
+      </section>
 
-          <div
-            style={{
-              maxWidth: "680px",
-              marginTop: "28px",
-              lineHeight: 1.8,
-              color: "white",
-              fontSize: "16px",
-            }}
-          >
+      <section className="spaces">
+        <Link href="/discussions" className="space-card">
+          <span className="number">01</span>
+          <div>
+            <h2>DISCUSSIONS</h2>
             <p>
-              TRIBUNE est un espace consacré aux mouvements
-              sociaux, aux mobilisations citoyennes et aux
-              débats qui les entourent.
-            </p>
-
-            <p style={{ marginTop: "16px" }}>
-              Ouvrez une discussion, partagez un témoignage
-              ou participez aux échanges de la communauté.
+              Crée un forum, rejoins des espaces d'échange et participe
+              aux conversations.
             </p>
           </div>
+          <span className="arrow">↗</span>
+        </Link>
 
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "12px",
-              marginTop: "30px",
-            }}
-          >
-            <a
-              href="/discussions"
-              style={{
-                display: "inline-block",
-                padding: "13px 20px",
-                background: "white",
-                color: "black",
-                textDecoration: "none",
-                fontSize: "11px",
-                letterSpacing: "1px",
-                fontWeight: 600,
-              }}
-            >
-              VOIR LES DISCUSSIONS
-            </a>
-
-            {isLoggedIn ? (
-              <a
-                href="/discussions/nouvelle"
-                style={{
-                  display: "inline-block",
-                  padding: "13px 20px",
-                  border: "1px solid rgba(255,255,255,0.5)",
-                  color: "white",
-                  textDecoration: "none",
-                  fontSize: "11px",
-                  letterSpacing: "1px",
-                }}
-              >
-                NOUVELLE DISCUSSION
-              </a>
-            ) : (
-              <a
-                href="/inscription"
-                style={{
-                  display: "inline-block",
-                  padding: "13px 20px",
-                  border: "1px solid rgba(255,255,255,0.5)",
-                  color: "white",
-                  textDecoration: "none",
-                  fontSize: "11px",
-                  letterSpacing: "1px",
-                }}
-              >
-                CRÉER UN COMPTE
-              </a>
-            )}
+        <Link href="/fil" className="space-card">
+          <span className="number">02</span>
+          <div>
+            <h2>FIL</h2>
+            <p>
+              Publie librement tes messages, découvre les prises de parole
+              et réponds à la communauté.
+            </p>
           </div>
-        </section>
+          <span className="arrow">↗</span>
+        </Link>
+      </section>
 
-        <section
-          id="categories"
-          style={{
-            maxWidth: "1000px",
-            margin: "85px auto 0",
-            padding: "0 25px",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "15px",
-              borderBottom: "1px solid rgba(255,255,255,0.2)",
-              paddingBottom: "16px",
-              marginBottom: "10px",
-            }}
-          >
-            <h2
-              style={{
-                color: "white",
-                fontSize: "12px",
-                fontWeight: 500,
-                letterSpacing: "1.5px",
-                margin: 0,
-              }}
-            >
-              EXPLORER LES CATÉGORIES
-            </h2>
+      <footer className="footer">
+        <span>TRIBUNE. — LA PAROLE EST À VOUS.</span>
+        <Link href={user ? "/fil/nouveau" : "/connexion"}>
+          PRENDRE LA PAROLE →
+        </Link>
+      </footer>
 
-            <span
-              style={{
-                color: "#888",
-                fontSize: "10px",
-                letterSpacing: "1px",
-              }}
-            >
-              05 CATÉGORIES
-            </span>
-          </div>
+      <style>{`
+        .home {
+          min-height: 100vh;
+          position: relative;
+          color: #f5f5f5;
+          overflow: hidden;
+        }
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fit, minmax(240px, 1fr))",
-              gap: "0",
-            }}
-          >
-            {categories.map((category, index) => (
-              <a
-                key={category.slug}
-                href={`/discussions?categorie=${category.slug}`}
-                style={{
-                  display: "block",
-                  padding: "25px 18px",
-                  borderBottom: "1px solid rgba(255,255,255,0.14)",
-                  borderRight:
-                    index % 2 === 0
-                      ? "1px solid rgba(255,255,255,0.14)"
-                      : "none",
-                  color: "white",
-                  textDecoration: "none",
-                  transition: "background 0.2s ease",
-                }}
-              >
-                <div
-                  style={{
-                    color: "#777",
-                    fontSize: "10px",
-                    letterSpacing: "1px",
-                    marginBottom: "13px",
-                  }}
-                >
-                  0{index + 1}
-                </div>
+        .top {
+          height: 72px;
+          padding: 0 6vw;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid #292929;
+          background: rgba(9, 9, 9, 0.75);
+          position: relative;
+          z-index: 5;
+          backdrop-filter: blur(12px);
+        }
 
-                <h3
-                  style={{
-                    fontSize: "12px",
-                    letterSpacing: "1px",
-                    fontWeight: 500,
-                    margin: "0 0 10px",
-                  }}
-                >
-                  {category.name}
-                </h3>
+        .brand {
+          color: white;
+          font-size: 25px;
+          font-weight: 800;
+          text-decoration: none;
+          letter-spacing: -1px;
+        }
 
-                <p
-                  style={{
-                    color: "#999",
-                    fontSize: "12px",
-                    lineHeight: 1.7,
-                    margin: 0,
-                  }}
-                >
-                  {category.description}
-                </p>
-              </a>
-            ))}
-          </div>
-        </section>
+        .brand span,
+        h1 span {
+          color: #e43b36;
+        }
 
-        <footer
-          style={{
-            background: "#000",
-            position: "relative",
-            zIndex: 2,
-            padding: "30px 20px",
-            color: "white",
-            marginTop: "100px",
-            borderTop: "1px solid #222",
-          }}
-        >
-          TRIBUNE.
-        </footer>
-      </div>
+        nav {
+          display: flex;
+          gap: 25px;
+        }
+
+        nav a {
+          color: #999;
+          font-size: 10px;
+          letter-spacing: 1.2px;
+          text-decoration: none;
+          transition: color 0.2s;
+        }
+
+        nav a:hover,
+        nav a.active {
+          color: white;
+        }
+
+        .intro {
+          position: relative;
+          z-index: 1;
+          padding: 110px 12vw 85px;
+        }
+
+        .eyebrow {
+          color: #e43b36;
+          font-family: monospace;
+          font-size: 11px;
+          letter-spacing: 2px;
+        }
+
+        h1 {
+          font-size: clamp(58px, 9vw, 112px);
+          line-height: 0.95;
+          letter-spacing: -7px;
+          margin: 25px 0;
+          font-weight: 800;
+        }
+
+        .description {
+          color: #aaa;
+          font-size: 15px;
+          line-height: 1.8;
+          max-width: 520px;
+        }
+
+        .actions {
+          display: flex;
+          align-items: center;
+          gap: 30px;
+          margin-top: 35px;
+          flex-wrap: wrap;
+        }
+
+        .primary {
+          display: inline-block;
+          background: #e43b36;
+          color: white;
+          padding: 17px 23px;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 1px;
+          text-decoration: none;
+          transition: opacity 0.2s;
+        }
+
+        .primary:hover {
+          opacity: 0.8;
+        }
+
+        .secondary {
+          color: white;
+          font-size: 10px;
+          letter-spacing: 1px;
+          text-decoration: none;
+        }
+
+        .spaces {
+          position: relative;
+          z-index: 1;
+          width: 76%;
+          margin: 0 auto 80px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 18px;
+        }
+
+        .space-card {
+          min-height: 190px;
+          padding: 25px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          background: rgba(15, 15, 15, 0.82);
+          border: 1px solid #303030;
+          color: white;
+          text-decoration: none;
+          transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .space-card:hover {
+          border-color: #e43b36;
+          transform: translateY(-3px);
+        }
+
+        .number {
+          color: #e43b36;
+          font-family: monospace;
+          font-size: 11px;
+        }
+
+        .space-card h2 {
+          font-size: 21px;
+          letter-spacing: -0.5px;
+          margin: 20px 0 8px;
+        }
+
+        .space-card p {
+          color: #999;
+          font-size: 13px;
+          line-height: 1.7;
+          max-width: 360px;
+          margin: 0;
+        }
+
+        .arrow {
+          align-self: flex-end;
+          color: #e43b36;
+          font-size: 20px;
+        }
+
+        .footer {
+          position: relative;
+          z-index: 1;
+          border-top: 1px solid #292929;
+          padding: 25px 6vw;
+          display: flex;
+          justify-content: space-between;
+          gap: 20px;
+          color: #777;
+          font-family: monospace;
+          font-size: 10px;
+          letter-spacing: 1px;
+        }
+
+        .footer a {
+          color: white;
+          text-decoration: none;
+        }
+
+        @media (max-width: 700px) {
+          .top {
+            height: auto;
+            min-height: 72px;
+            padding: 15px 5vw;
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 18px;
+          }
+
+          nav {
+            width: 100%;
+            gap: 16px;
+            flex-wrap: wrap;
+          }
+
+          nav a {
+            font-size: 9px;
+          }
+
+          .intro {
+            padding: 75px 7vw 55px;
+          }
+
+          h1 {
+            letter-spacing: -4px;
+          }
+
+          .spaces {
+            width: 86%;
+            grid-template-columns: 1fr;
+            margin-bottom: 55px;
+          }
+
+          .footer {
+            flex-direction: column;
+          }
+        }
+      `}</style>
     </main>
   );
 }
