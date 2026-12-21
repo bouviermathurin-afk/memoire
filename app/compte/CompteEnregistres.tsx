@@ -248,8 +248,8 @@ export default function CompteEnregistres() {
                 <div key={item.id} className="accountCard">
                   <a
                     className="accountItem"
-                    href="/galerie"
-                    aria-label="Retrouver cette publication dans la galerie"
+                    href={`/galerie?publication=${post.id}`}
+                    aria-label="Ouvrir cette publication"
                   >
                     {post.media_type === "video" ? (
                       <video
