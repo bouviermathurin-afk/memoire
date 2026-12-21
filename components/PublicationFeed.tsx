@@ -669,70 +669,68 @@ export default function PublicationFeed({
               </div>
 
               {isOwner ? (
-                <>
-                  <div className="licenseDetails">
+                <div className="ownerEditing">
+                  <p className="eyebrow">MODIFIER LA PUBLICATION</p>
+
+                  <label className="publicationLabel">DATE</label>
+                  <input
+                    type="date"
+                    value={editDate}
+                    onChange={(event) => setEditDate(event.target.value)}
+                    style={fieldStyle}
+                  />
+
+                  <label className="publicationLabel">LIEU</label>
+                  <input
+                    type="text"
+                    placeholder="Ville"
+                    value={editCity}
+                    onChange={(event) => setEditCity(event.target.value)}
+                    style={fieldStyle}
+                  />
+
+                  <div className="ownerLicense">
                     <p className="publicationLabel">DROITS D'UTILISATION</p>
                     <p className="licenseValue">
                       {formatLicense(selectedPost.cc_license)}
                     </p>
                   </div>
 
-                  <div className="ownerEditing">
-                    <p className="eyebrow">MODIFIER LA PUBLICATION</p>
+                  <label className="publicationLabel">DESCRIPTION</label>
+                  <textarea
+                    placeholder="Ajouter une description..."
+                    value={editCaption}
+                    onChange={(event) => setEditCaption(event.target.value)}
+                    style={{
+                      ...fieldStyle,
+                      minHeight: "120px",
+                      resize: "vertical",
+                    }}
+                  />
 
-                    <label className="publicationLabel">DATE</label>
-                    <input
-                      type="date"
-                      value={editDate}
-                      onChange={(event) => setEditDate(event.target.value)}
-                      style={fieldStyle}
-                    />
+                  {message && <p className="notice">{message}</p>}
 
-                    <label className="publicationLabel">LIEU</label>
-                    <input
-                      type="text"
-                      placeholder="Ville"
-                      value={editCity}
-                      onChange={(event) => setEditCity(event.target.value)}
-                      style={fieldStyle}
-                    />
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={saveChanges}
+                    disabled={editing || deleting}
+                    style={{ width: "100%", marginTop: "15px" }}
+                  >
+                    {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
+                  </button>
 
-                    <label className="publicationLabel">DESCRIPTION</label>
-                    <textarea
-                      placeholder="Ajouter une description..."
-                      value={editCaption}
-                      onChange={(event) => setEditCaption(event.target.value)}
-                      style={{
-                        ...fieldStyle,
-                        minHeight: "120px",
-                        resize: "vertical",
-                      }}
-                    />
-
-                    {message && <p className="notice">{message}</p>}
-
-                    <button
-                      type="button"
-                      className="button"
-                      onClick={saveChanges}
-                      disabled={editing || deleting}
-                      style={{ width: "100%", marginTop: "15px" }}
-                    >
-                      {editing ? "ENREGISTREMENT..." : "ENREGISTRER"}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={deletePost}
-                      disabled={editing || deleting}
-                      className="deletePublication"
-                    >
-                      {deleting
-                        ? "SUPPRESSION..."
-                        : "SUPPRIMER LA PUBLICATION"}
-                    </button>
-                  </div>
-                </>
+                  <button
+                    type="button"
+                    onClick={deletePost}
+                    disabled={editing || deleting}
+                    className="deletePublication"
+                  >
+                    {deleting
+                      ? "SUPPRESSION..."
+                      : "SUPPRIMER LA PUBLICATION"}
+                  </button>
+                </div>
               ) : (
                 <>
                   <div className="publicDetails otherPublicDetails">
@@ -948,7 +946,7 @@ export default function PublicationFeed({
           display: flex;
           flex-wrap: wrap;
           gap: 10px;
-          margin-bottom: 24px;
+          margin-bottom: 0;
         }
 
         .modalLike,
@@ -1108,17 +1106,33 @@ export default function PublicationFeed({
           letter-spacing: 1px;
         }
 
-        .publicationDate .publicationLabel,
-        .publicationCity .publicationLabel {
+        .ownerEditing {
+          margin-top: 22px;
+          padding-top: 18px;
+          border-top: 1px solid #292929;
+        }
+
+        .ownerEditing .eyebrow {
+          margin: 0 0 18px;
+          color: #aaa;
+          font: 11px 'DM Mono', monospace;
+          letter-spacing: 1px;
+        }
+
+        .ownerEditing .publicationLabel {
+          margin-top: 18px;
+        }
+
+        .ownerLicense {
+          margin-top: 18px;
+        }
+
+        .ownerLicense .publicationLabel {
           margin-top: 0;
-          margin-bottom: 6px;
         }
 
         .licenseDetails {
           margin: 18px 0;
-          padding: 12px 0;
-          border-top: 1px solid #292929;
-          border-bottom: 1px solid #292929;
         }
 
         .licenseDetails .publicationLabel {
@@ -1146,16 +1160,6 @@ export default function PublicationFeed({
 
         .otherDescriptionDetails .publicationCaption {
           margin: 0;
-        }
-
-        .ownerEditing {
-          margin-top: 22px;
-          padding-top: 18px;
-          border-top: 1px solid #292929;
-        }
-
-        .ownerEditing .publicationLabel {
-          margin-top: 18px;
         }
 
         .deletePublication {
@@ -1227,4 +1231,3 @@ const fieldStyle: CSSProperties = {
   colorScheme: "dark",
   outline: "none",
 };
-
