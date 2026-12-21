@@ -215,6 +215,14 @@ export default function Decouvrir() {
     return new Date(date + "T00:00:00").toLocaleDateString("fr-FR");
   }
 
+  function formatLicense(license: string | null | undefined) {
+    if (!license || license === "all-rights-reserved") {
+      return "Tous droits réservés";
+    }
+
+    return license;
+  }
+
   return (
     <main className="discoverPage">
       <header className="top">
@@ -293,6 +301,10 @@ export default function Decouvrir() {
                   {formatDate(post.event_date)}
                   {" · "}
                   {post.city || "Lieu non précisé"}
+                </p>
+
+                <p className="discoverLicense">
+                  {formatLicense(post.cc_license)}
                 </p>
 
                 {post.caption && (
@@ -478,6 +490,14 @@ export default function Decouvrir() {
           font: 11px 'DM Mono', monospace;
           color: #ddd;
           margin-bottom: 12px;
+          pointer-events: none;
+        }
+
+        .discoverLicense {
+          font: 10px 'DM Mono', monospace;
+          color: #aaa;
+          margin: -5px 0 12px;
+          letter-spacing: 0.5px;
           pointer-events: none;
         }
 
