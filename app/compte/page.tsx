@@ -2,28 +2,29 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import CompteParametres from "./CompteParametres";
 import ComptePublications from "./ComptePublications";
 import CompteAbonnements from "./CompteAbonnements";
 
-type Onglet = "discussions" | "abonnements" | "parametres";
+type Onglet = "publications" | "abonnements" | "parametres";
 
 export default function ComptePage() {
-  const [onglet, setOnglet] = useState<Onglet>("discussions");
+  const [onglet, setOnglet] = useState<Onglet>("publications");
 
   return (
     <main style={{ minHeight: "100vh", position: "relative" }}>
       <header className="top">
-        <a className="brand" href="/">
+        <Link className="brand" href="/">
           TRIBUNE<span>.</span>
-        </a>
+        </Link>
 
         <nav>
-          <a href="/">ACCUEIL</a>
-          <a href="/discussions">DISCUSSIONS</a>
-          <a href="/hashtags">HASHTAGS</a>
-          <a href="/discussions/nouvelle">PUBLIER</a>
-          <a href="/compte" className="active">MON COMPTE</a>
+          <Link href="/">ACCUEIL</Link>
+          <Link href="/discussions">DISCUSSIONS</Link>
+          <Link href="/fil">FIL</Link>
+          <Link href="/fil/nouveau">PUBLIER</Link>
+          <Link href="/compte" className="active">MON COMPTE</Link>
         </nav>
       </header>
 
@@ -49,17 +50,17 @@ export default function ComptePage() {
         <p className="eyebrow">ESPACE PERSONNEL</p>
         <h1>Mon compte.</h1>
         <p className="muted">
-          Gérer mes informations, mes discussions et mes abonnements.
+          Retrouver mes publications, gérer mes abonnements et mes informations.
         </p>
       </section>
 
       <div className="accountTabs">
         <button
           type="button"
-          className={onglet === "discussions" ? "selected" : ""}
-          onClick={() => setOnglet("discussions")}
+          className={onglet === "publications" ? "selected" : ""}
+          onClick={() => setOnglet("publications")}
         >
-          MES DISCUSSIONS
+          MES PUBLICATIONS
         </button>
 
         <button
@@ -80,7 +81,7 @@ export default function ComptePage() {
       </div>
 
       <section className="accountContent">
-        {onglet === "discussions" && <ComptePublications />}
+        {onglet === "publications" && <ComptePublications />}
 
         {onglet === "abonnements" && <CompteAbonnements />}
 
