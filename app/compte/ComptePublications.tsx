@@ -3,19 +3,9 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import PublicationFeed from "@/components/PublicationFeed";
-
-type Post = {
-  id: string;
-  user_id: string;
-  caption: string | null;
-  city: string | null;
-  created_at: string;
-  event_date: string | null;
-  media_url: string;
-  media_type: string;
-  cc_license: string | null;
-};
+import PublicationFeed, {
+  type Post,
+} from "@/components/PublicationFeed";
 
 export default function ComptePublications() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -31,11 +21,12 @@ export default function ComptePublications() {
 
       const {
         data: { user },
+        error: authError,
       } = await supabase.auth.getUser();
 
       if (cancelled) return;
 
-      if (!user) {
+      if (authError || !user) {
         window.location.href = "/connexion";
         return;
       }
@@ -71,27 +62,25 @@ export default function ComptePublications() {
   }, []);
 
   return (
-    <>
-      <section className="myPublications">
-        <div className="publicationHeading">
-          <h2>MES PUBLICATIONS</h2>
-          <span>{posts.length}</span>
-        </div>
+    <section className="myPublications">
+      <div className="publicationHeading">
+        <h2>MES PUBLICATIONS</h2>
+        <span>{posts.length}</span>
+      </div>
 
-        {message && (
-          <p className="publicationMessage">{message}</p>
-        )}
+      {message && (
+        <p className="publicationMessage">{message}</p>
+      )}
 
-        {loading ? (
-          <p className="muted">Chargement...</p>
-        ) : (
-          <PublicationFeed
-            posts={posts}
-            currentUserId={userId}
-            emptyMessage="Aucune publication pour le moment."
-          />
-        )}
-      </section>
+      {loading ? (
+        <p className="muted">Chargement...</p>
+      ) : (
+        <PublicationFeed
+          posts={posts}
+          currentUserId={userId}
+          emptyMessage="Aucune publication pour le moment."
+        />
+      )}
 
       <style jsx>{`
         .myPublications {
@@ -125,6 +114,6 @@ export default function ComptePublications() {
           line-height: 1.6;
         }
       `}</style>
-    </>
+    </section>
   );
 }
