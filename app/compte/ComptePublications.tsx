@@ -5,31 +5,43 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
-type Discussion = {
+type Publication = {
   id: string;
-  title: string;
   content: string;
-  category: string;
   created_at: string;
 };
 
-const categories: Record<string, string> = {
-  manifestations: "Manifestations",
-  "mouvements-sociaux": "Mouvements sociaux",
-  temoignages: "Témoignages",
-  debats: "Débats",
-  actualites: "Actualités",
+type Forum = {
+  id: string;
+  name: string;
+  description: string;
+  created_at: string;
 };
 
+type ElementCompte =
+  | {
+      type: "publication";
+      id: string;
+      content: string;
+      created_at: string;
+    }
+  | {
+      type: "forum";
+      id: string;
+      name: string;
+      description: string;
+      created_at: string;
+    };
+
 export default function ComptePublications() {
-  const [discussions, setDiscussions] = useState<Discussion[]>([]);
+  const [elements, setElements] = useState<ElementCompte[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadDiscussions() {
+    async function loadContent() {
       const supabase = createClient();
 
       const {
@@ -44,24 +56,64 @@ export default function ComptePublications() {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("discussions")
-        .select("id,title,content,category,created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
+      const [
+        { data: publications, error: publicationsError },
+        { data: forums, error: forumsError },
+      ] = await Promise.all([
+        supabase
+          .from("feed_posts")
+          .select("id,content,created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+
+        supabase
+          .from("forums")
+          .select("id,name,description,created_at")
+          .eq("created_by", user.id)
+          .order("created_at", { ascending: false }),
+      ]);
 
       if (cancelled) return;
 
-      if (error) {
-        setMessage("Impossible de charger tes discussions : " + error.message);
-      } else {
-        setDiscussions((data || []) as Discussion[]);
+      if (publicationsError || forumsError) {
+        setMessage(
+          "Impossible de charger tes publications. " +
+            (publicationsError?.message || forumsError?.message || "")
+        );
+        setLoading(false);
+        return;
       }
 
+      const publicationItems: ElementCompte[] = (
+        (publications || []) as Publication[]
+      ).map((publication) => ({
+        type: "publication",
+        id: publication.id,
+        content: publication.content,
+        created_at: publication.created_at,
+      }));
+
+      const forumItems: ElementCompte[] = ((forums || []) as Forum[]).map(
+        (forum) => ({
+          type: "forum",
+          id: forum.id,
+          name: forum.name,
+          description: forum.description,
+          created_at: forum.created_at,
+        })
+      );
+
+      const allItems = [...publicationItems, ...forumItems].sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() -
+          new Date(a.created_at).getTime()
+      );
+
+      setElements(allItems);
       setLoading(false);
     }
 
-    loadDiscussions();
+    loadContent();
 
     return () => {
       cancelled = true;
@@ -69,62 +121,83 @@ export default function ComptePublications() {
   }, []);
 
   return (
-    <section className="myDiscussions">
-      <div className="discussionHeading">
-        <h2>MES DISCUSSIONS</h2>
-        <span>{discussions.length}</span>
+    <section className="myPublications">
+      <div className="publicationHeading">
+        <h2>MES PUBLICATIONS</h2>
+        <span>{elements.length}</span>
       </div>
 
-      {message && <p className="discussionMessage">{message}</p>}
+      {message && <p className="publicationMessage">{message}</p>}
 
       {loading ? (
         <p className="muted">Chargement...</p>
-      ) : discussions.length === 0 ? (
-        <div className="discussionEmpty">
-          <p>Tu n'as pas encore publié de discussion.</p>
-          <Link href="/discussions/nouvelle">
-            CRÉER UNE DISCUSSION
-          </Link>
+      ) : elements.length === 0 ? (
+        <div className="publicationEmpty">
+          <p>Tu n'as pas encore publié de message ni créé de forum.</p>
+
+          <div className="emptyActions">
+            <Link href="/fil/nouveau">ÉCRIRE UN MESSAGE</Link>
+            <Link href="/discussions/nouveau-forum">CRÉER UN FORUM</Link>
+          </div>
         </div>
       ) : (
-        <div className="myDiscussionList">
-          {discussions.map((discussion) => (
+        <div className="publicationList">
+          {elements.map((element) => (
             <Link
-              href={`/discussions/${discussion.id}`}
-              className="myDiscussionCard"
-              key={discussion.id}
+              key={`${element.type}-${element.id}`}
+              href={
+                element.type === "publication"
+                  ? "/fil"
+                  : `/discussions/forum/${element.id}`
+              }
+              className="publicationCard"
             >
-              <div className="myDiscussionMeta">
-                <span>
-                  {categories[discussion.category] || discussion.category}
+              <div className="publicationMeta">
+                <span className="publicationType">
+                  {element.type === "publication" ? "FIL" : "FORUM CRÉÉ"}
                 </span>
+
                 <time>
-                  {new Date(discussion.created_at).toLocaleDateString("fr-FR")}
+                  {new Date(element.created_at).toLocaleDateString("fr-FR")}
                 </time>
               </div>
 
-              <h3>{discussion.title}</h3>
+              {element.type === "publication" ? (
+                <>
+                  <p className="publicationContent">
+                    {element.content.length > 260
+                      ? element.content.slice(0, 260) + "…"
+                      : element.content}
+                  </p>
 
-              <p>
-                {discussion.content.length > 220
-                  ? discussion.content.slice(0, 220) + "…"
-                  : discussion.content}
-              </p>
+                  <span className="publicationLink">
+                    RETROUVER DANS LE FIL →
+                  </span>
+                </>
+              ) : (
+                <>
+                  <h3>{element.name}</h3>
 
-              <span className="myDiscussionLink">
-                VOIR LA DISCUSSION →
-              </span>
+                  <p className="publicationContent">
+                    {element.description || "Aucune description."}
+                  </p>
+
+                  <span className="publicationLink">
+                    OUVRIR LE FORUM →
+                  </span>
+                </>
+              )}
             </Link>
           ))}
         </div>
       )}
 
       <style jsx>{`
-        .myDiscussions {
+        .myPublications {
           padding: 30px 6vw 90px;
         }
 
-        .discussionHeading {
+        .publicationHeading {
           display: flex;
           align-items: center;
           gap: 12px;
@@ -133,50 +206,57 @@ export default function ComptePublications() {
           padding-bottom: 15px;
         }
 
-        .discussionHeading h2 {
+        .publicationHeading h2 {
           margin: 0;
           color: white;
           font: 11px 'DM Mono', monospace;
           letter-spacing: 1px;
         }
 
-        .discussionHeading span {
+        .publicationHeading span {
           color: #777;
           font: 10px 'DM Mono', monospace;
         }
 
-        .discussionMessage {
+        .publicationMessage {
           color: #ddd;
           font-size: 13px;
           line-height: 1.6;
         }
 
-        .discussionEmpty {
+        .publicationEmpty {
           padding: 45px 25px;
           border: 1px solid #292929;
           text-align: center;
         }
 
-        .discussionEmpty p {
+        .publicationEmpty p {
           color: #888;
           font-size: 14px;
           margin-bottom: 22px;
         }
 
-        .discussionEmpty a {
+        .emptyActions {
+          display: flex;
+          justify-content: center;
+          gap: 25px;
+          flex-wrap: wrap;
+        }
+
+        .emptyActions a {
           color: #e43b36;
           font: 10px 'DM Mono', monospace;
           letter-spacing: 1px;
           text-decoration: none;
         }
 
-        .myDiscussionList {
+        .publicationList {
           display: flex;
           flex-direction: column;
           gap: 12px;
         }
 
-        .myDiscussionCard {
+        .publicationCard {
           display: block;
           padding: 24px;
           border: 1px solid #292929;
@@ -186,34 +266,38 @@ export default function ComptePublications() {
           transition: border-color 0.2s ease;
         }
 
-        .myDiscussionCard:hover {
+        .publicationCard:hover {
           border-color: #e43b36;
         }
 
-        .myDiscussionMeta {
+        .publicationMeta {
           display: flex;
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 10px;
           color: #888;
           font: 10px 'DM Mono', monospace;
-          text-transform: uppercase;
         }
 
-        .myDiscussionCard h3 {
+        .publicationType {
+          color: #e43b36;
+          letter-spacing: 1px;
+        }
+
+        .publicationCard h3 {
           margin: 18px 0 10px;
           font-size: 20px;
           font-weight: 600;
         }
 
-        .myDiscussionCard p {
+        .publicationContent {
           color: #aaa;
           font-size: 13px;
           line-height: 1.8;
           white-space: pre-wrap;
         }
 
-        .myDiscussionLink {
+        .publicationLink {
           display: inline-block;
           margin-top: 15px;
           color: #e43b36;
@@ -222,15 +306,15 @@ export default function ComptePublications() {
         }
 
         @media (max-width: 600px) {
-          .myDiscussions {
+          .myPublications {
             padding: 20px 0 60px;
           }
 
-          .myDiscussionCard {
+          .publicationCard {
             padding: 18px;
           }
 
-          .myDiscussionCard h3 {
+          .publicationCard h3 {
             font-size: 17px;
           }
         }
