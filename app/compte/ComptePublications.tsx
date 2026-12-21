@@ -78,6 +78,7 @@ export default function ComptePublications() {
         <PublicationFeed
           posts={posts}
           currentUserId={userId}
+          forceOwnerView
           emptyMessage="Aucune publication pour le moment."
         />
       )}
