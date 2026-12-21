@@ -12,7 +12,9 @@ export type DiscoverPost = {
   caption: string | null;
   city: string | null;
   event_date: string | null;
+  created_at: string;
   username: string;
+  cc_license: string | null;
 };
 
 type PostCursor = {
@@ -45,7 +47,7 @@ export function useDiscoverPosts() {
       let query = supabase
         .from("posts")
         .select(
-          "id,user_id,media_url,media_type,caption,city,event_date,created_at"
+          "id,user_id,media_url,media_type,caption,city,event_date,created_at,cc_license"
         )
         .eq("published", true)
         .order("created_at", { ascending: false })
