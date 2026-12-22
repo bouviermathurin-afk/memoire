@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -216,6 +215,9 @@ export default function FeedPost({
             color: isOwnPost
               ? "#4b9fe8"
               : getUsernameColor(currentUserId ?? "", post.user_id),
+            textDecoration: "none",
+            borderBottom: "none",
+            boxShadow: "none",
           }}
         >
           {isOwnPost ? "VOUS" : `@${username}`}
@@ -282,6 +284,9 @@ export default function FeedPost({
                           currentUserId ?? "",
                           reply.user_id
                         ),
+                    textDecoration: "none",
+                    borderBottom: "none",
+                    boxShadow: "none",
                   }}
                 >
                   {isOwnReply ? "VOUS" : `@${reply.username}`}
@@ -344,13 +349,34 @@ export default function FeedPost({
         }
 
         .postAuthor,
+        .postAuthor:link,
+        .postAuthor:visited,
         .postAuthor:hover,
         .postAuthor:focus,
-        .postAuthor:visited {
-          font: 12px "DM Mono", monospace;
-          text-decoration: none !important;
+        .postAuthor:active,
+        .replyAuthor,
+        .replyAuthor:link,
+        .replyAuthor:visited,
+        .replyAuthor:hover,
+        .replyAuthor:focus,
+        .replyAuthor:active {
+          font-family: "DM Mono", monospace;
           font-weight: 700;
+          text-decoration: none !important;
+          text-decoration-line: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          box-shadow: none !important;
+          outline: none;
           transition: opacity .2s;
+        }
+
+        .postAuthor {
+          font-size: 12px;
+        }
+
+        .replyAuthor {
+          font-size: 11px;
         }
 
         .postAuthor:hover,
@@ -420,16 +446,6 @@ export default function FeedPost({
           padding: 13px;
           border-left: 2px solid #444;
           background: #191919;
-        }
-
-        .replyAuthor,
-        .replyAuthor:hover,
-        .replyAuthor:focus,
-        .replyAuthor:visited {
-          font: 11px "DM Mono", monospace;
-          font-weight: 700;
-          text-decoration: none !important;
-          transition: opacity .2s;
         }
 
         .replyItem p {
