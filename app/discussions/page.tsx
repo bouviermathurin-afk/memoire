@@ -74,9 +74,14 @@ export default async function DiscussionsPage({ searchParams }: Props) {
   }
 
   const sortedForums = [...((forums || []) as Forum[])].sort(
-    (a, b) =>
-      (memberCounts[b.id] || 0) - (memberCounts[a.id] || 0)
+    (a, b) => (memberCounts[b.id] || 0) - (memberCounts[a.id] || 0)
   );
+
+  // Sans recherche : uniquement les 10 forums les plus actifs.
+  // Avec recherche : tous les résultats correspondants.
+  const displayedForums = search
+    ? sortedForums
+    : sortedForums.slice(0, 10);
 
   return (
     <main className="forumsPage">
@@ -87,10 +92,8 @@ export default async function DiscussionsPage({ searchParams }: Props) {
 
         <section className="forumsIntro">
           <div>
-            <p className="eyebrow">ESPACES COLLECTIFS</p>
-
             <h1>
-              Discussions<span>.</span>
+              Forums<span>.</span>
             </h1>
 
             <p className="forumsSubtitle">
@@ -136,24 +139,28 @@ export default async function DiscussionsPage({ searchParams }: Props) {
         <section className="forumsContent">
           <div className="forumsTopline">
             <span>
-              {search ? "RÉSULTATS DE RECHERCHE" : "LES ESPACES LES PLUS ACTIFS"}
+              {search
+                ? "RÉSULTATS DE RECHERCHE"
+                : "LES 10 FORUMS LES PLUS ACTIFS"}
             </span>
-            <span>{sortedForums.length} FORUM(S)</span>
+
+            {search && <span>{sortedForums.length} RÉSULTAT(S)</span>}
           </div>
 
           {error ? (
             <p className="forumsEmpty">
               Impossible de charger les forums pour le moment.
             </p>
-          ) : !sortedForums.length ? (
+          ) : !displayedForums.length ? (
             <div className="forumsEmpty">
               <h2>
                 {search ? "Aucun forum trouvé." : "Aucun forum pour le moment."}
               </h2>
+
               <p>
                 {search
                   ? `Aucun forum ne correspond au nom « ${search} ».`
-                  : "Crée le premier espace de discussion de TRIBUNE."}
+                  : "Crée le premier forum de TRIBUNE."}
               </p>
 
               {search && (
@@ -164,7 +171,7 @@ export default async function DiscussionsPage({ searchParams }: Props) {
             </div>
           ) : (
             <div className="forumsList">
-              {sortedForums.map((forum, index) => {
+              {displayedForums.map((forum, index) => {
                 const isOwnForum = user?.id === forum.created_by;
                 const count = memberCounts[forum.id] || 0;
 
@@ -246,12 +253,6 @@ export default async function DiscussionsPage({ searchParams }: Props) {
           justify-content: space-between;
           align-items: end;
           gap: 25px;
-        }
-
-        .eyebrow {
-          color: #e43b36;
-          font: 11px "DM Mono", monospace;
-          letter-spacing: 2px;
         }
 
         .forumsIntro h1 {
