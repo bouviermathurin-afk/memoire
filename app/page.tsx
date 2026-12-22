@@ -33,20 +33,7 @@ export default async function Home() {
             de respect et d'ouverture.
           </p>
         </div>
-
-        <blockquote className="quote">
-          <p>
-            « Les tyrans ne sont grands que parce que nous sommes à genoux. »
-          </p>
-          <cite>
-            — Étienne de La Boétie, Discours de la servitude volontaire
-          </cite>
-        </blockquote>
       </section>
-
-      <footer className="footer">
-        <span>TRIBUNE. — LA PAROLE EST À VOUS.</span>
-      </footer>
 
       <style>{`
         .home {
@@ -59,14 +46,14 @@ export default async function Home() {
         .intro {
           position: relative;
           z-index: 1;
-          padding: 110px 12vw 100px;
+          padding: 55px 12vw 100px;
         }
 
         h1 {
           font-size: clamp(48px, 8vw, 100px);
           line-height: 1.05;
           letter-spacing: -5px;
-          margin: 25px 0;
+          margin: 15px 0 25px;
           font-weight: 800;
           max-width: 1100px;
         }
@@ -76,14 +63,15 @@ export default async function Home() {
         }
 
         .descriptionBox {
+          box-sizing: border-box;
           max-width: 650px;
-          margin-top: 30px;
-          padding: 22px 25px;
-          background: rgba(15, 15, 15, 0.58);
-          border: 1px solid rgba(255, 255, 255, 0.12);
+          margin-top: 25px;
+          padding: 20px 24px;
+          background: rgba(15, 15, 15, 0.22);
+          border: 1px solid rgba(255, 255, 255, 0.08);
           border-radius: 4px;
-          backdrop-filter: blur(5px);
-          -webkit-backdrop-filter: blur(5px);
+          backdrop-filter: blur(3px);
+          -webkit-backdrop-filter: blur(3px);
         }
 
         .description {
@@ -93,75 +81,23 @@ export default async function Home() {
           margin: 0;
         }
 
-        .quote {
-          box-sizing: border-box;
-          max-width: 650px;
-          margin: 45px 0 0;
-          padding: 25px;
-          background: rgba(15, 15, 15, 0.58);
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          border-left: 3px solid #e43b36;
-          border-radius: 4px;
-          backdrop-filter: blur(5px);
-          -webkit-backdrop-filter: blur(5px);
-        }
-
-        .quote p {
-          color: #eee;
-          font-size: clamp(17px, 2vw, 22px);
-          line-height: 1.6;
-          font-style: italic;
-          margin: 0 0 15px;
-        }
-
-        .quote cite {
-          color: #aaa;
-          font-family: monospace;
-          font-size: 10px;
-          line-height: 1.7;
-          letter-spacing: 0.5px;
-          font-style: normal;
-        }
-
-        .footer {
-          position: relative;
-          z-index: 1;
-          border-top: 1px solid #292929;
-          padding: 25px 6vw;
-          display: flex;
-          justify-content: space-between;
-          gap: 20px;
-          color: #777;
-          font-family: monospace;
-          font-size: 10px;
-          letter-spacing: 1px;
-        }
-
         @media (max-width: 700px) {
           .intro {
-            padding: 75px 7vw 65px;
+            padding: 45px 7vw 65px;
           }
 
           h1 {
             font-size: clamp(43px, 10vw, 68px);
             letter-spacing: -3px;
+            margin-top: 10px;
           }
 
           .descriptionBox {
-            padding: 18px;
+            padding: 17px 18px;
           }
 
           .description {
             font-size: 14px;
-          }
-
-          .quote {
-            margin-top: 35px;
-            padding: 20px;
-          }
-
-          .footer {
-            flex-direction: column;
           }
         }
       `}</style>
