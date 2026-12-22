@@ -18,27 +18,29 @@ export default async function Home() {
       <TopBar isLoggedIn={!!user} />
 
       <section className="intro">
-        <p className="eyebrow">UN ESPACE D'EXPRESSION LIBRE</p>
-
         <h1>
           Réseaux social
           <br />
           du nouveau monde<span>.</span>
         </h1>
 
-        <p className="description">
-          TRIBUNE est un espace pour échanger librement sur nos rêves du
-          nouveau monde, partager nos idées, confronter nos visions et
-          imaginer ensemble de nouvelles possibilités. Ici, chacun peut
-          s'exprimer sans aucune censure, dans un esprit de bienveillance,
-          de respect et d'ouverture.
-        </p>
+        <div className="descriptionBox">
+          <p className="description">
+            TRIBUNE est un espace pour échanger librement sur nos rêves du
+            nouveau monde, partager nos idées, confronter nos visions et
+            imaginer ensemble de nouvelles possibilités. Ici, chacun peut
+            s'exprimer sans aucune censure, dans un esprit de bienveillance,
+            de respect et d'ouverture.
+          </p>
+        </div>
 
         <blockquote className="quote">
           <p>
             « Les tyrans ne sont grands que parce que nous sommes à genoux. »
           </p>
-          <cite>— Étienne de La Boétie, Discours de la servitude volontaire</cite>
+          <cite>
+            — Étienne de La Boétie, Discours de la servitude volontaire
+          </cite>
         </blockquote>
       </section>
 
@@ -60,13 +62,6 @@ export default async function Home() {
           padding: 110px 12vw 100px;
         }
 
-        .eyebrow {
-          color: #e43b36;
-          font-family: monospace;
-          font-size: 11px;
-          letter-spacing: 2px;
-        }
-
         h1 {
           font-size: clamp(48px, 8vw, 100px);
           line-height: 1.05;
@@ -80,19 +75,35 @@ export default async function Home() {
           color: #e43b36;
         }
 
-        .description {
-          color: #aaa;
-          font-size: 15px;
-          line-height: 1.9;
+        .descriptionBox {
           max-width: 650px;
           margin-top: 30px;
+          padding: 22px 25px;
+          background: rgba(15, 15, 15, 0.58);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-radius: 4px;
+          backdrop-filter: blur(5px);
+          -webkit-backdrop-filter: blur(5px);
+        }
+
+        .description {
+          color: #ccc;
+          font-size: 15px;
+          line-height: 1.9;
+          margin: 0;
         }
 
         .quote {
+          box-sizing: border-box;
           max-width: 650px;
-          margin: 65px 0 0;
-          padding: 25px 0 25px 22px;
-          border-left: 2px solid #e43b36;
+          margin: 45px 0 0;
+          padding: 25px;
+          background: rgba(15, 15, 15, 0.58);
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          border-left: 3px solid #e43b36;
+          border-radius: 4px;
+          backdrop-filter: blur(5px);
+          -webkit-backdrop-filter: blur(5px);
         }
 
         .quote p {
@@ -104,7 +115,7 @@ export default async function Home() {
         }
 
         .quote cite {
-          color: #888;
+          color: #aaa;
           font-family: monospace;
           font-size: 10px;
           line-height: 1.7;
@@ -136,12 +147,17 @@ export default async function Home() {
             letter-spacing: -3px;
           }
 
+          .descriptionBox {
+            padding: 18px;
+          }
+
           .description {
             font-size: 14px;
           }
 
           .quote {
-            margin-top: 45px;
+            margin-top: 35px;
+            padding: 20px;
           }
 
           .footer {
