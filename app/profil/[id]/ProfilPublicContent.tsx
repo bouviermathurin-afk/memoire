@@ -38,11 +38,6 @@ type OriginalPost = {
   created_at: string;
 };
 
-type ReplyProfile = {
-  id: string;
-  username: string;
-};
-
 type Tab = "forums" | "publications";
 type ForumTab = "createur" | "membre";
 type PublicationTab = "publications" | "reponses";
@@ -50,15 +45,17 @@ type PublicationTab = "publications" | "reponses";
 type Props = {
   profileId: string;
   profileUsername: string;
+  currentUserId: string | null;
 };
 
 export default function ProfilPublicContent({
   profileId,
   profileUsername,
+  currentUserId: initialCurrentUserId,
 }: Props) {
   const supabase = createClient();
 
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentUserId] = useState<string | null>(initialCurrentUserId);
 
   const [activeTab, setActiveTab] = useState<Tab>("forums");
   const [forumTab, setForumTab] = useState<ForumTab>("createur");
@@ -76,9 +73,6 @@ export default function ProfilPublicContent({
   const [usernames, setUsernames] = useState<Record<string, string>>({});
   const [likes, setLikes] = useState<any[]>([]);
   const [allReplies, setAllReplies] = useState<any[]>([]);
-  const [replyProfiles, setReplyProfiles] = useState<
-    Record<string, string>
-  >({});
 
   const [loading, setLoading] = useState(true);
 
@@ -87,14 +81,6 @@ export default function ProfilPublicContent({
 
     async function loadProfileContent() {
       setLoading(true);
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (cancelled) return;
-
-      setCurrentUserId(user?.id ?? null);
 
       const [
         createdForumsResult,
@@ -144,6 +130,8 @@ export default function ProfilPublicContent({
 
         joined = data ?? [];
       }
+
+      if (cancelled) return;
 
       const allForums = [...created, ...joined];
       const forumIds = allForums.map((forum) => forum.id);
@@ -274,7 +262,6 @@ export default function ProfilPublicContent({
         });
 
         setUsernames(names);
-        setReplyProfiles(names);
       }
 
       setLoading(false);
@@ -326,6 +313,7 @@ export default function ProfilPublicContent({
             min-height: 250px;
             background: #080808;
           }
+
           .loading {
             color: #777;
             font: 11px "DM Mono", monospace;
@@ -522,7 +510,6 @@ export default function ProfilPublicContent({
           color: white;
         }
 
-        /* ONGLET PRINCIPAL */
         .mainTabs {
           display: flex;
           align-items: center;
@@ -555,7 +542,6 @@ export default function ProfilPublicContent({
           color: white;
         }
 
-        /* SOUS-ONGLETS */
         .subTabs {
           display: flex;
           justify-content: flex-start;
