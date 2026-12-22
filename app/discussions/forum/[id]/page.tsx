@@ -156,4 +156,80 @@ export default async function ForumPage({ params }: Props) {
 
         .backLink {
           display: inline-block;
-          margin-bottom: 
+          margin-bottom: 35px;
+          color: #aaa;
+          text-decoration: none;
+          font-size: 11px;
+          letter-spacing: 1px;
+        }
+
+        .backLink:hover {
+          color: white;
+        }
+
+        .forumHeader {
+          padding-bottom: 30px;
+          border-bottom: 1px solid #292929;
+        }
+
+        .eyebrow {
+          color: #e43b36;
+          font: 11px monospace;
+          letter-spacing: 2px;
+        }
+
+        .forumHeader h1 {
+          margin: 15px 0;
+          font-size: clamp(36px, 7vw, 68px);
+          line-height: 1;
+          letter-spacing: -3px;
+          overflow-wrap: anywhere;
+        }
+
+        .forumHeader > p:not(.eyebrow) {
+          color: #aaa;
+          line-height: 1.6;
+        }
+
+        .forumMeta {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 20px;
+          margin-top: 20px;
+          color: #777;
+          font: 11px monospace;
+        }
+
+        .readOnlyNotice {
+          margin: 25px 0;
+          padding: 18px;
+          border: 1px solid #333;
+          background: #111;
+          color: #aaa;
+          font-size: 13px;
+          line-height: 1.6;
+        }
+
+        .joinLink {
+          display: inline-block;
+          margin-top: 8px;
+          color: #55a8ff;
+          text-decoration: none;
+          font: 11px monospace;
+          letter-spacing: 1px;
+        }
+
+        .forumError {
+          color: #ff7777;
+          padding: 20px 0;
+        }
+
+        @media (max-width: 600px) {
+          .forumContent {
+            padding-top: 30px;
+          }
+        }
+      `}</style>
+    </main>
+  );
+}
