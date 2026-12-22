@@ -127,8 +127,8 @@ export default function NouveauPostPage() {
 
       <section className="newPostContent">
         <div className="pageTop">
-          <Link href="/" className="backLink">
-            ← RETOUR À L'ACCUEIL
+          <Link href="/fil" className="backLink">
+            ← RETOUR AU FIL
           </Link>
 
           <p className="limitMessage">
