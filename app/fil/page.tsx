@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import FeedPost from "./FeedPost";
-import FeedComposer from "./FeedComposer";
 import TopBar from "@/components/TopBar";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -19,23 +19,11 @@ export default async function FilPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [{ data: posts, error }, lastPostResult] = await Promise.all([
-    supabase
-      .from("feed_posts")
-      .select("id, user_id, content, created_at")
-      .order("created_at", { ascending: false })
-      .limit(50),
-
-    user
-      ? supabase
-          .from("feed_posts")
-          .select("created_at")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-  ]);
+  const { data: posts, error } = await supabase
+    .from("feed_posts")
+    .select("id, user_id, content, created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
 
   const postIds = (posts || []).map((post) => post.id);
   const userIds = [...new Set((posts || []).map((post) => post.user_id))];
@@ -95,15 +83,14 @@ export default async function FilPage() {
             <h1>
               Le fil<span>.</span>
             </h1>
-            <p className="feedSubtitle">
-              Les idées et les conversations de la communauté.
-            </p>
           </div>
 
-          <div className="feedCounter">
-            <span>PUBLICATIONS</span>
-            <strong>{posts?.length ?? 0}</strong>
-          </div>
+          <Link
+            href={user ? "/fil/nouveau" : "/connexion"}
+            className="publishButton"
+          >
+            PUBLIER <span>+</span>
+          </Link>
         </header>
 
         <div className="feedList">
@@ -114,9 +101,6 @@ export default async function FilPage() {
           ) : !posts?.length ? (
             <div className="feedEmpty">
               <h2>Le fil est encore vide.</h2>
-              <p>
-                Prends la parole et lance la première conversation.
-              </p>
             </div>
           ) : (
             (posts as FeedPostData[]).map((post) => {
@@ -150,11 +134,6 @@ export default async function FilPage() {
         </div>
       </section>
 
-      <FeedComposer
-        isLoggedIn={!!user}
-        lastPostAt={lastPostResult.data?.created_at ?? null}
-      />
-
       <footer className="feedFooter">TRIBUNE.</footer>
 
       <style>{`
@@ -162,7 +141,6 @@ export default async function FilPage() {
           min-height: 100vh;
           color: white;
           background: transparent;
-          padding-bottom: 150px;
         }
 
         .feedContent {
@@ -174,7 +152,7 @@ export default async function FilPage() {
         .feedHeader {
           display: flex;
           justify-content: space-between;
-          align-items: flex-end;
+          align-items: center;
           gap: 20px;
           margin-bottom: 30px;
           padding-bottom: 24px;
@@ -192,27 +170,29 @@ export default async function FilPage() {
           color: #e43b36;
         }
 
-        .feedSubtitle {
-          margin: 13px 0 0;
-          color: #888;
-          font-size: 13px;
-          line-height: 1.6;
-        }
-
-        .feedCounter {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-end;
-          gap: 5px;
-          color: #777;
-          font: 9px "DM Mono", monospace;
-          letter-spacing: 1px;
-        }
-
-        .feedCounter strong {
+        .publishButton {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          padding: 13px 19px;
+          background: #e43b36;
           color: white;
-          font-size: 20px;
-          font-weight: 500;
+          text-decoration: none;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 1px;
+          transition: background .2s, transform .2s;
+        }
+
+        .publishButton:hover {
+          background: #c92f2a;
+          transform: translateY(-2px);
+        }
+
+        .publishButton span {
+          font-size: 19px;
+          line-height: 12px;
         }
 
         .feedList {
@@ -235,10 +215,6 @@ export default async function FilPage() {
           font-size: 20px;
         }
 
-        .feedEmpty p {
-          font-size: 13px;
-        }
-
         .feedFooter {
           padding: 30px 20px;
           border-top: 1px solid #292929;
@@ -253,11 +229,12 @@ export default async function FilPage() {
           }
 
           .feedHeader {
-            align-items: flex-end;
+            align-items: center;
           }
 
-          .feedSubtitle {
-            max-width: 260px;
+          .publishButton {
+            padding: 11px 13px;
+            font-size: 10px;
           }
         }
       `}</style>
