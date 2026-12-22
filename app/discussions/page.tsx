@@ -110,57 +110,56 @@ export default async function DiscussionsPage() {
             </div>
           ) : (
             <div className="forumsList">
-              {sortedForums.map((forum, index) => (
-                <article className="forumCard" key={forum.id}>
-                  <div className="forumRank">
-                    {String(index + 1).padStart(2, "0")}
-                  </div>
+              {sortedForums.map((forum, index) => {
+                const isOwnForum = user?.id === forum.created_by;
 
-                  <div className="forumInfo">
-                    <Link
-                      href={`/discussions/forum/${forum.id}`}
-                      className="forumName"
-                    >
-                      {forum.name}
-                    </Link>
+                return (
+                  <article className="forumCard" key={forum.id}>
+                    <div className="forumRank">
+                      {String(index + 1).padStart(2, "0")}
+                    </div>
 
-                    {forum.description?.trim() && (
-                      <p className="forumDescription">
-                        {forum.description}
-                      </p>
-                    )}
-
-                    <p className="forumCreator">
-                      Créé par{" "}
-                      <Link href={`/profil/${forum.created_by}`}>
-                        @{usernames.get(forum.created_by) || "Utilisateur"}
+                    <div className="forumInfo">
+                      <Link
+                        href={`/discussions/forum/${forum.id}`}
+                        className="forumName"
+                      >
+                        {forum.name}
                       </Link>
-                    </p>
-                  </div>
 
-                  <div className="forumMembers">
-                    <strong>{memberCounts[forum.id] || 0}</strong>
-                    <span>MEMBRES</span>
-                  </div>
+                      {forum.description?.trim() && (
+                        <p className="forumDescription">
+                          {forum.description}
+                        </p>
+                      )}
 
-                  <div className="forumActions">
-                    <ForumActions
-                      forumId={forum.id}
-                      userId={user?.id || null}
-                      createdBy={forum.created_by}
-                      initialMemberCount={memberCounts[forum.id] || 0}
-                      initiallyJoined={joinedForums.has(forum.id)}
-                    />
+                      <p className="forumCreator">
+                        Créé par{" "}
+                        {isOwnForum ? (
+                          <span className="createdByYou">vous</span>
+                        ) : (
+                          <Link href={`/profil/${forum.created_by}`}>
+                            @{usernames.get(forum.created_by) || "Utilisateur"}
+                          </Link>
+                        )}
+                      </p>
+                    </div>
 
-                    <Link
-                      href={`/discussions/forum/${forum.id}`}
-                      className="openForumLink"
-                    >
-                      OUVRIR <span>→</span>
-                    </Link>
-                  </div>
-                </article>
-              ))}
+                    <div className="forumMembers">
+                      <strong>{memberCounts[forum.id] || 0}</strong>
+                    </div>
+
+                    <div className="forumActions">
+                      <ForumActions
+                        forumId={forum.id}
+                        userId={user?.id || null}
+                        createdBy={forum.created_by}
+                        initiallyJoined={joinedForums.has(forum.id)}
+                      />
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -259,7 +258,7 @@ export default async function DiscussionsPage() {
 
         .forumCard {
           display: grid;
-          grid-template-columns: 38px minmax(0, 1fr) 90px auto;
+          grid-template-columns: 38px minmax(0, 1fr) 65px auto;
           align-items: center;
           gap: 22px;
           padding: 23px 10px;
@@ -316,43 +315,26 @@ export default async function DiscussionsPage() {
           color: white;
         }
 
+        .createdByYou {
+          color: #78aaff;
+        }
+
         .forumMembers {
           display: flex;
-          flex-direction: column;
-          gap: 4px;
-          text-align: center;
+          justify-content: center;
+          align-items: center;
         }
 
         .forumMembers strong {
           color: white;
-          font-size: 19px;
+          font-size: 23px;
           font-weight: 600;
-        }
-
-        .forumMembers span {
-          color: #777;
-          font: 9px "DM Mono", monospace;
-          letter-spacing: 1px;
         }
 
         .forumActions {
           display: flex;
           align-items: center;
           justify-content: flex-end;
-          gap: 18px;
-        }
-
-        .openForumLink {
-          color: white;
-          text-decoration: none;
-          font: 10px "DM Mono", monospace;
-          letter-spacing: 1px;
-          white-space: nowrap;
-        }
-
-        .openForumLink span {
-          color: #e43b36;
-          margin-left: 5px;
         }
 
         .forumsEmpty {
@@ -384,14 +366,14 @@ export default async function DiscussionsPage() {
           }
 
           .forumCard {
-            grid-template-columns: 25px minmax(0, 1fr) 65px;
+            grid-template-columns: 25px minmax(0, 1fr) 45px;
             gap: 12px;
             padding: 20px 4px;
           }
 
           .forumActions {
             grid-column: 2 / -1;
-            justify-content: space-between;
+            justify-content: flex-start;
             padding-top: 8px;
           }
 
@@ -400,7 +382,7 @@ export default async function DiscussionsPage() {
           }
 
           .forumMembers strong {
-            font-size: 17px;
+            font-size: 20px;
           }
         }
       `}</style>
