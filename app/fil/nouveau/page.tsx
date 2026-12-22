@@ -126,11 +126,16 @@ export default function NouveauPostPage() {
       <TopBar isLoggedIn={isLoggedIn} />
 
       <section className="newPostContent">
-        <Link href="/fil" className="backLink">
-          ← RETOUR AU FIL
-        </Link>
+        <div className="pageTop">
+          <Link href="/" className="backLink">
+            ← RETOUR À L'ACCUEIL
+          </Link>
 
-        <p className="eyebrow">ESPACE PUBLIC</p>
+          <p className="limitMessage">
+            <span className="limitDot" />
+            1 PUBLICATION TOUTES LES 5 MIN
+          </p>
+        </div>
 
         <h1>
           Publier<span>.</span>
@@ -185,21 +190,47 @@ export default function NouveauPostPage() {
           padding: 48px 0 90px;
         }
 
+        .pageTop {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 20px;
+          margin-bottom: 48px;
+        }
+
         .backLink {
-          display: inline-block;
-          margin-bottom: 45px;
-          color: #999;
+          color: #e43b36;
           text-decoration: none;
           font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
+          transition: color .2s;
         }
 
         .backLink:hover {
           color: white;
         }
 
+        .limitMessage {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin: 0;
+          color: #aaa;
+          font: 9px "DM Mono", monospace;
+          letter-spacing: .7px;
+          text-align: right;
+        }
+
+        .limitDot {
+          width: 6px;
+          height: 6px;
+          flex-shrink: 0;
+          border-radius: 50%;
+          background: #e43b36;
+        }
+
         h1 {
-          margin: 10px 0 30px;
+          margin: 0 0 30px;
           font-size: clamp(34px, 5vw, 46px);
           line-height: 1;
           letter-spacing: -2px;
@@ -218,19 +249,20 @@ export default function NouveauPostPage() {
           width: 100%;
           min-height: 220px;
           resize: vertical;
-          padding: 17px 0;
-          border: 0;
-          border-bottom: 1px solid #333;
+          padding: 18px;
+          border: 1px solid #333;
+          border-radius: 0;
           outline: none;
-          background: transparent;
+          background: rgba(10, 10, 10, .65);
           color: white;
           font: inherit;
           font-size: 15px;
           line-height: 1.8;
+          transition: border-color .2s;
         }
 
         textarea:focus {
-          border-bottom-color: #777;
+          border-color: #777;
         }
 
         textarea::placeholder {
@@ -291,6 +323,17 @@ export default function NouveauPostPage() {
         @media (max-width: 550px) {
           .newPostContent {
             padding-top: 30px;
+          }
+
+          .pageTop {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 17px;
+            margin-bottom: 38px;
+          }
+
+          .limitMessage {
+            text-align: left;
           }
         }
       `}</style>
