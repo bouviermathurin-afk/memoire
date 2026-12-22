@@ -12,7 +12,7 @@ export default function Connexion() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (loading) return;
@@ -123,12 +123,10 @@ export default function Connexion() {
 
   return (
     <main className="auth">
-      <TopBar />
+      <TopBar isLoggedIn={false} />
 
       <section className="authContent">
-        <h1>
-          {mode === "signup" ? "Créer un compte" : "Connexion"}
-        </h1>
+        <h1>{mode === "signup" ? "Créer un compte" : "Connexion"}</h1>
 
         <form onSubmit={submit}>
           {mode === "signup" && (
