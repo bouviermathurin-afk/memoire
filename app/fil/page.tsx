@@ -90,12 +90,18 @@ export default async function FilPage() {
 
       <section className="feedContent">
         <header className="feedHeader">
-          <div>
+          <div className="feedTitle">
             <p className="eyebrow">ESPACE PUBLIC</p>
             <h1>
               Le fil<span>.</span>
             </h1>
           </div>
+
+          <p className="feedWarning">
+            Le FIL permet d'informer tout le monde.
+            Ce n'est pas un forum : évitez les publications inutiles
+            ou répétitives. Les abus pourront entraîner des sanctions.
+          </p>
 
           <FeedPublishButton
             isLoggedIn={!!user}
@@ -161,10 +167,14 @@ export default async function FilPage() {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 20px;
+          gap: 16px;
           margin-bottom: 30px;
           padding-bottom: 24px;
           border-bottom: 1px solid #292929;
+        }
+
+        .feedTitle {
+          flex-shrink: 0;
         }
 
         .feedHeader h1 {
@@ -176,6 +186,16 @@ export default async function FilPage() {
 
         .feedHeader h1 span {
           color: #e43b36;
+        }
+
+        .feedWarning {
+          flex: 1;
+          max-width: 310px;
+          margin: 0 auto;
+          color: #999;
+          font-size: 10px;
+          line-height: 1.5;
+          text-align: center;
         }
 
         .feedList {
@@ -212,7 +232,18 @@ export default async function FilPage() {
           }
 
           .feedHeader {
-            align-items: center;
+            gap: 10px;
+          }
+
+          .feedHeader h1 {
+            font-size: 38px;
+            letter-spacing: -3px;
+          }
+
+          .feedWarning {
+            max-width: 180px;
+            font-size: 9px;
+            line-height: 1.4;
           }
         }
       `}</style>
