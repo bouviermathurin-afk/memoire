@@ -363,8 +363,6 @@ export default function ProfilPublicContent({
       {mainTab === "forums" ? (
         <section>
           <div className="subTabs">
-            <span className="subTabsLabel">PAR PARTICIPATION</span>
-
             <div className="subTabsButtons">
               <button
                 type="button"
@@ -436,8 +434,6 @@ export default function ProfilPublicContent({
       ) : (
         <section>
           <div className="subTabs">
-            <span className="subTabsLabel">ACTIVITÉ</span>
-
             <div className="subTabsButtons">
               <button
                 type="button"
@@ -545,7 +541,7 @@ export default function ProfilPublicContent({
           min-height: 350px;
         }
 
-        /* ONGLET PRINCIPAL : texte simple, sans encadré */
+        /* ONGLET PRINCIPAL */
 
         .mainTabs {
           display: flex;
@@ -579,24 +575,14 @@ export default function ProfilPublicContent({
           color: white;
         }
 
-        /* SOUS-ONGLETS : placés sous les onglets principaux */
+        /* SOUS-ONGLETS ALIGNÉS À GAUCHE */
 
         .subTabs {
           display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          padding: 10px 14px;
-          margin: 16px 0 22px;
-          border-left: 2px solid #e43b36;
-          background: rgba(255, 255, 255, 0.035);
-        }
-
-        .subTabsLabel {
-          color: #666;
-          font: 9px "DM Mono", monospace;
-          letter-spacing: 1.2px;
-          white-space: nowrap;
+          justify-content: flex-start;
+          padding: 8px 0 12px;
+          margin: 0 0 22px;
+          border-bottom: 1px solid #292929;
         }
 
         .subTabsButtons {
@@ -811,12 +797,6 @@ export default function ProfilPublicContent({
 
           .mainTabs {
             gap: 25px;
-          }
-
-          .subTabs {
-            align-items: flex-start;
-            flex-direction: column;
-            gap: 8px;
           }
 
           .subTabsButtons {
