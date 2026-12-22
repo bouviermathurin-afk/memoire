@@ -8,7 +8,7 @@ import TopBar from "@/components/TopBar";
 
 export default function NouveauPostPage() {
   const router = useRouter();
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
 
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
@@ -65,12 +65,12 @@ export default function NouveauPostPage() {
     return () => clearInterval(interval);
   }, [lastPostAt]);
 
-  const formatTime = (seconds: number) => {
+  function formatTime(seconds: number) {
     const minutes = Math.floor(seconds / 60);
     const secs = seconds % 60;
 
     return `${minutes}:${String(secs).padStart(2, "0")}`;
-  };
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -79,8 +79,8 @@ export default function NouveauPostPage() {
 
     const trimmedContent = content.trim();
 
-    if (trimmedContent.length < 10) {
-      setError("Ta publication doit contenir au moins 10 caractères.");
+    if (!trimmedContent) {
+      setError("Écris quelque chose avant de publier.");
       return;
     }
 
@@ -131,19 +131,13 @@ export default function NouveauPostPage() {
         </Link>
 
         <p className="eyebrow">ESPACE PUBLIC</p>
+
         <h1>
           Publier<span>.</span>
         </h1>
 
-        <p className="intro">
-          Partage une idée, une réflexion ou une actualité avec la communauté.
-        </p>
-
         <form onSubmit={handleSubmit}>
-          <label htmlFor="postContent">TA PUBLICATION</label>
-
           <textarea
-            id="postContent"
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="Qu'as-tu envie de partager ?"
@@ -153,6 +147,7 @@ export default function NouveauPostPage() {
 
           <div className="formMeta">
             <span>{content.length} / 10 000</span>
+
             {remaining > 0 && (
               <span className="cooldown">
                 PROCHAINE PUBLICATION DANS {formatTime(remaining)}
@@ -192,7 +187,7 @@ export default function NouveauPostPage() {
 
         .backLink {
           display: inline-block;
-          margin-bottom: 55px;
+          margin-bottom: 45px;
           color: #999;
           text-decoration: none;
           font: 10px "DM Mono", monospace;
@@ -204,35 +199,18 @@ export default function NouveauPostPage() {
         }
 
         h1 {
-          margin: 12px 0 0;
-          font-size: clamp(42px, 7vw, 65px);
+          margin: 10px 0 30px;
+          font-size: clamp(34px, 5vw, 46px);
           line-height: 1;
-          letter-spacing: -4px;
+          letter-spacing: -2px;
         }
 
         h1 span {
           color: #e43b36;
         }
 
-        .intro {
-          margin: 15px 0 40px;
-          color: #888;
-          font-size: 13px;
-          line-height: 1.7;
-        }
-
         form {
-          padding: 25px;
-          border: 1px solid #292929;
-          background: rgba(15, 15, 15, .9);
-        }
-
-        label {
-          display: block;
-          margin-bottom: 15px;
-          color: #aaa;
-          font: 10px "DM Mono", monospace;
-          letter-spacing: 1px;
+          width: 100%;
         }
 
         textarea {
@@ -240,22 +218,23 @@ export default function NouveauPostPage() {
           width: 100%;
           min-height: 220px;
           resize: vertical;
-          padding: 17px;
-          border: 1px solid #333;
+          padding: 17px 0;
+          border: 0;
+          border-bottom: 1px solid #333;
           outline: none;
-          background: #090909;
+          background: transparent;
           color: white;
           font: inherit;
-          font-size: 14px;
-          line-height: 1.7;
+          font-size: 15px;
+          line-height: 1.8;
         }
 
         textarea:focus {
-          border-color: #777;
+          border-bottom-color: #777;
         }
 
         textarea::placeholder {
-          color: #666;
+          color: #777;
         }
 
         .formMeta {
@@ -312,10 +291,6 @@ export default function NouveauPostPage() {
         @media (max-width: 550px) {
           .newPostContent {
             padding-top: 30px;
-          }
-
-          form {
-            padding: 17px;
           }
         }
       `}</style>
