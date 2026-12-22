@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getUsernameColor } from "@/lib/usernameColor";
 
 type Reply = {
   id: string;
@@ -276,7 +277,11 @@ export default function DiscussionInteractions({
   async function deleteReply(replyId: string) {
     if (!currentUserId || deleting) return;
 
-    if (!window.confirm("Supprimer cette réponse et ses éventuelles sous-réponses ?")) {
+    if (
+      !window.confirm(
+        "Supprimer cette réponse et ses éventuelles sous-réponses ?"
+      )
+    ) {
       return;
     }
 
@@ -361,6 +366,8 @@ export default function DiscussionInteractions({
       (item) => item.parent_id === reply.id
     );
 
+    const isOwnReply = currentUserId === reply.user_id;
+
     return (
       <div
         key={reply.id}
@@ -369,8 +376,18 @@ export default function DiscussionInteractions({
       >
         <article className="replyCard">
           <div className="replyHeader">
-            <Link href={`/profil/${reply.user_id}`}>
-              @{reply.username}
+            <Link
+              href={`/profil/${reply.user_id}`}
+              style={{
+                color: isOwnReply
+                  ? "#4b9fe8"
+                  : getUsernameColor(
+                      currentUserId ?? "",
+                      reply.user_id
+                    ),
+              }}
+            >
+              {isOwnReply ? "VOUS" : `@${reply.username}`}
             </Link>
 
             <span>
@@ -407,7 +424,7 @@ export default function DiscussionInteractions({
               RÉPONDRE
             </button>
 
-            {currentUserId === reply.user_id && (
+            {isOwnReply && (
               <button
                 type="button"
                 className="replyDelete"
@@ -579,8 +596,12 @@ export default function DiscussionInteractions({
         }
 
         .replyHeader a {
-          color: white;
           text-decoration: none;
+          font-weight: 700;
+        }
+
+        .replyHeader a:hover {
+          opacity: .7;
         }
 
         .replyHeader span {
