@@ -452,10 +452,10 @@ export default function CompteMesPublications() {
           color: white;
         }
 
-        /* Réponse : espacement fortement réduit */
+        /* Réponse : proportions proches d'une publication du FIL */
 
         .myReply {
-          padding: 6px 12px;
+          padding: 18px 20px;
           border: 1px solid #292929;
           background: rgba(15, 15, 15, .9);
         }
@@ -464,16 +464,17 @@ export default function CompteMesPublications() {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          gap: 8px;
+          gap: 12px;
           color: #e43b36;
           font: 10px "DM Mono", monospace;
+          letter-spacing: .5px;
         }
 
         .replyActions {
           display: flex;
           flex-direction: column;
           align-items: flex-end;
-          gap: 3px;
+          gap: 5px;
         }
 
         .replyMeta time {
@@ -481,9 +482,10 @@ export default function CompteMesPublications() {
         }
 
         .replyContent {
-          margin: 2px 0 6px;
+          margin: 12px 0 18px;
           color: #eee;
-          line-height: 1.35;
+          font-size: 14px;
+          line-height: 1.7;
           white-space: pre-wrap;
           overflow-wrap: anywhere;
         }
@@ -547,11 +549,12 @@ export default function CompteMesPublications() {
           }
 
           .myReply {
-            padding: 5px 9px;
+            padding: 15px 14px;
           }
 
           .replyContent {
-            margin: 2px 0 5px;
+            margin: 10px 0 15px;
+            font-size: 14px;
           }
         }
       `}</style>
