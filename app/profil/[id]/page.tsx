@@ -1,9 +1,8 @@
-
-import Link from "next/link";
 import FollowButton from "@/components/FollowButton";
 import TopBar from "@/components/TopBar";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import ProfilPublicContent from "./ProfilPublicContent";
 
 export const dynamic = "force-dynamic";
 
@@ -29,17 +28,7 @@ export default async function ProfilPage({ params }: Props) {
     notFound();
   }
 
-  const [
-    { data: posts, error },
-    followersResult,
-    followingResult,
-  ] = await Promise.all([
-    supabase
-      .from("feed_posts")
-      .select("id, user_id, content, created_at")
-      .eq("user_id", id)
-      .order("created_at", { ascending: false }),
-
+  const [followersResult, followingResult] = await Promise.all([
     supabase
       .from("follows")
       .select("id", { count: "exact", head: true })
@@ -50,10 +39,6 @@ export default async function ProfilPage({ params }: Props) {
       .select("id", { count: "exact", head: true })
       .eq("follower_id", id),
   ]);
-
-  const postCount = posts?.length ?? 0;
-  const followersCount = followersResult.count ?? 0;
-  const followingCount = followingResult.count ?? 0;
 
   return (
     <main className="profilePage">
@@ -75,52 +60,24 @@ export default async function ProfilPage({ params }: Props) {
 
         <div className="profileStats">
           <span>
-            <strong>{postCount}</strong> publications
+            <strong>—</strong> publications
           </span>
 
           <span>
-            <strong>{followersCount}</strong> abonnés
+            <strong>{followersResult.count ?? 0}</strong> abonnés
           </span>
 
           <span>
-            <strong>{followingCount}</strong> abonnements
+            <strong>{followingResult.count ?? 0}</strong> abonnements
           </span>
         </div>
       </section>
 
-      <section className="profilePosts">
-        <h2>PUBLICATIONS</h2>
-
-        {error ? (
-          <p className="empty">
-            Impossible de charger les publications.
-          </p>
-        ) : postCount === 0 ? (
-          <p className="empty">
-            Aucune publication pour le moment.
-          </p>
-        ) : (
-          <div className="postList">
-            {posts?.map((post) => (
-              <article className="postCard" key={post.id}>
-                <div className="postMeta">
-                  <span>FIL</span>
-
-                  <time>
-                    {new Date(post.created_at).toLocaleDateString("fr-FR")}
-                  </time>
-                </div>
-
-                <p>{post.content}</p>
-
-                <Link href="/fil" className="postLink">
-                  RETROUVER DANS LE FIL →
-                </Link>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      <ProfilPublicContent
+        profileId={profile.id}
+        profileUsername={profile.username || "Utilisateur"}
+        currentUserId={user?.id ?? null}
+      />
 
       <footer>TRIBUNE.</footer>
 
@@ -174,63 +131,6 @@ export default async function ProfilPage({ params }: Props) {
           margin-right: 4px;
         }
 
-        .profilePosts {
-          padding: 40px 6vw;
-          min-height: 350px;
-        }
-
-        .profilePosts h2 {
-          font-size: 13px;
-          letter-spacing: 2px;
-          margin-bottom: 30px;
-        }
-
-        .empty {
-          color: #999;
-        }
-
-        .postList {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-        }
-
-        .postCard {
-          padding: 24px;
-          border: 1px solid #292929;
-          background: #111;
-        }
-
-        .postMeta {
-          display: flex;
-          justify-content: space-between;
-          gap: 12px;
-          color: #888;
-          font: 10px monospace;
-        }
-
-        .postMeta span {
-          color: #e43b36;
-          letter-spacing: 1px;
-        }
-
-        .postCard p {
-          color: #ddd;
-          font-size: 14px;
-          line-height: 1.8;
-          white-space: pre-wrap;
-          overflow-wrap: anywhere;
-        }
-
-        .postLink {
-          display: inline-block;
-          margin-top: 10px;
-          color: #e43b36;
-          font: 10px monospace;
-          letter-spacing: 1px;
-          text-decoration: none;
-        }
-
         footer {
           padding: 35px 6vw;
           margin-top: 40px;
@@ -240,8 +140,7 @@ export default async function ProfilPage({ params }: Props) {
         }
 
         @media (max-width: 700px) {
-          .profileHeader,
-          .profilePosts {
+          .profileHeader {
             padding-left: 20px;
             padding-right: 20px;
           }
@@ -257,10 +156,6 @@ export default async function ProfilPage({ params }: Props) {
           .profileStats {
             gap: 14px;
             font-size: 10px;
-          }
-
-          .postCard {
-            padding: 18px;
           }
         }
       `}</style>
