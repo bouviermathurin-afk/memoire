@@ -452,10 +452,10 @@ export default function CompteMesPublications() {
           color: white;
         }
 
-        /* Encadré global de la réponse : plus compact */
+        /* Réponse : espacement fortement réduit */
 
         .myReply {
-          padding: 10px 14px;
+          padding: 6px 12px;
           border: 1px solid #292929;
           background: rgba(15, 15, 15, .9);
         }
@@ -464,7 +464,7 @@ export default function CompteMesPublications() {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          gap: 12px;
+          gap: 8px;
           color: #e43b36;
           font: 10px "DM Mono", monospace;
         }
@@ -473,24 +473,22 @@ export default function CompteMesPublications() {
           display: flex;
           flex-direction: column;
           align-items: flex-end;
-          gap: 4px;
+          gap: 3px;
         }
 
         .replyMeta time {
           color: #777;
         }
 
-        /* Texte de ta réponse : marges réduites */
-
         .replyContent {
-          margin: 5px 0 8px;
+          margin: 2px 0 6px;
           color: #eee;
-          line-height: 1.4;
+          line-height: 1.35;
           white-space: pre-wrap;
           overflow-wrap: anywhere;
         }
 
-        /* Publication d'origine : styles conservés */
+        /* Publication d'origine : inchangée */
 
         .originalPost {
           padding: 9px 12px;
@@ -549,11 +547,11 @@ export default function CompteMesPublications() {
           }
 
           .myReply {
-            padding: 8px 10px;
+            padding: 5px 9px;
           }
 
           .replyContent {
-            margin: 4px 0 7px;
+            margin: 2px 0 5px;
           }
         }
       `}</style>
