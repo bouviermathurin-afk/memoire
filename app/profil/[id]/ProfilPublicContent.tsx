@@ -342,7 +342,6 @@ export default function ProfilPublicContent({
 
   return (
     <section className="profileContent">
-      {/* ONGlets PRINCIPAUX */}
       <div className="mainTabs">
         <button
           type="button"
@@ -363,7 +362,6 @@ export default function ProfilPublicContent({
 
       {mainTab === "forums" ? (
         <section>
-          {/* SOUS-ONGLETS FORUMS */}
           <div className="subTabs">
             <span className="subTabsLabel">PAR PARTICIPATION</span>
 
@@ -384,18 +382,6 @@ export default function ProfilPublicContent({
                 MEMBRE <span>{joinedForums.length}</span>
               </button>
             </div>
-          </div>
-
-          <div className="topline">
-            <span>
-              {forumTab === "createur"
-                ? "LES FORUMS CRÉÉS"
-                : "LES FORUMS REJOINTS"}
-            </span>
-
-            <span>
-              {forums.length} FORUM{forums.length > 1 ? "S" : ""}
-            </span>
           </div>
 
           {loading ? (
@@ -449,7 +435,6 @@ export default function ProfilPublicContent({
         </section>
       ) : (
         <section>
-          {/* SOUS-ONGLETS PUBLICATIONS */}
           <div className="subTabs">
             <span className="subTabsLabel">ACTIVITÉ</span>
 
@@ -459,7 +444,7 @@ export default function ProfilPublicContent({
                 className={publicationTab === "publications" ? "active" : ""}
                 onClick={() => setPublicationTab("publications")}
               >
-                PUBLICATIONS
+                PUBLICATIONS <span>{posts.length}</span>
               </button>
 
               <button
@@ -467,7 +452,7 @@ export default function ProfilPublicContent({
                 className={publicationTab === "reponses" ? "active" : ""}
                 onClick={() => setPublicationTab("reponses")}
               >
-                RÉPONSES
+                RÉPONSES <span>{myReplies.length}</span>
               </button>
             </div>
           </div>
@@ -560,60 +545,51 @@ export default function ProfilPublicContent({
           min-height: 350px;
         }
 
-        /* ONGlets PRINCIPAUX */
+        /* ONGLET PRINCIPAL : texte simple, sans encadré */
 
         .mainTabs {
           display: flex;
-          gap: 12px;
-          margin-bottom: 25px;
-          padding-bottom: 15px;
+          align-items: center;
+          gap: 35px;
+          padding: 0;
+          margin: 0;
           border-bottom: 1px solid #333;
         }
 
         .mainTabs button {
           position: relative;
-          padding: 15px 22px;
-          border: 1px solid #333;
-          border-radius: 3px;
-          background: #111;
+          padding: 14px 0;
+          border: 0;
+          border-bottom: 2px solid transparent;
+          margin-bottom: -1px;
+          background: transparent;
           color: #888;
           font: 11px "DM Mono", monospace;
           letter-spacing: 1.2px;
           cursor: pointer;
-          transition: background 0.2s, color 0.2s, border-color 0.2s;
+          transition: color 0.2s;
         }
 
         .mainTabs button.active {
-          border-color: #e43b36;
-          background: #211211;
+          border-bottom-color: #e43b36;
           color: white;
-        }
-
-        .mainTabs button.active::after {
-          position: absolute;
-          right: 0;
-          bottom: -16px;
-          left: 0;
-          height: 2px;
-          background: #e43b36;
-          content: "";
         }
 
         .mainTabs button:hover {
           color: white;
-          border-color: #777;
         }
 
-        /* SOUS-ONGLETS */
+        /* SOUS-ONGLETS : placés sous les onglets principaux */
 
         .subTabs {
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 20px;
-          padding: 0 0 12px;
-          margin-bottom: 8px;
-          border-bottom: 1px solid #292929;
+          padding: 10px 14px;
+          margin: 16px 0 22px;
+          border-left: 2px solid #e43b36;
+          background: rgba(255, 255, 255, 0.035);
         }
 
         .subTabsLabel {
@@ -631,20 +607,28 @@ export default function ProfilPublicContent({
 
         .subTabs button {
           position: relative;
-          padding: 8px 0;
+          padding: 5px 0;
           border: 0;
-          border-bottom: 2px solid transparent;
-          margin-bottom: -13px;
           background: transparent;
           color: #777;
-          font: 10px "DM Mono", monospace;
+          font: 9px "DM Mono", monospace;
           letter-spacing: 1px;
           cursor: pointer;
+          transition: color 0.2s;
         }
 
         .subTabs button.active {
           color: white;
-          border-bottom-color: #e43b36;
+        }
+
+        .subTabs button.active::after {
+          position: absolute;
+          right: 0;
+          bottom: -5px;
+          left: 0;
+          height: 1px;
+          background: #e43b36;
+          content: "";
         }
 
         .subTabs button:hover {
@@ -658,18 +642,6 @@ export default function ProfilPublicContent({
 
         .subTabs button.active span {
           color: #e43b36;
-        }
-
-        .topline {
-          display: flex;
-          justify-content: space-between;
-          gap: 15px;
-          padding: 15px 0;
-          margin-bottom: 10px;
-          border-bottom: 1px solid #292929;
-          color: #888;
-          font: 10px "DM Mono", monospace;
-          letter-spacing: 1px;
         }
 
         .forumsList,
@@ -838,13 +810,7 @@ export default function ProfilPublicContent({
           }
 
           .mainTabs {
-            gap: 8px;
-          }
-
-          .mainTabs button {
-            flex: 1;
-            padding: 13px 10px;
-            font-size: 10px;
+            gap: 25px;
           }
 
           .subTabs {
@@ -855,10 +821,6 @@ export default function ProfilPublicContent({
 
           .subTabsButtons {
             gap: 22px;
-          }
-
-          .subTabs button {
-            margin-bottom: -13px;
           }
 
           .forumCard {
