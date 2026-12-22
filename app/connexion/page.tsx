@@ -1,8 +1,8 @@
-
 "use client";
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import TopBar from "@/components/TopBar";
 
 export default function Connexion() {
   const [email, setEmail] = useState("");
@@ -122,78 +122,155 @@ export default function Connexion() {
   }
 
   return (
-    <main className="auth" style={{ minHeight: "100vh" }}>
-      <header className="top">
-        <a className="brand" href="/">
-          MÉMOIRE<span>.</span>
-        </a>
+    <main className="auth">
+      <TopBar />
 
-        <nav>
-          <a href="/">ACCUEIL</a>
-          <a href="/galerie">GALERIE</a>
-          <a href="/decouvrir">DÉCOUVRIR</a>
-          <a href="/connexion" className="active">CONNEXION</a>
-        </nav>
-      </header>
+      <section className="authContent">
+        <h1>
+          {mode === "signup" ? "Créer un compte" : "Connexion"}
+        </h1>
 
-      <h1>
-        {mode === "signup" ? "Créer un compte" : "Connexion"}
-      </h1>
+        <form onSubmit={submit}>
+          {mode === "signup" && (
+            <input
+              required
+              type="text"
+              minLength={3}
+              maxLength={20}
+              placeholder="Choisis ton pseudo"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+            />
+          )}
 
-      <form onSubmit={submit}>
-        {mode === "signup" && (
           <input
             required
-            type="text"
-            minLength={3}
-            maxLength={20}
-            placeholder="Choisis ton pseudo"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
+            type="email"
+            placeholder="Adresse e-mail"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
           />
-        )}
 
-        <input
-          required
-          type="email"
-          placeholder="Adresse e-mail"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-        />
+          <input
+            required
+            minLength={8}
+            type="password"
+            placeholder="Mot de passe (8 caractères minimum)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={
+              mode === "signup" ? "new-password" : "current-password"
+            }
+          />
 
-        <input
-          required
-          minLength={8}
-          type="password"
-          placeholder="Mot de passe (8 caractères minimum)"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete={
-            mode === "signup" ? "new-password" : "current-password"
-          }
-        />
+          <button className="button" disabled={loading}>
+            {loading ? "CHARGEMENT..." : "CONTINUER"}
+          </button>
+        </form>
 
-        <button className="button" disabled={loading}>
-          {loading ? "CHARGEMENT..." : "CONTINUER"}
+        <button
+          type="button"
+          className="textButton"
+          onClick={() => {
+            setMode(mode === "signup" ? "login" : "signup");
+            setMessage("");
+          }}
+        >
+          {mode === "signup"
+            ? "Déjà inscrit·e ? Connexion"
+            : "Créer un compte"}
         </button>
-      </form>
 
-      <button
-        type="button"
-        className="textButton"
-        onClick={() => {
-          setMode(mode === "signup" ? "login" : "signup");
-          setMessage("");
-        }}
-      >
-        {mode === "signup"
-          ? "Déjà inscrit·e ? Connexion"
-          : "Créer un compte"}
-      </button>
+        <p className="notice">{message}</p>
+      </section>
 
-      <p className="notice">{message}</p>
+      <style jsx>{`
+        .auth {
+          min-height: 100vh;
+          box-sizing: border-box;
+        }
+
+        .authContent {
+          width: min(420px, calc(100% - 40px));
+          margin: 90px auto 60px;
+        }
+
+        h1 {
+          margin: 0 0 35px;
+          color: #eee;
+          font-size: 32px;
+          font-weight: 400;
+        }
+
+        form {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        input {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 15px;
+          border: 1px solid #333;
+          outline: none;
+          background: #111;
+          color: white;
+          font: inherit;
+        }
+
+        input:focus {
+          border-color: #e43b36;
+        }
+
+        .button {
+          padding: 15px;
+          border: 1px solid #e43b36;
+          background: #e43b36;
+          color: white;
+          font: 12px "DM Mono", monospace;
+          cursor: pointer;
+        }
+
+        .button:disabled {
+          opacity: .5;
+          cursor: wait;
+        }
+
+        .textButton {
+          margin-top: 22px;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          color: #aaa;
+          font: 12px "DM Mono", monospace;
+          cursor: pointer;
+        }
+
+        .textButton:hover {
+          color: #e43b36;
+        }
+
+        .notice {
+          min-height: 20px;
+          margin-top: 20px;
+          color: #aaa;
+          font-size: 12px;
+          line-height: 1.6;
+        }
+
+        @media (max-width: 600px) {
+          .authContent {
+            margin-top: 60px;
+          }
+
+          h1 {
+            font-size: 27px;
+          }
+        }
+      `}</style>
     </main>
   );
 }
