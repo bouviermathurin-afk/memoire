@@ -1,7 +1,8 @@
-
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 type Message = {
@@ -17,6 +18,7 @@ type Props = {
   forumId: string;
   currentUserId: string;
   isMember: boolean;
+  isCreator: boolean;
   initialMessages: Message[];
   initialUsernames: Record<string, string>;
 };
@@ -57,11 +59,16 @@ function formatDate(date: string) {
 export default function ForumMessages({
   forumId,
   currentUserId,
-  isMember,
+  isMember: initialIsMember,
+  isCreator,
   initialMessages,
   initialUsernames,
 }: Props) {
   const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
+
+  const [isMember, setIsMember] = useState(initialIsMember);
+  const [membershipLoading, setMembershipLoading] = useState(false);
 
   const [messages, setMessages] = useState<Message[]>(
     [...initialMessages].sort(
@@ -75,6 +82,54 @@ export default function ForumMessages({
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState("");
+
+  async function toggleMembership() {
+    if (!currentUserId || membershipLoading) return;
+
+    setMembershipLoading(true);
+    setError("");
+
+    if (isMember) {
+      if (isCreator) {
+        setError("Le créateur du forum ne peut pas le quitter.");
+        setMembershipLoading(false);
+        return;
+      }
+
+      const { error: leaveError } = await supabase
+        .from("forum_members")
+        .delete()
+        .eq("forum_id", forumId)
+        .eq("user_id", currentUserId);
+
+      if (leaveError) {
+        setError(leaveError.message);
+        setMembershipLoading(false);
+        return;
+      }
+
+      setIsMember(false);
+      setContent("");
+    } else {
+      const { error: joinError } = await supabase
+        .from("forum_members")
+        .insert({
+          forum_id: forumId,
+          user_id: currentUserId,
+        });
+
+      if (joinError) {
+        setError(joinError.message);
+        setMembershipLoading(false);
+        return;
+      }
+
+      setIsMember(true);
+    }
+
+    setMembershipLoading(false);
+    router.refresh();
+  }
 
   async function sendMessage() {
     const text = content.trim();
@@ -139,6 +194,42 @@ export default function ForumMessages({
 
   return (
     <section className="messagesSection">
+      <div className="membershipBar">
+        <div className="membershipText">
+          {isMember ? (
+            <>
+              <strong>Tu fais partie de ce forum.</strong>
+              <span>Tu peux participer à la discussion.</span>
+            </>
+          ) : (
+            <>
+              <strong>Tu dois rejoindre ce forum pour pouvoir écrire.</strong>
+              <span>Tu peux consulter librement les messages.</span>
+            </>
+          )}
+        </div>
+
+        {currentUserId ? (
+          <button
+            className={isMember ? "leaveButton" : "joinButton"}
+            onClick={() => void toggleMembership()}
+            disabled={membershipLoading || (isMember && isCreator)}
+          >
+            {membershipLoading
+              ? "..."
+              : isMember
+                ? isCreator
+                  ? "CRÉATEUR"
+                  : "QUITTER"
+                : "REJOINDRE"}
+          </button>
+        ) : (
+          <Link href="/connexion" className="joinButton">
+            SE CONNECTER
+          </Link>
+        )}
+      </div>
+
       <div className="messagesHeader">
         <h2>MESSAGES</h2>
         <span>{messages.length} messages</span>
@@ -245,6 +336,76 @@ export default function ForumMessages({
       <style jsx>{`
         .messagesSection {
           padding-bottom: 110px;
+        }
+
+        .membershipBar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 18px;
+          margin: 25px 0;
+          padding: 17px;
+          border: 1px solid #333;
+          background: #111;
+        }
+
+        .membershipText {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+          min-width: 0;
+          color: #aaa;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .membershipText strong {
+          color: #eee;
+          font-size: 13px;
+        }
+
+        .membershipText span {
+          color: #888;
+        }
+
+        .joinButton,
+        .leaveButton {
+          display: inline-flex;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: center;
+          min-height: 39px;
+          padding: 0 17px;
+          border: 1px solid #e43b36;
+          border-radius: 3px;
+          background: #e43b36;
+          color: white;
+          text-decoration: none;
+          font: 11px monospace;
+          letter-spacing: 1px;
+          cursor: pointer;
+          transition: background .2s, color .2s;
+        }
+
+        .joinButton:hover {
+          background: #c92f2a;
+        }
+
+        .leaveButton {
+          border-color: #555;
+          background: transparent;
+          color: #aaa;
+        }
+
+        .leaveButton:hover {
+          border-color: #e43b36;
+          color: #ff7777;
+        }
+
+        .joinButton:disabled,
+        .leaveButton:disabled {
+          opacity: .5;
+          cursor: not-allowed;
         }
 
         .messagesHeader {
@@ -406,6 +567,16 @@ export default function ForumMessages({
         }
 
         @media (max-width: 600px) {
+          .membershipBar {
+            align-items: flex-start;
+            flex-direction: column;
+          }
+
+          .joinButton,
+          .leaveButton {
+            width: 100%;
+          }
+
           .composer {
             padding: 10px;
             gap: 8px;
