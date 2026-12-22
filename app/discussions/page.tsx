@@ -33,7 +33,7 @@ export default async function DiscussionsPage({ searchParams }: Props) {
     .select("id, name, description, created_by, created_at");
 
   if (search) {
-    forumsQuery = forumsQuery.ilike("name", `%${search}%`);
+    forumsQuery = forumsQuery.ilike("name", `${search}%`);
   }
 
   const { data: forums, error } = await forumsQuery;
