@@ -1,10 +1,10 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import TopBar from "@/components/TopBar";
 
 export default function NouveauForumPage() {
   const router = useRouter();
@@ -94,18 +94,7 @@ export default function NouveauForumPage() {
 
   return (
     <main className="newForumPage">
-      <header className="top">
-        <Link className="brand" href="/">
-          TRIBUNE<span>.</span>
-        </Link>
-
-        <nav>
-          <Link href="/">ACCUEIL</Link>
-          <Link href="/discussions">DISCUSSIONS</Link>
-          <Link href="/fil">FIL</Link>
-          <Link href="/compte">MON COMPTE</Link>
-        </nav>
-      </header>
+      <TopBar isLoggedIn={true} />
 
       <section className="newForumContent">
         <Link href="/discussions" className="backLink">
@@ -113,7 +102,9 @@ export default function NouveauForumPage() {
         </Link>
 
         <p className="eyebrow">ESPACE COLLECTIF</p>
-        <h1>Créer un forum<span>.</span></h1>
+        <h1>
+          Créer un forum<span>.</span>
+        </h1>
 
         <p className="introText">
           Ouvre un espace pour rassembler des membres et échanger autour d'un sujet.
@@ -188,8 +179,7 @@ export default function NouveauForumPage() {
           letter-spacing: -4px;
         }
 
-        h1 span,
-        .brand span {
+        h1 span {
           color: #e43b36;
         }
 
