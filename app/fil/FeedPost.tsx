@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getUsernameColor } from "@/lib/usernameColor";
 
 type Reply = {
   id: string;
@@ -30,31 +31,6 @@ type Props = {
   initialReplies: Reply[];
   usernames: Record<string, string>;
 };
-
-const USER_COLORS = [
-  "#e87979",
-  "#e5ad65",
-  "#8bc98b",
-  "#78b9df",
-  "#b99ae8",
-  "#e58bc4",
-  "#82c9c0",
-  "#d1b76e",
-  "#91a9e8",
-  "#d99572",
-  "#a8c77d",
-  "#c49ae0",
-];
-
-function getUsernameColor(userId: string) {
-  let hash = 0;
-
-  for (let i = 0; i < userId.length; i++) {
-    hash = (hash * 31 + userId.charCodeAt(i)) | 0;
-  }
-
-  return USER_COLORS[Math.abs(hash) % USER_COLORS.length];
-}
 
 function TextWithHashtags({ content }: { content: string }) {
   const parts = content.split(/(#[\p{L}\p{N}_]+)/gu);
@@ -116,8 +92,6 @@ export default function FeedPost({
   const [error, setError] = useState("");
 
   const isOwnPost = currentUserId === post.user_id;
-
-  const postUsernameColor = getUsernameColor(post.user_id);
 
   async function toggleLike() {
     if (!currentUserId) {
@@ -238,7 +212,9 @@ export default function FeedPost({
           href={`/profil/${post.user_id}`}
           className={`postAuthor ${isOwnPost ? "ownAuthor" : ""}`}
           style={{
-            color: isOwnPost ? "#e43b36" : postUsernameColor,
+            color: isOwnPost
+              ? "#4b9fe8"
+              : getUsernameColor(post.user_id),
           }}
         >
           {isOwnPost ? "VOUS" : `@${username}`}
@@ -300,7 +276,7 @@ export default function FeedPost({
                   className="replyAuthor"
                   style={{
                     color: isOwnReply
-                      ? "#e43b36"
+                      ? "#4b9fe8"
                       : getUsernameColor(reply.user_id),
                   }}
                 >
@@ -360,9 +336,12 @@ export default function FeedPost({
           gap: 12px;
         }
 
-        .postAuthor {
+        .postAuthor,
+        .postAuthor:hover,
+        .postAuthor:focus,
+        .postAuthor:visited {
           font: 12px "DM Mono", monospace;
-          text-decoration: none;
+          text-decoration: none !important;
           font-weight: 700;
           transition: opacity .2s;
         }
@@ -436,10 +415,13 @@ export default function FeedPost({
           background: #191919;
         }
 
-        .replyAuthor {
+        .replyAuthor,
+        .replyAuthor:hover,
+        .replyAuthor:focus,
+        .replyAuthor:visited {
           font: 11px "DM Mono", monospace;
           font-weight: 700;
-          text-decoration: none;
+          text-decoration: none !important;
           transition: opacity .2s;
         }
 
