@@ -89,6 +89,7 @@ export default function FeedPost({
   const [showReplies, setShowReplies] = useState(false);
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const isOwnPost = currentUserId === post.user_id;
@@ -180,6 +181,35 @@ export default function FeedPost({
     setLoading(false);
   }
 
+  async function deleteReply(replyId: string) {
+    if (!currentUserId || deletingReplyId) return;
+
+    if (!window.confirm("Supprimer cette réponse ?")) {
+      return;
+    }
+
+    setDeletingReplyId(replyId);
+    setError("");
+
+    const { error } = await supabase
+      .from("feed_replies")
+      .delete()
+      .eq("id", replyId)
+      .eq("user_id", currentUserId);
+
+    if (error) {
+      setError("Impossible de supprimer cette réponse.");
+      setDeletingReplyId(null);
+      return;
+    }
+
+    setReplies((current) =>
+      current.filter((reply) => reply.id !== replyId)
+    );
+
+    setDeletingReplyId(null);
+  }
+
   async function deletePost() {
     if (!currentUserId || deleting) return;
 
@@ -208,20 +238,19 @@ export default function FeedPost({
   return (
     <article className="feedPost">
       <div className="postHeader">
-        <Link
-          href={`/profil/${post.user_id}`}
-          className={`postAuthor ${isOwnPost ? "ownAuthor" : ""}`}
-          style={{
-            color: isOwnPost
-              ? "#4b9fe8"
-              : getUsernameColor(currentUserId ?? "", post.user_id),
-            textDecoration: "none",
-            borderBottom: "none",
-            boxShadow: "none",
-          }}
-        >
-          {isOwnPost ? "VOUS" : `@${username}`}
-        </Link>
+        {isOwnPost ? (
+          <span className="postAuthor ownAuthor">VOUS</span>
+        ) : (
+          <Link
+            href={`/profil/${post.user_id}`}
+            className="postAuthor"
+            style={{
+              color: getUsernameColor(currentUserId ?? "", post.user_id),
+            }}
+          >
+            @{username}
+          </Link>
+        )}
 
         <time>
           {new Date(post.created_at).toLocaleDateString("fr-FR", {
@@ -271,37 +300,50 @@ export default function FeedPost({
         <div className="repliesArea">
           {replies.map((reply) => {
             const isOwnReply = currentUserId === reply.user_id;
+            const isDeletingThisReply = deletingReplyId === reply.id;
 
             return (
               <div className="replyItem" key={reply.id}>
-                <Link
-                  href={`/profil/${reply.user_id}`}
-                  className="replyAuthor"
-                  style={{
-                    color: isOwnReply
-                      ? "#4b9fe8"
-                      : getUsernameColor(
+                <div className="replyHeader">
+                  {isOwnReply ? (
+                    <span className="replyAuthor ownAuthor">VOUS</span>
+                  ) : (
+                    <Link
+                      href={`/profil/${reply.user_id}`}
+                      className="replyAuthor"
+                      style={{
+                        color: getUsernameColor(
                           currentUserId ?? "",
                           reply.user_id
                         ),
-                    textDecoration: "none",
-                    borderBottom: "none",
-                    boxShadow: "none",
-                  }}
-                >
-                  {isOwnReply ? "VOUS" : `@${reply.username}`}
-                </Link>
+                      }}
+                    >
+                      @{reply.username}
+                    </Link>
+                  )}
+
+                  <time>
+                    {new Date(reply.created_at).toLocaleDateString("fr-FR", {
+                      day: "2-digit",
+                      month: "short",
+                    })}
+                  </time>
+                </div>
 
                 <p>
                   <TextWithHashtags content={reply.content} />
                 </p>
 
-                <time>
-                  {new Date(reply.created_at).toLocaleDateString("fr-FR", {
-                    day: "2-digit",
-                    month: "short",
-                  })}
-                </time>
+                {isOwnReply && (
+                  <button
+                    type="button"
+                    className="deleteReply"
+                    onClick={() => deleteReply(reply.id)}
+                    disabled={!!deletingReplyId}
+                  >
+                    {isDeletingThisReply ? "SUPPRESSION..." : "SUPPRIMER"}
+                  </button>
+                )}
               </div>
             );
           })}
@@ -385,11 +427,13 @@ export default function FeedPost({
         }
 
         .ownAuthor {
+          color: #4b9fe8;
           letter-spacing: 1px;
+          cursor: default;
         }
 
         .postHeader time,
-        .replyItem time {
+        .replyHeader time {
           color: #777;
           font: 10px "DM Mono", monospace;
         }
@@ -448,12 +492,39 @@ export default function FeedPost({
           background: #191919;
         }
 
+        .replyHeader {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+
         .replyItem p {
           margin: 8px 0;
           color: #ccc;
           line-height: 1.7;
           white-space: pre-wrap;
           overflow-wrap: anywhere;
+        }
+
+        .deleteReply {
+          display: block;
+          margin: 8px 0 0 auto;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          color: #c66b65;
+          font: 10px "DM Mono", monospace;
+          cursor: pointer;
+        }
+
+        .deleteReply:hover {
+          color: #e43b36;
+        }
+
+        .deleteReply:disabled {
+          opacity: .5;
+          cursor: wait;
         }
 
         .replyForm {
