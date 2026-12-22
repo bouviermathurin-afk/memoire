@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import ForumActions from "./ForumActions";
 import ParallaxBackground from "@/components/ParallaxBackground";
+import TopBar from "@/components/TopBar";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export default async function DiscussionsPage() {
     .order("created_at", { ascending: false });
 
   const forumIds = (forums || []).map((forum) => forum.id);
+
   const creatorIds = [
     ...new Set((forums || []).map((forum) => forum.created_by)),
   ];
@@ -46,10 +48,12 @@ export default async function DiscussionsPage() {
             .from("profiles")
             .select("id, username")
             .in("id", creatorIds),
+
           supabase
             .from("forum_members")
             .select("forum_id, user_id")
             .in("forum_id", forumIds),
+
           supabase
             .from("forum_likes")
             .select("forum_id, user_id")
@@ -89,31 +93,16 @@ export default async function DiscussionsPage() {
       <ParallaxBackground image="/fond-publier.jpg" />
 
       <div className="forumsForeground">
-        <header className="top">
-          <Link className="brand" href="/">
-            TRIBUNE<span>.</span>
-          </Link>
-
-          <nav>
-            <Link href="/">ACCUEIL</Link>
-            <Link href="/discussions" className="active">
-              DISCUSSIONS
-            </Link>
-            <Link href="/fil">FIL</Link>
-            {user ? (
-              <Link href="/compte">MON COMPTE</Link>
-            ) : (
-              <Link href="/connexion">CONNEXION</Link>
-            )}
-          </nav>
-        </header>
+        <TopBar isLoggedIn={!!user} />
 
         <section className="forumsIntro">
           <div>
             <p className="eyebrow">ESPACES COLLECTIFS</p>
+
             <h1>
               Les forums<span>.</span>
             </h1>
+
             <p className="forumsSubtitle">
               Créez des espaces, rejoignez des groupes et échangez librement.
             </p>
@@ -154,6 +143,7 @@ export default async function DiscussionsPage() {
                 <article className="forumCard" key={forum.id}>
                   <div className="forumCardTop">
                     <span className="forumLabel">FORUM</span>
+
                     <span className="forumDate">
                       {formatDate(forum.created_at)}
                     </span>
@@ -237,8 +227,7 @@ export default async function DiscussionsPage() {
           letter-spacing: -4px;
         }
 
-        .forumsIntro h1 span,
-        .brand span {
+        .forumsIntro h1 span {
           color: #e43b36;
         }
 
