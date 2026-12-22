@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -214,7 +215,7 @@ export default function FeedPost({
           style={{
             color: isOwnPost
               ? "#4b9fe8"
-              : getUsernameColor(post.user_id),
+              : getUsernameColor(currentUserId ?? "", post.user_id),
           }}
         >
           {isOwnPost ? "VOUS" : `@${username}`}
@@ -277,7 +278,10 @@ export default function FeedPost({
                   style={{
                     color: isOwnReply
                       ? "#4b9fe8"
-                      : getUsernameColor(reply.user_id),
+                      : getUsernameColor(
+                          currentUserId ?? "",
+                          reply.user_id
+                        ),
                   }}
                 >
                   {isOwnReply ? "VOUS" : `@${reply.username}`}
@@ -308,7 +312,10 @@ export default function FeedPost({
                 required
               />
 
-              <button type="submit" disabled={loading || !replyContent.trim()}>
+              <button
+                type="submit"
+                disabled={loading || !replyContent.trim()}
+              >
                 {loading ? "ENVOI..." : "RÉPONDRE →"}
               </button>
             </form>
