@@ -25,13 +25,23 @@ type Like = {
   user_id: string;
 };
 
+type ReplyWithPost = Reply & {
+  post: Post;
+  postUsername: string;
+};
+
 export default function CompteMesPublications() {
   const [supabase] = useState(() => createClient());
+
+  const [sousOnglet, setSousOnglet] = useState<
+    "publications" | "reponses"
+  >("publications");
 
   const [userId, setUserId] = useState<string | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [likes, setLikes] = useState<Like[]>([]);
   const [replies, setReplies] = useState<Reply[]>([]);
+  const [myReplies, setMyReplies] = useState<ReplyWithPost[]>([]);
   const [usernames, setUsernames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -57,64 +67,103 @@ export default function CompteMesPublications() {
 
       setUserId(user.id);
 
-      const { data: postData, error: postError } = await supabase
-        .from("feed_posts")
-        .select("id, user_id, content, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
+      const [
+        { data: postData, error: postError },
+        { data: myReplyData, error: replyError },
+      ] = await Promise.all([
+        supabase
+          .from("feed_posts")
+          .select("id, user_id, content, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+
+        supabase
+          .from("feed_replies")
+          .select("id, post_id, user_id, content, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+      ]);
 
       if (cancelled) return;
 
-      if (postError) {
+      if (postError || replyError) {
         setError("Impossible de charger tes publications.");
         setLoading(false);
         return;
       }
 
       const loadedPosts = (postData || []) as Post[];
-
       setPosts(loadedPosts);
 
-      if (loadedPosts.length === 0) {
+      const loadedMyReplies = myReplyData || [];
+      const postIds = loadedPosts.map((post) => post.id);
+
+      const allPostIds = [
+        ...new Set([
+          ...postIds,
+          ...loadedMyReplies.map((reply) => reply.post_id),
+        ]),
+      ];
+
+      if (allPostIds.length === 0) {
         setLoading(false);
         return;
       }
 
-      const postIds = loadedPosts.map((post) => post.id);
-
       const [
         { data: likeData },
         { data: replyData },
+        { data: allPostsData },
       ] = await Promise.all([
-        supabase
-          .from("feed_post_likes")
-          .select("post_id, user_id")
-          .in("post_id", postIds),
+        postIds.length
+          ? supabase
+              .from("feed_post_likes")
+              .select("post_id, user_id")
+              .in("post_id", postIds)
+          : Promise.resolve({ data: [] }),
+
+        postIds.length
+          ? supabase
+              .from("feed_replies")
+              .select("id, post_id, user_id, content, created_at")
+              .in("post_id", postIds)
+              .order("created_at", { ascending: true })
+          : Promise.resolve({ data: [] }),
 
         supabase
-          .from("feed_replies")
-          .select("id, post_id, user_id, content, created_at")
-          .in("post_id", postIds)
-          .order("created_at", { ascending: true }),
+          .from("feed_posts")
+          .select("id, user_id, content, created_at")
+          .in("id", allPostIds),
       ]);
 
       if (cancelled) return;
 
       const loadedLikes = (likeData || []) as Like[];
-
       const loadedReplies = replyData || [];
+      const allPosts = (allPostsData || []) as Post[];
 
       setLikes(loadedLikes);
+      setReplies(
+        loadedReplies.map((reply) => ({
+          ...reply,
+          username: reply.user_id === user.id
+            ? "Vous"
+            : "Utilisateur",
+        }))
+      );
 
-      const replyUserIds = [
-        ...new Set(loadedReplies.map((reply) => reply.user_id)),
+      const profileIds = [
+        ...new Set([
+          ...allPosts.map((post) => post.user_id),
+          ...loadedReplies.map((reply) => reply.user_id),
+        ]),
       ];
 
-      const { data: profiles } = replyUserIds.length
+      const { data: profiles } = profileIds.length
         ? await supabase
             .from("profiles")
             .select("id, username")
-            .in("id", replyUserIds)
+            .in("id", profileIds)
         : { data: [] };
 
       if (cancelled) return;
@@ -129,11 +178,25 @@ export default function CompteMesPublications() {
 
       setUsernames(names);
 
-      setReplies(
-        loadedReplies.map((reply) => ({
-          ...reply,
-          username: names[reply.user_id] || "Utilisateur",
-        }))
+      const postsById = new Map(
+        allPosts.map((post) => [post.id, post])
+      );
+
+      setMyReplies(
+        loadedMyReplies
+          .map((reply) => {
+            const parentPost = postsById.get(reply.post_id);
+
+            if (!parentPost) return null;
+
+            return {
+              ...reply,
+              username: "Vous",
+              post: parentPost,
+              postUsername: names[parentPost.user_id] || "Utilisateur",
+            };
+          })
+          .filter((reply): reply is ReplyWithPost => reply !== null)
       );
 
       setLoading(false);
@@ -146,88 +209,106 @@ export default function CompteMesPublications() {
     };
   }, [supabase]);
 
-  if (loading) {
-    return (
-      <div className="publicationsState">
-        CHARGEMENT DE TES PUBLICATIONS...
-        <style jsx>{`
-          .publicationsState {
-            padding: 45px 20px;
-            color: #888;
-            text-align: center;
-            font: 11px "DM Mono", monospace;
-          }
-        `}</style>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="publicationsState error">
-        {error}
-        <style jsx>{`
-          .publicationsState {
-            padding: 45px 20px;
-            text-align: center;
-            font-size: 13px;
-          }
-
-          .error {
-            color: #ff7770;
-          }
-        `}</style>
-      </div>
-    );
-  }
-
   return (
     <section className="myPublications">
-      <div className="sectionHeading">
-        <div>
-          <p className="eyebrow">ESPACE PERSONNEL</p>
-          <h2>Mes publications<span>.</span></h2>
-        </div>
+      <div className="subTabs">
+        <button
+          type="button"
+          className={sousOnglet === "publications" ? "selected" : ""}
+          onClick={() => setSousOnglet("publications")}
+        >
+          MES PUBLICATIONS
+        </button>
 
-        <p className="publicationCount">
-          {posts.length} PUBLICATION{posts.length > 1 ? "S" : ""}
-        </p>
+        <button
+          type="button"
+          className={sousOnglet === "reponses" ? "selected" : ""}
+          onClick={() => setSousOnglet("reponses")}
+        >
+          MES RÉPONSES
+        </button>
       </div>
 
-      {posts.length === 0 ? (
-        <div className="emptyPublications">
-          <h3>Tu n'as pas encore publié.</h3>
-          <p>
-            Tes publications dans le FIL apparaîtront ici.
-          </p>
-          <a href="/fil/nouveau">ÉCRIRE UNE PUBLICATION →</a>
+      {loading ? (
+        <p className="stateMessage">CHARGEMENT...</p>
+      ) : error ? (
+        <p className="errorMessage">{error}</p>
+      ) : sousOnglet === "publications" ? (
+        posts.length === 0 ? (
+          <div className="emptyState">
+            <h3>Tu n'as pas encore publié.</h3>
+            <p>Tes publications dans le FIL apparaîtront ici.</p>
+            <a href="/fil/nouveau">ÉCRIRE UNE PUBLICATION →</a>
+          </div>
+        ) : (
+          <div className="publicationList">
+            {posts.map((post) => {
+              const postLikes = likes.filter(
+                (like) => like.post_id === post.id
+              );
+
+              const postReplies = replies.filter(
+                (reply) => reply.post_id === post.id
+              );
+
+              return (
+                <FeedPost
+                  key={post.id}
+                  post={post}
+                  username="Vous"
+                  currentUserId={userId}
+                  initialLikeCount={postLikes.length}
+                  initiallyLiked={postLikes.some(
+                    (like) => like.user_id === userId
+                  )}
+                  initialReplies={postReplies}
+                  usernames={usernames}
+                />
+              );
+            })}
+          </div>
+        )
+      ) : myReplies.length === 0 ? (
+        <div className="emptyState">
+          <h3>Tu n'as pas encore répondu.</h3>
+          <p>Tes réponses aux publications apparaîtront ici.</p>
+          <a href="/fil">DÉCOUVRIR LE FIL →</a>
         </div>
       ) : (
-        <div className="publicationList">
-          {posts.map((post) => {
-            const postLikes = likes.filter(
-              (like) => like.post_id === post.id
-            );
+        <div className="replyList">
+          {myReplies.map((reply) => (
+            <article className="myReply" key={reply.id}>
+              <div className="replyMeta">
+                <span>TA RÉPONSE</span>
+                <time>
+                  {new Date(reply.created_at).toLocaleDateString("fr-FR", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </time>
+              </div>
 
-            const postReplies = replies.filter(
-              (reply) => reply.post_id === post.id
-            );
+              <p className="replyContent">{reply.content}</p>
 
-            return (
-              <FeedPost
-                key={post.id}
-                post={post}
-                username="Vous"
-                currentUserId={userId}
-                initialLikeCount={postLikes.length}
-                initiallyLiked={postLikes.some(
-                  (like) => like.user_id === userId
-                )}
-                initialReplies={postReplies}
-                usernames={usernames}
-              />
-            );
-          })}
+              <div className="originalPost">
+                <p className="originalLabel">PUBLICATION D'ORIGINE</p>
+                <p className="originalAuthor">
+                  @{reply.postUsername}
+                </p>
+                <p className="originalContent">
+                  {reply.post.content}
+                </p>
+              </div>
+
+              <a
+                href={`/fil#post-${reply.post_id}`}
+                className="viewPost"
+              >
+                VOIR LA PUBLICATION →
+              </a>
+            </article>
+          ))}
         </div>
       )}
 
@@ -236,83 +317,157 @@ export default function CompteMesPublications() {
           width: 100%;
         }
 
-        .sectionHeading {
+        .subTabs {
           display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          gap: 20px;
+          gap: 28px;
           margin-bottom: 25px;
-          padding-bottom: 18px;
-          border-bottom: 1px solid #292929;
+          border-bottom: 1px solid #333;
         }
 
-        .eyebrow {
-          margin: 0 0 10px;
-          color: #999;
-          font: 10px "DM Mono", monospace;
-          letter-spacing: 1px;
-        }
-
-        h2 {
-          margin: 0;
-          color: white;
-          font-size: clamp(26px, 4vw, 36px);
-          letter-spacing: -1.5px;
-        }
-
-        h2 span {
-          color: #e43b36;
-        }
-
-        .publicationCount {
-          margin: 0;
+        .subTabs button {
+          position: relative;
+          padding: 14px 0;
+          border: 0;
+          background: transparent;
           color: #888;
           font: 10px "DM Mono", monospace;
-          white-space: nowrap;
+          letter-spacing: 1px;
+          cursor: pointer;
         }
 
-        .publicationList {
+        .subTabs button:hover,
+        .subTabs button.selected {
+          color: white;
+        }
+
+        .subTabs button.selected::after {
+          content: "";
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: -1px;
+          height: 2px;
+          background: #e43b36;
+        }
+
+        .publicationList,
+        .replyList {
           display: flex;
           flex-direction: column;
           gap: 12px;
         }
 
-        .emptyPublications {
-          padding: 55px 20px;
+        .stateMessage,
+        .errorMessage {
+          padding: 40px 15px;
+          color: #888;
+          text-align: center;
+          font: 11px "DM Mono", monospace;
+        }
+
+        .errorMessage {
+          color: #ff7770;
+        }
+
+        .emptyState {
+          padding: 50px 20px;
           border: 1px solid #292929;
           background: rgba(15, 15, 15, .9);
           text-align: center;
         }
 
-        .emptyPublications h3 {
+        .emptyState h3 {
           margin: 0 0 12px;
           color: white;
-          font-size: 20px;
+          font-size: 19px;
         }
 
-        .emptyPublications p {
+        .emptyState p {
           margin: 0 0 22px;
           color: #999;
           font-size: 13px;
           line-height: 1.7;
         }
 
-        .emptyPublications a {
+        .emptyState a,
+        .viewPost {
           color: #e43b36;
           font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
           text-decoration: none;
         }
 
-        .emptyPublications a:hover {
+        .emptyState a:hover,
+        .viewPost:hover {
           color: white;
         }
 
+        .myReply {
+          padding: 20px;
+          border: 1px solid #292929;
+          background: rgba(15, 15, 15, .9);
+        }
+
+        .replyMeta {
+          display: flex;
+          justify-content: space-between;
+          gap: 12px;
+          color: #e43b36;
+          font: 10px "DM Mono", monospace;
+        }
+
+        .replyMeta time {
+          color: #777;
+        }
+
+        .replyContent {
+          margin: 18px 0;
+          color: #eee;
+          line-height: 1.8;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+
+        .originalPost {
+          padding: 14px;
+          border-left: 2px solid #444;
+          background: #191919;
+        }
+
+        .originalLabel {
+          margin: 0 0 10px;
+          color: #777;
+          font: 9px "DM Mono", monospace;
+          letter-spacing: 1px;
+        }
+
+        .originalAuthor {
+          margin: 0 0 8px;
+          color: #aaa;
+          font: 11px "DM Mono", monospace;
+        }
+
+        .originalContent {
+          margin: 0;
+          color: #bbb;
+          font-size: 13px;
+          line-height: 1.7;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+
+        .viewPost {
+          display: inline-block;
+          margin-top: 16px;
+        }
+
         @media (max-width: 550px) {
-          .sectionHeading {
-            align-items: flex-start;
-            flex-direction: column;
-            gap: 12px;
+          .subTabs {
+            gap: 20px;
+          }
+
+          .subTabs button {
+            font-size: 9px;
           }
         }
       `}</style>
