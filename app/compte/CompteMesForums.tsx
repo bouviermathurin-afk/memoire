@@ -27,7 +27,7 @@ type ForumCard = {
 
 type SousOnglet = "createur" | "membre";
 
-export default function ComptePublications() {
+export default function CompteMesForums() {
   const [forumsCrees, setForumsCrees] = useState<ForumCard[]>([]);
   const [forumsRejoints, setForumsRejoints] = useState<ForumCard[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
