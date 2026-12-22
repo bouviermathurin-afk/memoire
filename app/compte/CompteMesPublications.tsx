@@ -45,6 +45,7 @@ export default function CompteMesPublications() {
   const [usernames, setUsernames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,9 +147,8 @@ export default function CompteMesPublications() {
       setReplies(
         loadedReplies.map((reply) => ({
           ...reply,
-          username: reply.user_id === user.id
-            ? "Vous"
-            : "Utilisateur",
+          username:
+            reply.user_id === user.id ? "Vous" : "Utilisateur",
         }))
       );
 
@@ -209,6 +209,41 @@ export default function CompteMesPublications() {
     };
   }, [supabase]);
 
+  async function deleteReply(replyId: string) {
+    if (!userId || deletingReplyId) return;
+
+    const confirmed = window.confirm(
+      "Veux-tu vraiment supprimer cette réponse ? Cette action est définitive."
+    );
+
+    if (!confirmed) return;
+
+    setDeletingReplyId(replyId);
+    setError("");
+
+    const { error: deleteError } = await supabase
+      .from("feed_replies")
+      .delete()
+      .eq("id", replyId)
+      .eq("user_id", userId);
+
+    if (deleteError) {
+      setError("Impossible de supprimer cette réponse.");
+      setDeletingReplyId(null);
+      return;
+    }
+
+    setMyReplies((current) =>
+      current.filter((reply) => reply.id !== replyId)
+    );
+
+    setReplies((current) =>
+      current.filter((reply) => reply.id !== replyId)
+    );
+
+    setDeletingReplyId(null);
+  }
+
   return (
     <section className="myPublications">
       <div className="subTabs">
@@ -231,7 +266,7 @@ export default function CompteMesPublications() {
 
       {loading ? (
         <p className="stateMessage">CHARGEMENT...</p>
-      ) : error ? (
+      ) : error && myReplies.length === 0 && posts.length === 0 ? (
         <p className="errorMessage">{error}</p>
       ) : sousOnglet === "publications" ? (
         posts.length === 0 ? (
@@ -275,41 +310,49 @@ export default function CompteMesPublications() {
           <a href="/fil">DÉCOUVRIR LE FIL →</a>
         </div>
       ) : (
-        <div className="replyList">
-          {myReplies.map((reply) => (
-            <article className="myReply" key={reply.id}>
-              <div className="replyMeta">
-                <span>TA RÉPONSE</span>
-                <time>
-                  {new Date(reply.created_at).toLocaleDateString("fr-FR", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </time>
-              </div>
+        <>
+          {error && <p className="errorMessage">{error}</p>}
 
-              <p className="replyContent">{reply.content}</p>
+          <div className="replyList">
+            {myReplies.map((reply) => (
+              <article className="myReply" key={reply.id}>
+                <div className="replyMeta">
+                  <span>TA RÉPONSE</span>
+                  <time>
+                    {new Date(reply.created_at).toLocaleDateString("fr-FR", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </time>
+                </div>
 
-              <div className="originalPost">
-                <p className="originalLabel">PUBLICATION D'ORIGINE</p>
-                <p className="originalAuthor">
-                  @{reply.postUsername}
-                </p>
-                <p className="originalContent">
-                  {reply.post.content}
-                </p>
-              </div>
+                <p className="replyContent">{reply.content}</p>
 
-              <a
-                href={`/fil#post-${reply.post_id}`}
-                className="viewPost"
-              >
-                VOIR LA PUBLICATION →
-              </a>
-            </article>
-          ))}
-        </div>
+                <div className="originalPost">
+                  <p className="originalLabel">PUBLICATION D'ORIGINE</p>
+                  <p className="originalAuthor">
+                    @{reply.postUsername}
+                  </p>
+                  <p className="originalContent">
+                    {reply.post.content}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="deleteReply"
+                  disabled={deletingReplyId !== null}
+                  onClick={() => deleteReply(reply.id)}
+                >
+                  {deletingReplyId === reply.id
+                    ? "SUPPRESSION..."
+                    : "SUPPRIMER"}
+                </button>
+              </article>
+            ))}
+          </div>
+        </>
       )}
 
       <style jsx>{`
@@ -389,16 +432,14 @@ export default function CompteMesPublications() {
           line-height: 1.7;
         }
 
-        .emptyState a,
-        .viewPost {
+        .emptyState a {
           color: #e43b36;
           font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
           text-decoration: none;
         }
 
-        .emptyState a:hover,
-        .viewPost:hover {
+        .emptyState a:hover {
           color: white;
         }
 
@@ -456,9 +497,27 @@ export default function CompteMesPublications() {
           overflow-wrap: anywhere;
         }
 
-        .viewPost {
+        .deleteReply {
           display: inline-block;
           margin-top: 16px;
+          padding: 9px 13px;
+          border: 1px solid #e43b36;
+          background: transparent;
+          color: #e43b36;
+          font: 10px "DM Mono", monospace;
+          letter-spacing: 1px;
+          cursor: pointer;
+          transition: background .2s, color .2s;
+        }
+
+        .deleteReply:hover:not(:disabled) {
+          background: #e43b36;
+          color: white;
+        }
+
+        .deleteReply:disabled {
+          opacity: .5;
+          cursor: wait;
         }
 
         @media (max-width: 550px) {
