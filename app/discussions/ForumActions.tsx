@@ -8,7 +8,6 @@ type Props = {
   forumId: string;
   userId: string | null;
   createdBy: string;
-  initialMemberCount: number;
   initiallyJoined: boolean;
 };
 
@@ -16,13 +15,11 @@ export default function ForumActions({
   forumId,
   userId,
   createdBy,
-  initialMemberCount,
   initiallyJoined,
 }: Props) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
-  const [memberCount, setMemberCount] = useState(initialMemberCount);
   const [joined, setJoined] = useState(initiallyJoined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -51,7 +48,7 @@ export default function ForumActions({
         setError("Impossible de quitter ce forum.");
       } else {
         setJoined(false);
-        setMemberCount((count) => Math.max(0, count - 1));
+        router.refresh();
       }
     } else {
       const { error } = await supabase.from("forum_members").insert({
@@ -63,7 +60,7 @@ export default function ForumActions({
         setError("Impossible de rejoindre ce forum.");
       } else {
         setJoined(true);
-        setMemberCount((count) => count + 1);
+        router.refresh();
       }
     }
 
@@ -100,23 +97,15 @@ export default function ForumActions({
 
   return (
     <div className="forumActions">
-      <span className="forumMemberCount">
-        {memberCount} membre{memberCount > 1 ? "s" : ""}
-      </span>
-
       {isCreator ? (
-        <div className="creatorActions">
-          <span className="creatorLabel">CRÉATEUR</span>
-
-          <button
-            type="button"
-            className="forumDelete"
-            onClick={deleteForum}
-            disabled={loading}
-          >
-            {loading ? "..." : "SUPPRIMER"}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="forumDelete"
+          onClick={deleteForum}
+          disabled={loading}
+        >
+          {loading ? "..." : "SUPPRIMER"}
+        </button>
       ) : (
         <button
           type="button"
@@ -135,13 +124,8 @@ export default function ForumActions({
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          gap: 10px;
+          gap: 8px;
           min-width: 0;
-        }
-
-        .forumMemberCount {
-          color: #888;
-          font: 11px "DM Mono", monospace;
         }
 
         .forumJoin {
@@ -157,19 +141,6 @@ export default function ForumActions({
         .forumJoin:hover,
         .forumJoin.joined {
           background: #e43b36;
-        }
-
-        .creatorActions {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .creatorLabel {
-          color: #aaa;
-          font: 10px "DM Mono", monospace;
-          letter-spacing: .7px;
         }
 
         .forumDelete {
