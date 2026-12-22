@@ -144,6 +144,7 @@ export default function CompteMesPublications() {
       const allPosts = (allPostsData || []) as Post[];
 
       setLikes(loadedLikes);
+
       setReplies(
         loadedReplies.map((reply) => ({
           ...reply,
@@ -318,37 +319,45 @@ export default function CompteMesPublications() {
               <article className="myReply" key={reply.id}>
                 <div className="replyMeta">
                   <span>TA RÉPONSE</span>
-                  <time>
-                    {new Date(reply.created_at).toLocaleDateString("fr-FR", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </time>
+
+                  <div className="replyActions">
+                    <time>
+                      {new Date(reply.created_at).toLocaleDateString(
+                        "fr-FR",
+                        {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        }
+                      )}
+                    </time>
+
+                    <button
+                      type="button"
+                      className="deleteReply"
+                      disabled={deletingReplyId !== null}
+                      onClick={() => deleteReply(reply.id)}
+                    >
+                      {deletingReplyId === reply.id
+                        ? "SUPPRESSION..."
+                        : "SUPPRIMER"}
+                    </button>
+                  </div>
                 </div>
 
                 <p className="replyContent">{reply.content}</p>
 
                 <div className="originalPost">
                   <p className="originalLabel">PUBLICATION D'ORIGINE</p>
+
                   <p className="originalAuthor">
                     @{reply.postUsername}
                   </p>
+
                   <p className="originalContent">
                     {reply.post.content}
                   </p>
                 </div>
-
-                <button
-                  type="button"
-                  className="deleteReply"
-                  disabled={deletingReplyId !== null}
-                  onClick={() => deleteReply(reply.id)}
-                >
-                  {deletingReplyId === reply.id
-                    ? "SUPPRESSION..."
-                    : "SUPPRIMER"}
-                </button>
               </article>
             ))}
           </div>
@@ -452,9 +461,17 @@ export default function CompteMesPublications() {
         .replyMeta {
           display: flex;
           justify-content: space-between;
+          align-items: flex-start;
           gap: 12px;
           color: #e43b36;
           font: 10px "DM Mono", monospace;
+        }
+
+        .replyActions {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 7px;
         }
 
         .replyMeta time {
@@ -498,20 +515,16 @@ export default function CompteMesPublications() {
         }
 
         .deleteReply {
-          display: inline-block;
-          margin-top: 16px;
-          padding: 9px 13px;
-          border: 1px solid #e43b36;
+          padding: 0;
+          border: 0;
           background: transparent;
           color: #e43b36;
-          font: 10px "DM Mono", monospace;
+          font: 9px "DM Mono", monospace;
           letter-spacing: 1px;
           cursor: pointer;
-          transition: background .2s, color .2s;
         }
 
         .deleteReply:hover:not(:disabled) {
-          background: #e43b36;
           color: white;
         }
 
