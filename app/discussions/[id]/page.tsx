@@ -2,22 +2,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import DiscussionInteractions from "./DiscussionInteractions";
-
-export const dynamic = "force-dynamic";
+import ForumMessages from "./ForumMessages";
 
 type Props = {
   params: Promise<{ id: string }>;
 };
 
-export default async function DiscussionPage({ params }: Props) {
+export default async function ForumPage({ params }: Props) {
   const { id } = await params;
 
-  // Vérifie que l'identifiant est bien un UUID.
-  const uuidRegex =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-  if (!uuidRegex.test(id)) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
     notFound();
   }
 
@@ -27,150 +21,258 @@ export default async function DiscussionPage({ params }: Props) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: discussion, error } = await supabase
-    .from("discussions")
-    .select("id,user_id,title,content,category,created_at")
+  const { data: forum, error: forumError } = await supabase
+    .from("forums")
+    .select("id, name, description, created_by, created_at")
     .eq("id", id)
-    .maybeSingle();
+    .single();
 
-  if (error || !discussion) {
+  if (forumError || !forum) {
     notFound();
   }
 
   const [
-    { data: profile },
-    { data: replies },
-    { data: hashtags },
+    { data: creator },
+    { count: memberCount },
+    membershipResult,
+    messagesResult,
   ] = await Promise.all([
     supabase
       .from("profiles")
       .select("username")
-      .eq("id", discussion.user_id)
+      .eq("id", forum.created_by)
       .maybeSingle(),
 
     supabase
-      .from("replies")
-      .select("id,user_id,parent_id,content,created_at")
-      .eq("discussion_id", id)
-      .order("created_at", { ascending: true }),
+      .from("forum_members")
+      .select("*", { count: "exact", head: true })
+      .eq("forum_id", id),
+
+    user
+      ? supabase
+          .from("forum_members")
+          .select("id")
+          .eq("forum_id", id)
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
 
     supabase
-      .from("discussion_hashtags")
-      .select("hashtags(id,name)")
-      .eq("discussion_id", id),
+      .from("forum_messages")
+      .select("id, forum_id, user_id, parent_id, content, created_at")
+      .eq("forum_id", id)
+      .order("created_at", { ascending: false })
+      .limit(300),
   ]);
 
-  const replyUserIds = [
-    ...new Set((replies || []).map((reply) => reply.user_id)),
-  ];
+  const isMember = Boolean(membershipResult.data);
 
-  const { data: replyProfiles } = replyUserIds.length
+  const messages = messagesResult.data ?? [];
+  const userIds = [...new Set(messages.map((message) => message.user_id))];
+
+  const { data: profiles } = userIds.length
     ? await supabase
         .from("profiles")
-        .select("id,username")
-        .in("id", replyUserIds)
+        .select("id, username")
+        .in("id", userIds)
     : { data: [] };
 
-  const usernames = new Map(
-    (replyProfiles || []).map((item) => [item.id, item.username])
-  );
+  const usernames: Record<string, string> = {};
 
-  const hashtagList = (hashtags || [])
-    .map((item) => {
-      const tag = Array.isArray(item.hashtags)
-        ? item.hashtags[0]
-        : item.hashtags;
-
-      return tag;
-    })
-    .filter(Boolean);
-
-  const categoryNames: Record<string, string> = {
-    manifestations: "MANIFESTATIONS",
-    "mouvements-sociaux": "MOUVEMENTS SOCIAUX",
-    temoignages: "TÉMOIGNAGES",
-    debats: "DÉBATS",
-    actualites: "ACTUALITÉS",
-  };
-
-  const formattedDate = new Date(
-    discussion.created_at
-  ).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
+  for (const profile of profiles ?? []) {
+    usernames[profile.id] = profile.username;
+  }
 
   return (
-    <main className="discussionPage">
-      <header className="top">
-        <Link className="brand" href="/">
-          TRIBUNE<span>.</span>
+    <main className="forumPage">
+      <nav className="forumNav">
+        <Link href="/">ACCUEIL</Link>
+        <Link href="/discussions">DISCUSSIONS</Link>
+        <Link href="/fil">FIL</Link>
+        <Link href={user ? "/compte" : "/connexion"}>
+          {user ? "MON COMPTE" : "CONNEXION"}
         </Link>
+      </nav>
 
-        <nav>
-          <Link href="/">ACCUEIL</Link>
-          <Link href="/discussions">DISCUSSIONS</Link>
-          <Link href="/hashtags">HASHTAGS</Link>
-          {user ? (
-            <>
-              <Link href="/discussions/nouvelle">PUBLIER</Link>
-              <Link href="/compte">MON COMPTE</Link>
-            </>
-          ) : (
-            <Link href="/connexion">CONNEXION</Link>
-          )}
-        </nav>
-      </header>
-
-      <section className="discussionDetail">
+      <section className="forumContent">
         <Link href="/discussions" className="backLink">
-          ← TOUTES LES DISCUSSIONS
+          ← RETOUR AUX FORUMS
         </Link>
 
-        <p className="eyebrow">
-          {categoryNames[discussion.category] || discussion.category}
-        </p>
+        <header className="forumHeader">
+          <p className="eyebrow">DISCUSSION PUBLIQUE</p>
 
-        <h1>{discussion.title}</h1>
+          <h1>{forum.name}</h1>
 
-        <div className="authorLine">
-          PAR{" "}
-          <Link href={`/profil/${discussion.user_id}`}>
-            @{profile?.username || "Utilisateur"}
-          </Link>
+          {forum.description && <p>{forum.description}</p>}
 
-          <span>{formattedDate}</span>
-        </div>
+          <div className="forumMeta">
+            <span>{memberCount ?? 0} membres</span>
+            <span>
+              Créé par {creator?.username ?? "Utilisateur"}
+            </span>
+          </div>
+        </header>
 
-        <div className="discussionFullText">
-          {discussion.content}
-        </div>
+        {!isMember && (
+          <div className="readOnlyNotice">
+            <p>
+              Tu peux consulter librement les messages de ce forum.
+              Pour participer à la discussion, tu dois d'abord le rejoindre.
+            </p>
 
-        {hashtagList.length > 0 && (
-          <div className="detailHashtags">
-            {hashtagList.map((tag: { id: string; name: string }) => (
-              <Link href={`/hashtags/${tag.name}`} key={tag.id}>
-                #{tag.name}
+            {user ? (
+              <Link href="/discussions" className="joinLink">
+                REJOINDRE CE FORUM
               </Link>
-            ))}
+            ) : (
+              <Link href="/connexion" className="joinLink">
+                SE CONNECTER POUR PARTICIPER
+              </Link>
+            )}
           </div>
         )}
 
-        <DiscussionInteractions
-          discussionId={discussion.id}
-          discussionAuthorId={discussion.user_id}
-          currentUserId={user?.id || null}
-          initialReplies={(replies || []).map((reply) => ({
-            ...reply,
-            username: usernames.get(reply.user_id) || "Utilisateur",
-          }))}
-        />
+        {messagesResult.error ? (
+          <p className="forumError">
+            Impossible de charger les messages : {messagesResult.error.message}
+          </p>
+        ) : (
+          <ForumMessages
+            forumId={forum.id}
+            currentUserId={user?.id ?? ""}
+            isMember={isMember}
+            initialMessages={messages}
+            initialUsernames={usernames}
+          />
+        )}
       </section>
 
-      <footer className="discussionPageFooter">
-        TRIBUNE.
-      </footer>
+      <style>{`
+        .forumPage {
+          min-height: 100vh;
+          background: #090909;
+          color: #f5f5f5;
+        }
+
+        .forumNav {
+          position: sticky;
+          top: 0;
+          z-index: 10;
+          display: flex;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 28px;
+          padding: 24px;
+          background: rgba(9,9,9,.9);
+          border-bottom: 1px solid #292929;
+          backdrop-filter: blur(12px);
+        }
+
+        .forumNav a,
+        .backLink {
+          color: #aaa;
+          text-decoration: none;
+          font-size: 11px;
+          letter-spacing: 1px;
+        }
+
+        .forumNav a:hover,
+        .backLink:hover {
+          color: white;
+        }
+
+        /* En-tête compact */
+        .forumContent {
+          width: min(900px, 92%);
+          margin: 0 auto;
+          padding: 22px 0 120px;
+        }
+
+        .backLink {
+          display: inline-block;
+          margin-bottom: 16px;
+        }
+
+        .forumHeader {
+          padding-bottom: 15px;
+          border-bottom: 1px solid #292929;
+        }
+
+        .eyebrow {
+          color: #e43b36;
+          font: 10px monospace;
+          letter-spacing: 1.5px;
+          margin: 0;
+        }
+
+        .forumHeader h1 {
+          margin: 8px 0;
+          font-size: clamp(28px, 4vw, 42px);
+          line-height: 1;
+          letter-spacing: -2px;
+          overflow-wrap: anywhere;
+        }
+
+        .forumHeader > p:not(.eyebrow) {
+          color: #aaa;
+          line-height: 1.4;
+          font-size: 12px;
+          margin: 6px 0;
+        }
+
+        .forumMeta {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px;
+          margin-top: 10px;
+          color: #777;
+          font: 10px monospace;
+        }
+
+        .readOnlyNotice {
+          margin: 18px 0;
+          padding: 14px;
+          border: 1px solid #333;
+          background: #111;
+          color: #aaa;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .joinLink {
+          display: inline-block;
+          margin-top: 6px;
+          color: #55a8ff;
+          text-decoration: none;
+          font: 11px monospace;
+          letter-spacing: 1px;
+        }
+
+        .forumError {
+          color: #ff7777;
+          padding: 20px 0;
+        }
+
+        @media (max-width: 600px) {
+          .forumNav {
+            gap: 14px;
+            padding: 18px 10px;
+          }
+
+          .forumContent {
+            padding-top: 15px;
+          }
+
+          .backLink {
+            margin-bottom: 12px;
+          }
+
+          .forumHeader h1 {
+            font-size: 30px;
+          }
+        }
+      `}</style>
     </main>
   );
 }
