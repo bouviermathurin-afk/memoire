@@ -107,25 +107,6 @@ export default async function ForumPage({ params }: Props) {
           </div>
         </header>
 
-        {!isMember && (
-          <div className="readOnlyNotice">
-            <p>
-              Tu peux consulter librement les messages de ce forum.
-              Pour participer à la discussion, tu dois d'abord le rejoindre.
-            </p>
-
-            {user ? (
-              <Link href="/discussions" className="joinLink">
-                REJOINDRE CE FORUM
-              </Link>
-            ) : (
-              <Link href="/connexion" className="joinLink">
-                SE CONNECTER POUR PARTICIPER
-              </Link>
-            )}
-          </div>
-        )}
-
         {messagesResult.error ? (
           <p className="forumError">
             Impossible de charger les messages : {messagesResult.error.message}
@@ -135,6 +116,7 @@ export default async function ForumPage({ params }: Props) {
             forumId={forum.id}
             currentUserId={user?.id ?? ""}
             isMember={isMember}
+            isCreator={user?.id === forum.created_by}
             initialMessages={messages}
             initialUsernames={usernames}
           />
@@ -198,25 +180,6 @@ export default async function ForumPage({ params }: Props) {
           margin-top: 20px;
           color: #777;
           font: 11px monospace;
-        }
-
-        .readOnlyNotice {
-          margin: 25px 0;
-          padding: 18px;
-          border: 1px solid #333;
-          background: #111;
-          color: #aaa;
-          font-size: 13px;
-          line-height: 1.6;
-        }
-
-        .joinLink {
-          display: inline-block;
-          margin-top: 8px;
-          color: #55a8ff;
-          text-decoration: none;
-          font: 11px monospace;
-          letter-spacing: 1px;
         }
 
         .forumError {
