@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -21,10 +21,24 @@ export default function ForumMembership({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
   const requestInProgress = useRef(false);
+  const waitingForRefresh = useRef(false);
+  const expectedMembership = useRef<boolean | null>(null);
+
+  useEffect(() => {
+    if (
+      waitingForRefresh.current &&
+      expectedMembership.current === isMember
+    ) {
+      waitingForRefresh.current = false;
+      expectedMembership.current = null;
+      requestInProgress.current = false;
+      setLoading(false);
+    }
+  }, [isMember]);
 
   async function toggleMembership() {
-    // Bloque immédiatement les clics multiples.
     if (
       requestInProgress.current ||
       !currentUserId ||
@@ -38,6 +52,8 @@ export default function ForumMembership({
     setLoading(true);
     setError("");
 
+    const nextMembership = !isMember;
+
     try {
       const supabase = createClient();
 
@@ -50,6 +66,8 @@ export default function ForumMembership({
 
         if (leaveError) {
           setError(leaveError.message);
+          requestInProgress.current = false;
+          setLoading(false);
           return;
         }
       } else {
@@ -62,16 +80,22 @@ export default function ForumMembership({
 
         if (joinError) {
           setError(joinError.message);
+          requestInProgress.current = false;
+          setLoading(false);
           return;
         }
       }
 
+      expectedMembership.current = nextMembership;
+      waitingForRefresh.current = true;
+
       router.refresh();
     } catch {
-      setError("Une erreur est survenue. Réessaie.");
-    } finally {
+      waitingForRefresh.current = false;
+      expectedMembership.current = null;
       requestInProgress.current = false;
       setLoading(false);
+      setError("Une erreur est survenue. Réessaie.");
     }
   }
 
