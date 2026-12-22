@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import FeedPost from "./FeedPost";
+import FeedPublishButton from "./FeedPublishButton";
 import TopBar from "@/components/TopBar";
-import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +19,23 @@ export default async function FilPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: posts, error } = await supabase
-    .from("feed_posts")
-    .select("id, user_id, content, created_at")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const [{ data: posts, error }, lastPostResult] = await Promise.all([
+    supabase
+      .from("feed_posts")
+      .select("id, user_id, content, created_at")
+      .order("created_at", { ascending: false })
+      .limit(50),
+
+    user
+      ? supabase
+          .from("feed_posts")
+          .select("created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
 
   const postIds = (posts || []).map((post) => post.id);
   const userIds = [...new Set((posts || []).map((post) => post.user_id))];
@@ -85,19 +97,15 @@ export default async function FilPage() {
             </h1>
           </div>
 
-          <Link
-            href={user ? "/fil/nouveau" : "/connexion"}
-            className="publishButton"
-          >
-            PUBLIER <span>+</span>
-          </Link>
+          <FeedPublishButton
+            isLoggedIn={!!user}
+            lastPostAt={lastPostResult.data?.created_at ?? null}
+          />
         </header>
 
         <div className="feedList">
           {error ? (
-            <p className="feedEmpty">
-              Impossible de charger le fil.
-            </p>
+            <p className="feedEmpty">Impossible de charger le fil.</p>
           ) : !posts?.length ? (
             <div className="feedEmpty">
               <h2>Le fil est encore vide.</h2>
@@ -170,31 +178,6 @@ export default async function FilPage() {
           color: #e43b36;
         }
 
-        .publishButton {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 12px;
-          padding: 13px 19px;
-          background: #e43b36;
-          color: white;
-          text-decoration: none;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 1px;
-          transition: background .2s, transform .2s;
-        }
-
-        .publishButton:hover {
-          background: #c92f2a;
-          transform: translateY(-2px);
-        }
-
-        .publishButton span {
-          font-size: 19px;
-          line-height: 12px;
-        }
-
         .feedList {
           display: flex;
           flex-direction: column;
@@ -230,11 +213,6 @@ export default async function FilPage() {
 
           .feedHeader {
             align-items: center;
-          }
-
-          .publishButton {
-            padding: 11px 13px;
-            font-size: 10px;
           }
         }
       `}</style>
