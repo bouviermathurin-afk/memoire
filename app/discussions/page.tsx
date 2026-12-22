@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import ForumActions from "./ForumActions";
 import ParallaxBackground from "@/components/ParallaxBackground";
 import TopBar from "@/components/TopBar";
+import { getUsernameColor } from "@/lib/usernameColor";
 
 export const dynamic = "force-dynamic";
 
@@ -200,7 +201,17 @@ export default async function DiscussionsPage({ searchParams }: Props) {
                         {isOwnForum ? (
                           <span className="createdByYou">vous</span>
                         ) : (
-                          <Link href={`/profil/${forum.created_by}`}>
+                          <Link
+                            href={`/profil/${forum.created_by}`}
+                            className="forumCreatorLink"
+                            style={{
+                              color: getUsernameColor(
+                                user?.id ?? "",
+                                forum.created_by
+                              ),
+                              textDecoration: "none",
+                            }}
+                          >
                             @{usernames.get(forum.created_by) || "Utilisateur"}
                           </Link>
                         )}
@@ -424,12 +435,19 @@ export default async function DiscussionsPage({ searchParams }: Props) {
         }
 
         .forumCreator a {
-          color: #bbb;
           text-decoration: none;
         }
 
-        .forumCreator a:hover {
-          color: white;
+        .forumCreatorLink,
+        .forumCreatorLink:link,
+        .forumCreatorLink:visited,
+        .forumCreatorLink:hover,
+        .forumCreatorLink:focus,
+        .forumCreatorLink:active {
+          text-decoration: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          box-shadow: none !important;
         }
 
         .createdByYou {
