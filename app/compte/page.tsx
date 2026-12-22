@@ -3,7 +3,7 @@
 import { useState } from "react";
 import TopBar from "@/components/TopBar";
 import CompteParametres from "./CompteParametres";
-import ComptePublications from "./ComptePublications";
+import CompteMesForums from "./CompteMesForums";
 import CompteAbonnements from "./CompteAbonnements";
 
 type Onglet = "publications" | "abonnements" | "parametres";
@@ -68,7 +68,7 @@ export default function ComptePage() {
       </div>
 
       <section className="accountContent">
-        {onglet === "publications" && <ComptePublications />}
+        {onglet === "publications" && <CompteMesForums />}
 
         {onglet === "abonnements" && <CompteAbonnements />}
 
