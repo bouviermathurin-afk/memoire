@@ -1,6 +1,7 @@
 
 import Link from "next/link";
 import FollowButton from "@/components/FollowButton";
+import TopBar from "@/components/TopBar";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 
@@ -56,26 +57,7 @@ export default async function ProfilPage({ params }: Props) {
 
   return (
     <main className="profilePage">
-      <header className="top">
-        <Link className="brand" href="/">
-          TRIBUNE<span>.</span>
-        </Link>
-
-        <nav>
-          <Link href="/">ACCUEIL</Link>
-          <Link href="/discussions">DISCUSSIONS</Link>
-          <Link href="/fil">FIL</Link>
-
-          {user ? (
-            <>
-              <Link href="/fil/nouveau">PUBLIER</Link>
-              <Link href="/compte">MON COMPTE</Link>
-            </>
-          ) : (
-            <Link href="/connexion">SE CONNECTER</Link>
-          )}
-        </nav>
-      </header>
+      <TopBar isLoggedIn={!!user} />
 
       <section className="profileHeader">
         <p className="eyebrow">PROFIL PUBLIC</p>
@@ -123,6 +105,7 @@ export default async function ProfilPage({ params }: Props) {
               <article className="postCard" key={post.id}>
                 <div className="postMeta">
                   <span>FIL</span>
+
                   <time>
                     {new Date(post.created_at).toLocaleDateString("fr-FR")}
                   </time>
@@ -145,45 +128,6 @@ export default async function ProfilPage({ params }: Props) {
         .profilePage {
           min-height: 100vh;
           background: #080808;
-          color: white;
-        }
-
-        .top {
-          min-height: 75px;
-          padding: 20px 6vw;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          border-bottom: 1px solid #222;
-        }
-
-        .brand {
-          color: white;
-          text-decoration: none;
-          font-size: 22px;
-          font-weight: 900;
-          letter-spacing: 2px;
-        }
-
-        .brand span {
-          color: #e43b36;
-        }
-
-        nav {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 22px;
-        }
-
-        nav a {
-          color: #aaa;
-          text-decoration: none;
-          font-size: 10px;
-          letter-spacing: 1px;
-        }
-
-        nav a:hover {
           color: white;
         }
 
@@ -296,15 +240,6 @@ export default async function ProfilPage({ params }: Props) {
         }
 
         @media (max-width: 700px) {
-          .top {
-            align-items: flex-start;
-            flex-direction: column;
-          }
-
-          nav {
-            gap: 14px;
-          }
-
           .profileHeader,
           .profilePosts {
             padding-left: 20px;
