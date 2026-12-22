@@ -291,7 +291,7 @@ export default function ComptePublications() {
 
                 <div className="forumInfo">
                   <Link
-                    href={`/discussions/forum/${forum.id}`}
+                    href={`/discussions/forum/${forum.id}?from=compte`}
                     className="forumName"
                   >
                     {forum.name}
