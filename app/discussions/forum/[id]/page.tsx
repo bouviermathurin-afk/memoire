@@ -11,7 +11,9 @@ type Props = {
 export default async function ForumPage({ params }: Props) {
   const { id } = await params;
 
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    notFound();
+  }
 
   const supabase = await createClient();
 
@@ -25,37 +27,43 @@ export default async function ForumPage({ params }: Props) {
     .eq("id", id)
     .single();
 
-  if (forumError || !forum) notFound();
+  if (forumError || !forum) {
+    notFound();
+  }
 
-  const [{ data: creator }, { count: memberCount }, membershipResult, messagesResult] =
-    await Promise.all([
-      supabase
-        .from("profiles")
-        .select("username")
-        .eq("id", forum.created_by)
-        .maybeSingle(),
+  const [
+    { data: creator },
+    { count: memberCount },
+    membershipResult,
+    messagesResult,
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", forum.created_by)
+      .maybeSingle(),
 
-      supabase
-        .from("forum_members")
-        .select("*", { count: "exact", head: true })
-        .eq("forum_id", id),
+    supabase
+      .from("forum_members")
+      .select("*", { count: "exact", head: true })
+      .eq("forum_id", id),
 
-      user
-        ? supabase
-            .from("forum_members")
-            .select("id")
-            .eq("forum_id", id)
-            .eq("user_id", user.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
+    user
+      ? supabase
+          .from("forum_members")
+          .select("id")
+          .eq("forum_id", id)
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
 
-      supabase
-        .from("forum_messages")
-        .select("id, forum_id, user_id, parent_id, content, created_at")
-        .eq("forum_id", id)
-        .order("created_at", { ascending: false })
-        .limit(300),
-    ]);
+    supabase
+      .from("forum_messages")
+      .select("id, forum_id, user_id, parent_id, content, created_at")
+      .eq("forum_id", id)
+      .order("created_at", { ascending: false })
+      .limit(300),
+  ]);
 
   const isMember = Boolean(membershipResult.data);
 
@@ -93,6 +101,7 @@ export default async function ForumPage({ params }: Props) {
 
         <header className="forumHeader">
           <p className="eyebrow">DISCUSSION PUBLIQUE</p>
+
           <h1>{forum.name}</h1>
 
           {forum.description && <p>{forum.description}</p>}
@@ -131,7 +140,7 @@ export default async function ForumPage({ params }: Props) {
         ) : (
           <ForumMessages
             forumId={forum.id}
-            currentUserId={user?.id ?? null}
+            currentUserId={user?.id ?? ""}
             isMember={isMember}
             initialMessages={messages}
             initialUsernames={usernames}
@@ -160,14 +169,16 @@ export default async function ForumPage({ params }: Props) {
           backdrop-filter: blur(12px);
         }
 
-        .forumNav a, .backLink {
+        .forumNav a,
+        .backLink {
           color: #aaa;
           text-decoration: none;
           font-size: 11px;
           letter-spacing: 1px;
         }
 
-        .forumNav a:hover, .backLink:hover {
+        .forumNav a:hover,
+        .backLink:hover {
           color: white;
         }
 
@@ -240,8 +251,14 @@ export default async function ForumPage({ params }: Props) {
         }
 
         @media (max-width: 600px) {
-          .forumNav { gap: 14px; padding: 18px 10px; }
-          .forumContent { padding-top: 30px; }
+          .forumNav {
+            gap: 14px;
+            padding: 18px 10px;
+          }
+
+          .forumContent {
+            padding-top: 30px;
+          }
         }
       `}</style>
     </main>
