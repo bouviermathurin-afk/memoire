@@ -315,6 +315,10 @@ export default function ProfilPublicContent({
           color: isOwn
             ? "#4b9fe8"
             : getUsernameColor(currentUserId ?? "", userId),
+          textDecoration: "none",
+          textDecorationLine: "none",
+          borderBottom: "none",
+          boxShadow: "none",
         }}
       >
         {isOwn ? "VOUS" : `@${username}`}
@@ -402,6 +406,13 @@ export default function ProfilPublicContent({
                       <Link
                         href={`/discussions/forum/${forum.id}`}
                         className="forumName"
+                        style={{
+                          color: "#e43b36",
+                          textDecoration: "none",
+                          textDecorationLine: "none",
+                          borderBottom: "none",
+                          boxShadow: "none",
+                        }}
                       >
                         {forum.name}
                       </Link>
@@ -640,7 +651,6 @@ export default function ProfilPublicContent({
           min-width: 0;
         }
 
-        /* Nom du forum : garde sa couleur et sa police, sans apparence de lien */
         .forumName,
         .forumName:link,
         .forumName:visited,
@@ -648,20 +658,21 @@ export default function ProfilPublicContent({
         .forumName:focus,
         .forumName:active {
           display: inline-block;
-          color: #e43b36;
+          color: #e43b36 !important;
           font-size: 19px;
           font-weight: 600;
           text-decoration: none !important;
+          text-decoration-line: none !important;
+          border: 0 !important;
           border-bottom: 0 !important;
-          outline: none;
+          outline: none !important;
           box-shadow: none !important;
         }
 
         .forumName:hover {
-          color: #ff625d;
+          color: #ff625d !important;
         }
 
-        /* Pseudos : police DM Mono et couleur personnalisée conservées */
         .coloredUsername,
         .coloredUsername:link,
         .coloredUsername:visited,
@@ -845,6 +856,29 @@ export default function ProfilPublicContent({
           .myReply {
             padding: 15px 14px;
           }
+        }
+
+        /* Neutralisation des styles globaux appliqués aux liens */
+        :global(a.coloredUsername),
+        :global(a.coloredUsername:link),
+        :global(a.coloredUsername:visited),
+        :global(a.coloredUsername:hover),
+        :global(a.coloredUsername:focus),
+        :global(a.coloredUsername:focus-visible),
+        :global(a.coloredUsername:active),
+        :global(a.forumName),
+        :global(a.forumName:link),
+        :global(a.forumName:visited),
+        :global(a.forumName:hover),
+        :global(a.forumName:focus),
+        :global(a.forumName:focus-visible),
+        :global(a.forumName:active) {
+          text-decoration: none !important;
+          text-decoration-line: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          box-shadow: none !important;
+          outline: none !important;
         }
       `}</style>
     </section>
