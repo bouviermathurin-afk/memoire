@@ -48,14 +48,37 @@ type Props = {
   currentUserId: string | null;
 };
 
+const USER_COLORS = [
+  "#e4a853",
+  "#69b7d5",
+  "#b58bd9",
+  "#72bd91",
+  "#e58b9b",
+  "#d1b85c",
+  "#83a8e8",
+  "#d28cce",
+  "#8fc5b2",
+  "#db9870",
+  "#a5a0df",
+  "#b2bd70",
+];
+
+function getUsernameColor(userId: string) {
+  let hash = 0;
+
+  for (let i = 0; i < userId.length; i++) {
+    hash = userId.charCodeAt(i) + ((hash << 5) - hash);
+  }
+
+  return USER_COLORS[Math.abs(hash) % USER_COLORS.length];
+}
+
 export default function ProfilPublicContent({
   profileId,
   profileUsername,
-  currentUserId: initialCurrentUserId,
+  currentUserId,
 }: Props) {
   const supabase = createClient();
-
-  const [currentUserId] = useState<string | null>(initialCurrentUserId);
 
   const [activeTab, setActiveTab] = useState<Tab>("forums");
   const [forumTab, setForumTab] = useState<ForumTab>("createur");
@@ -303,6 +326,22 @@ export default function ProfilPublicContent({
     });
   }
 
+  function renderUsername(userId: string, username: string) {
+    if (currentUserId && userId === currentUserId) {
+      return <span className="ownUsername">VOUS</span>;
+    }
+
+    return (
+      <Link
+        href={`/profil/${userId}`}
+        className="coloredUsername"
+        style={{ color: getUsernameColor(userId), textDecoration: "none" }}
+      >
+        @{username}
+      </Link>
+    );
+  }
+
   if (loading) {
     return (
       <section className="profileContent">
@@ -332,7 +371,7 @@ export default function ProfilPublicContent({
           className={activeTab === "forums" ? "active" : ""}
           onClick={() => setActiveTab("forums")}
         >
-          MES FORUMS
+          FORUMS
         </button>
 
         <button
@@ -340,7 +379,7 @@ export default function ProfilPublicContent({
           className={activeTab === "publications" ? "active" : ""}
           onClick={() => setActiveTab("publications")}
         >
-          MES PUBLICATIONS
+          PUBLICATIONS
         </button>
       </nav>
 
@@ -376,12 +415,8 @@ export default function ProfilPublicContent({
               </p>
             ) : (
               (forumTab === "createur" ? createdForums : joinedForums).map(
-                (forum, index) => (
+                (forum) => (
                   <article className="forumCard" key={forum.id}>
-                    <span className="forumNumber">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
                     <div className="forumInfo">
                       <Link
                         href={`/discussions/forum/${forum.id}`}
@@ -398,9 +433,10 @@ export default function ProfilPublicContent({
 
                       <p className="forumCreator">
                         CRÉÉ PAR{" "}
-                        <Link href={`/profil/${forum.created_by}`}>
-                          @{forum.creatorUsername}
-                        </Link>
+                        {renderUsername(
+                          forum.created_by,
+                          forum.creatorUsername
+                        )}
                       </p>
                     </div>
 
@@ -485,7 +521,10 @@ export default function ProfilPublicContent({
                           </p>
 
                           <p className="originalAuthor">
-                            @{usernames[original.user_id] ?? "membre"}
+                            {renderUsername(
+                              original.user_id,
+                              usernames[original.user_id] ?? "membre"
+                            )}
                           </p>
 
                           <p className="originalContent">
@@ -580,21 +619,16 @@ export default function ProfilPublicContent({
         }
 
         .subTabs button span {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          min-width: 17px;
-          height: 17px;
-          padding: 0 4px;
-          border: 1px solid #444;
-          border-radius: 20px;
+          display: inline;
+          padding: 0;
+          border: 0;
+          border-radius: 0;
+          background: transparent;
           color: #888;
-          font: 9px "DM Mono", monospace;
+          font: 10px "DM Mono", monospace;
         }
 
         .subTabs button.active span {
-          border-color: rgba(228, 59, 54, 0.5);
-          background: rgba(228, 59, 54, 0.12);
           color: #e43b36;
         }
 
@@ -608,7 +642,7 @@ export default function ProfilPublicContent({
 
         .forumCard {
           display: grid;
-          grid-template-columns: 35px minmax(0, 1fr) auto;
+          grid-template-columns: minmax(0, 1fr) auto;
           align-items: center;
           gap: 20px;
           padding: 22px 18px;
@@ -621,24 +655,22 @@ export default function ProfilPublicContent({
           border-color: #555;
         }
 
-        .forumNumber {
-          color: #e43b36;
-          font: 12px "DM Mono", monospace;
-        }
-
         .forumInfo {
           min-width: 0;
         }
 
-        .forumName {
-          color: white;
+        .forumName,
+        .forumName:hover,
+        .forumName:focus,
+        .forumName:visited {
+          color: #e43b36;
           font-size: 19px;
           font-weight: 600;
-          text-decoration: none;
+          text-decoration: none !important;
         }
 
         .forumName:hover {
-          color: #e43b36;
+          color: #ff625d;
         }
 
         .forumDescription {
@@ -655,13 +687,26 @@ export default function ProfilPublicContent({
           letter-spacing: 0.7px;
         }
 
-        .forumCreator a {
-          color: #aaa;
-          text-decoration: none;
+        .coloredUsername,
+        .coloredUsername:hover,
+        .coloredUsername:focus,
+        .coloredUsername:visited {
+          text-decoration: none !important;
+          transition: opacity 0.2s;
+          font-family: "DM Mono", monospace;
         }
 
-        .forumCreator a:hover {
-          color: #e43b36;
+        .coloredUsername:hover {
+          opacity: 0.75;
+        }
+
+        .ownUsername {
+          color: #4b9fe8;
+          font-family: "DM Mono", monospace;
+          font-size: inherit;
+          font-weight: inherit;
+          letter-spacing: inherit;
+          text-decoration: none !important;
         }
 
         .forumMembers {
@@ -773,12 +818,15 @@ export default function ProfilPublicContent({
           }
 
           .forumCard {
-            grid-template-columns: 25px minmax(0, 1fr) auto;
+            grid-template-columns: minmax(0, 1fr) auto;
             gap: 12px;
             padding: 20px 12px;
           }
 
-          .forumName {
+          .forumName,
+          .forumName:hover,
+          .forumName:focus,
+          .forumName:visited {
             font-size: 17px;
           }
 
