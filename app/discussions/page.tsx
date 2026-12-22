@@ -1,10 +1,9 @@
-import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
-import ForumActions from "./ForumActions";
-import ParallaxBackground from "@/components/ParallaxBackground";
-import TopBar from "@/components/TopBar";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import ForumActions from "../discussions/ForumActions";
 
 type Forum = {
   id: string;
@@ -14,341 +13,380 @@ type Forum = {
   created_at: string;
 };
 
-type Props = {
-  searchParams: Promise<{ recherche?: string }>;
+type Profile = {
+  id: string;
+  username: string | null;
 };
 
-export default async function DiscussionsPage({ searchParams }: Props) {
-  const { recherche = "" } = await searchParams;
-  const search = recherche.trim();
+type ForumCard = {
+  forum: Forum;
+  memberCount: number;
+  isJoined: boolean;
+  creatorUsername: string;
+};
 
-  const supabase = await createClient();
+type SousOnglet = "createur" | "membre";
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+export default function ComptePublications() {
+  const [forums, setForums] = useState<ForumCard[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const [sousOnglet, setSousOnglet] =
+    useState<SousOnglet>("createur");
 
-  let forumsQuery = supabase
-    .from("forums")
-    .select("id, name, description, created_by, created_at");
+  const filteredForums = forums.filter((item) =>
+    sousOnglet === "createur"
+      ? item.forum.created_by === userId
+      : item.forum.created_by !== userId
+  );
 
-  if (search) {
-    forumsQuery = forumsQuery.ilike("name", `%${search}%`);
-  }
+  useEffect(() => {
+    let cancelled = false;
 
-  const { data: forums, error } = await forumsQuery;
+    async function loadForums() {
+      const supabase = createClient();
 
-  const forumIds = (forums || []).map((forum) => forum.id);
-  const creatorIds = [
-    ...new Set((forums || []).map((forum) => forum.created_by)),
-  ];
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-  const [{ data: profiles }, { data: members }] = forumIds.length
-    ? await Promise.all([
+      if (cancelled) return;
+
+      if (authError || !user) {
+        window.location.href = "/connexion";
+        return;
+      }
+
+      setUserId(user.id);
+
+      const [
+        { data: createdForums, error: createdError },
+        { data: memberships, error: membershipError },
+      ] = await Promise.all([
         supabase
-          .from("profiles")
-          .select("id, username")
-          .in("id", creatorIds),
+          .from("forums")
+          .select("id,name,description,created_by,created_at")
+          .eq("created_by", user.id),
 
         supabase
           .from("forum_members")
-          .select("forum_id, user_id")
+          .select("forum_id")
+          .eq("user_id", user.id),
+      ]);
+
+      if (cancelled) return;
+
+      if (createdError || membershipError) {
+        setMessage(
+          "Impossible de charger tes forums. " +
+            (createdError?.message ||
+              membershipError?.message ||
+              "")
+        );
+        setLoading(false);
+        return;
+      }
+
+      const created = (createdForums || []) as Forum[];
+
+      const createdIds = new Set(
+        created.map((forum) => forum.id)
+      );
+
+      const joinedIds = [
+        ...new Set(
+          (memberships || [])
+            .map((membership) => membership.forum_id)
+            .filter((id) => !createdIds.has(id))
+        ),
+      ];
+
+      let joined: Forum[] = [];
+
+      if (joinedIds.length > 0) {
+        const { data, error: joinedError } = await supabase
+          .from("forums")
+          .select("id,name,description,created_by,created_at")
+          .in("id", joinedIds);
+
+        if (cancelled) return;
+
+        if (joinedError) {
+          setMessage(
+            "Impossible de charger les forums que tu as rejoints. " +
+              joinedError.message
+          );
+          setLoading(false);
+          return;
+        }
+
+        joined = (data || []) as Forum[];
+      }
+
+      const allForums = [...created, ...joined];
+      const forumIds = allForums.map((forum) => forum.id);
+
+      if (forumIds.length === 0) {
+        setForums([]);
+        setLoading(false);
+        return;
+      }
+
+      const creatorIds = [
+        ...new Set(allForums.map((forum) => forum.created_by)),
+      ];
+
+      const [
+        { data: members, error: membersError },
+        { data: profiles, error: profilesError },
+      ] = await Promise.all([
+        supabase
+          .from("forum_members")
+          .select("forum_id,user_id")
           .in("forum_id", forumIds),
-      ])
-    : [{ data: [] }, { data: [] }];
 
-  const usernames = new Map(
-    (profiles || []).map((profile) => [profile.id, profile.username])
-  );
+        supabase
+          .from("profiles")
+          .select("id,username")
+          .in("id", creatorIds),
+      ]);
 
-  const memberCounts: Record<string, number> = {};
-  const joinedForums = new Set<string>();
+      if (cancelled) return;
 
-  for (const member of members || []) {
-    memberCounts[member.forum_id] =
-      (memberCounts[member.forum_id] || 0) + 1;
+      if (membersError || profilesError) {
+        setMessage(
+          "Impossible de charger les informations des forums. " +
+            (membersError?.message ||
+              profilesError?.message ||
+              "")
+        );
+        setLoading(false);
+        return;
+      }
 
-    if (member.user_id === user?.id) {
-      joinedForums.add(member.forum_id);
+      const memberCounts: Record<string, number> = {};
+      const joinedForums = new Set<string>();
+
+      for (const member of members || []) {
+        memberCounts[member.forum_id] =
+          (memberCounts[member.forum_id] || 0) + 1;
+
+        if (member.user_id === user.id) {
+          joinedForums.add(member.forum_id);
+        }
+      }
+
+      const usernames = new Map(
+        ((profiles || []) as Profile[]).map((profile) => [
+          profile.id,
+          profile.username,
+        ])
+      );
+
+      const cards: ForumCard[] = allForums
+        .map((forum) => ({
+          forum,
+          memberCount: memberCounts[forum.id] || 0,
+          isJoined: joinedForums.has(forum.id),
+          creatorUsername:
+            usernames.get(forum.created_by) || "Utilisateur",
+        }))
+        .sort((a, b) => b.memberCount - a.memberCount);
+
+      setForums(cards);
+      setLoading(false);
     }
-  }
 
-  const sortedForums = [...((forums || []) as Forum[])].sort(
-    (a, b) =>
-      (memberCounts[b.id] || 0) - (memberCounts[a.id] || 0)
-  );
+    loadForums();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
-    <main className="forumsPage">
-      <ParallaxBackground image="/fond-publier.jpg" />
+    <section className="myForums">
+      <div className="subTabs">
+        <button
+          type="button"
+          className={sousOnglet === "createur" ? "active" : ""}
+          onClick={() => setSousOnglet("createur")}
+        >
+          CRÉATEUR
+          <span>
+            {forums.filter(
+              (item) => item.forum.created_by === userId
+            ).length}
+          </span>
+        </button>
 
-      <div className="forumsForeground">
-        <TopBar isLoggedIn={!!user} />
-
-        <section className="forumsIntro">
-          <div>
-            <p className="eyebrow">ESPACES COLLECTIFS</p>
-
-            <h1>
-              Discussions<span>.</span>
-            </h1>
-
-            <p className="forumsSubtitle">
-              Rejoins des espaces d'échange et participe aux discussions.
-            </p>
-          </div>
-
-          <div className="forumHeaderActions">
-            <form className="forumSearch" action="/discussions" method="GET">
-              <input
-                type="search"
-                name="recherche"
-                placeholder="Rechercher un forum..."
-                defaultValue={search}
-                aria-label="Rechercher un forum par son nom"
-              />
-
-              <button type="submit" aria-label="Rechercher">
-                <svg
-                  viewBox="0 0 24 24"
-                  width="17"
-                  height="17"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m16 16 4 4" />
-                </svg>
-              </button>
-            </form>
-
-            <Link
-              className="createForumButton"
-              href={user ? "/discussions/nouveau-forum" : "/inscription"}
-            >
-              {user ? "+ CRÉER UN FORUM" : "CRÉER UN COMPTE"}
-            </Link>
-          </div>
-        </section>
-
-        <section className="forumsContent">
-          <div className="forumsTopline">
-            <span>
-              {search ? "RÉSULTATS DE RECHERCHE" : "LES ESPACES LES PLUS ACTIFS"}
-            </span>
-            <span>{sortedForums.length} FORUM(S)</span>
-          </div>
-
-          {error ? (
-            <p className="forumsEmpty">
-              Impossible de charger les forums pour le moment.
-            </p>
-          ) : !sortedForums.length ? (
-            <div className="forumsEmpty">
-              <h2>
-                {search ? "Aucun forum trouvé." : "Aucun forum pour le moment."}
-              </h2>
-              <p>
-                {search
-                  ? `Aucun forum ne correspond au nom « ${search} ».`
-                  : "Crée le premier espace de discussion de TRIBUNE."}
-              </p>
-
-              {search && (
-                <Link className="clearSearch" href="/discussions">
-                  EFFACER LA RECHERCHE
-                </Link>
-              )}
-            </div>
-          ) : (
-            <div className="forumsList">
-              {sortedForums.map((forum, index) => {
-                const isOwnForum = user?.id === forum.created_by;
-                const count = memberCounts[forum.id] || 0;
-
-                return (
-                  <article className="forumCard" key={forum.id}>
-                    <div className="forumRank">
-                      {String(index + 1).padStart(2, "0")}
-                    </div>
-
-                    <div className="forumInfo">
-                      <Link
-                        href={`/discussions/forum/${forum.id}`}
-                        className="forumName"
-                      >
-                        {forum.name}
-                      </Link>
-
-                      {forum.description?.trim() && (
-                        <p className="forumDescription">
-                          {forum.description}
-                        </p>
-                      )}
-
-                      <p className="forumCreator">
-                        Créé par{" "}
-                        {isOwnForum ? (
-                          <span className="createdByYou">vous</span>
-                        ) : (
-                          <Link href={`/profil/${forum.created_by}`}>
-                            @{usernames.get(forum.created_by) || "Utilisateur"}
-                          </Link>
-                        )}
-                      </p>
-                    </div>
-
-                    <div className="forumMembers">
-                      <strong>{count}</strong>
-                      <span>{count > 1 ? "membres" : "membre"}</span>
-                    </div>
-
-                    <div className="forumActions">
-                      <ForumActions
-                        forumId={forum.id}
-                        userId={user?.id || null}
-                        createdBy={forum.created_by}
-                        initiallyJoined={joinedForums.has(forum.id)}
-                      />
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <footer className="forumsFooter">TRIBUNE.</footer>
+        <button
+          type="button"
+          className={sousOnglet === "membre" ? "active" : ""}
+          onClick={() => setSousOnglet("membre")}
+        >
+          MEMBRE
+          <span>
+            {forums.filter(
+              (item) => item.forum.created_by !== userId
+            ).length}
+          </span>
+        </button>
       </div>
 
-      <style>{`
-        .forumsPage {
-          position: relative;
-          min-height: 100vh;
-          color: #f5f5f5;
-          background: transparent;
-          isolation: isolate;
-        }
+      <div className="forumsTopline">
+        <span>
+          {sousOnglet === "createur"
+            ? "LES FORUMS QUE J'AI CRÉÉS"
+            : "LES FORUMS QUE J'AI REJOINTS"}
+        </span>
+        <span>
+          {filteredForums.length} FORUM
+          {filteredForums.length > 1 ? "S" : ""}
+        </span>
+      </div>
 
-        .forumsForeground {
-          position: relative;
-          z-index: 1;
-          min-height: 100vh;
-        }
+      {message && (
+        <p className="forumsMessage">{message}</p>
+      )}
 
-        .forumsIntro {
-          max-width: 1000px;
-          margin: 0 auto;
-          padding: 75px 25px 45px;
-          display: flex;
-          justify-content: space-between;
-          align-items: end;
-          gap: 25px;
-        }
+      {loading ? (
+        <p className="muted">Chargement...</p>
+      ) : filteredForums.length === 0 ? (
+        <div className="forumsEmpty">
+          {sousOnglet === "createur" ? (
+            <>
+              <h2>Tu n'as pas encore créé de forum.</h2>
+              <p>
+                Lance ton propre espace de discussion et rassemble
+                une communauté autour de tes idées.
+              </p>
+              <div className="emptyActions">
+                <Link href="/discussions/nouveau-forum">
+                  + CRÉER UN FORUM
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>Tu n'as rejoint aucun forum.</h2>
+              <p>
+                Découvre les espaces de discussion de TRIBUNE
+                et rejoins ceux qui t'intéressent.
+              </p>
+              <div className="emptyActions">
+                <Link href="/discussions">
+                  DÉCOUVRIR LES FORUMS
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="forumsList">
+          {filteredForums.map((item, index) => {
+            const forum = item.forum;
+            const isOwnForum = userId === forum.created_by;
 
-        .eyebrow {
-          color: #e43b36;
-          font: 11px "DM Mono", monospace;
-          letter-spacing: 2px;
-        }
+            return (
+              <article className="forumCard" key={forum.id}>
+                <div className="forumRank">
+                  {String(index + 1).padStart(2, "0")}
+                </div>
 
-        .forumsIntro h1 {
-          margin: 12px 0;
-          font-size: clamp(42px, 7vw, 72px);
-          line-height: 1;
-          letter-spacing: -4px;
-        }
+                <div className="forumInfo">
+                  <Link
+                    href={`/discussions/forum/${forum.id}`}
+                    className="forumName"
+                  >
+                    {forum.name}
+                  </Link>
 
-        .forumsIntro h1 span {
-          color: #e43b36;
-        }
+                  {forum.description?.trim() && (
+                    <p className="forumDescription">
+                      {forum.description}
+                    </p>
+                  )}
 
-        .forumsSubtitle {
-          color: #aaa;
-          line-height: 1.7;
-          max-width: 500px;
-        }
+                  <p className="forumCreator">
+                    Créé par{" "}
+                    {isOwnForum ? (
+                      <span className="createdByYou">vous</span>
+                    ) : (
+                      <Link href={`/profil/${forum.created_by}`}>
+                        @{item.creatorUsername}
+                      </Link>
+                    )}
+                  </p>
+                </div>
 
-        .forumHeaderActions {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
+                <div className="forumMembers">
+                  <strong>{item.memberCount}</strong>
+                  <span>
+                    {item.memberCount > 1 ? "membres" : "membre"}
+                  </span>
+                </div>
 
-        .forumSearch {
-          display: flex;
-          align-items: center;
-          height: 43px;
-          width: 230px;
-          border: 1px solid #444;
-          background: rgba(8, 8, 8, .94);
-        }
+                <div className="forumActions">
+                  <ForumActions
+                    forumId={forum.id}
+                    userId={userId}
+                    createdBy={forum.created_by}
+                    initiallyJoined={item.isJoined}
+                  />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-        .forumSearch:focus-within {
-          border-color: #e43b36;
-        }
-
-        .forumSearch input {
+      <style jsx>{`
+        .myForums {
           width: 100%;
-          min-width: 0;
-          height: 100%;
-          padding: 0 12px;
-          border: 0;
-          outline: 0;
-          background: transparent;
-          color: white;
-          font: 11px "DM Mono", monospace;
         }
 
-        .forumSearch input::placeholder {
-          color: #777;
+        .subTabs {
+          display: flex;
+          gap: 8px;
+          border-bottom: 1px solid #292929;
+          margin-bottom: 10px;
         }
 
-        .forumSearch input::-webkit-search-cancel-button {
-          cursor: pointer;
-        }
-
-        .forumSearch button {
+        .subTabs button {
           display: flex;
           align-items: center;
-          justify-content: center;
-          width: 42px;
-          height: 100%;
-          flex-shrink: 0;
-          border: 0;
+          gap: 10px;
+          padding: 14px 18px;
+          border: none;
+          border-bottom: 2px solid transparent;
+          margin-bottom: -1px;
           background: transparent;
-          color: #aaa;
-          cursor: pointer;
-        }
-
-        .forumSearch button:hover {
-          color: #e43b36;
-        }
-
-        .createForumButton {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          padding: 13px 17px;
-          border: 1px solid #e43b36;
-          color: white;
-          text-decoration: none;
-          font: 11px "DM Mono", monospace;
+          color: #777;
+          font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
-          white-space: nowrap;
-          transition: background .2s;
+          cursor: pointer;
+          transition: color .2s, border-color .2s;
         }
 
-        .createForumButton:hover {
-          background: #e43b36;
+        .subTabs button:hover {
+          color: white;
         }
 
-        .forumsContent {
-          max-width: 1000px;
-          margin: 0 auto;
-          padding: 10px 25px 90px;
+        .subTabs button.active {
+          color: white;
+          border-bottom-color: #e43b36;
+        }
+
+        .subTabs button span {
+          color: #888;
+          font-size: 10px;
+        }
+
+        .subTabs button.active span {
+          color: #e43b36;
         }
 
         .forumsTopline {
@@ -474,45 +512,42 @@ export default async function DiscussionsPage({ searchParams }: Props) {
           font-size: 20px;
         }
 
-        .clearSearch {
-          display: inline-block;
-          margin-top: 15px;
-          color: #e43b36;
-          font: 10px "DM Mono", monospace;
-          text-decoration: none;
-          letter-spacing: 1px;
+        .forumsEmpty p {
+          font-size: 13px;
         }
 
-        .clearSearch:hover {
+        .emptyActions {
+          display: flex;
+          justify-content: center;
+          gap: 25px;
+          flex-wrap: wrap;
+          margin-top: 25px;
+        }
+
+        .emptyActions a {
+          color: #e43b36;
+          font: 10px "DM Mono", monospace;
+          letter-spacing: 1px;
+          text-decoration: none;
+        }
+
+        .emptyActions a:hover {
           color: white;
         }
 
-        .forumsFooter {
-          padding: 30px 20px;
-          border-top: 1px solid #292929;
-          background: rgba(0, 0, 0, .95);
-          text-align: center;
-          font-weight: 700;
-        }
-
-        @media (max-width: 800px) {
-          .forumsIntro {
-            align-items: flex-start;
-            flex-direction: column;
-            padding-top: 50px;
-          }
-
-          .forumHeaderActions {
-            width: 100%;
-          }
-
-          .forumSearch {
-            flex: 1;
-            width: auto;
-          }
+        .forumsMessage {
+          color: #ff7777;
+          font-size: 13px;
+          line-height: 1.6;
         }
 
         @media (max-width: 700px) {
+          .subTabs button {
+            flex: 1;
+            justify-content: center;
+            padding: 14px 8px;
+          }
+
           .forumCard {
             grid-template-columns: 25px minmax(0, 1fr) auto;
             gap: 12px;
@@ -541,23 +576,7 @@ export default async function DiscussionsPage({ searchParams }: Props) {
             font-size: 10px;
           }
         }
-
-        @media (max-width: 450px) {
-          .forumHeaderActions {
-            align-items: stretch;
-            flex-direction: column;
-          }
-
-          .forumSearch {
-            flex: none;
-            width: 100%;
-          }
-
-          .createForumButton {
-            width: 100%;
-          }
-        }
       `}</style>
-    </main>
+    </section>
   );
 }
