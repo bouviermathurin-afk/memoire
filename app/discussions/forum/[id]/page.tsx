@@ -97,7 +97,7 @@ export default async function ForumPage({ params }: Props) {
 
           <h1>{forum.name}</h1>
 
-          {forum.description && <p>{forum.description}</p>}
+          {forum.description && <p className="forumDescription">{forum.description}</p>}
 
           <div className="forumMeta">
             <span>{memberCount ?? 0} membres</span>
@@ -133,15 +133,15 @@ export default async function ForumPage({ params }: Props) {
         .forumContent {
           width: min(900px, 92%);
           margin: 0 auto;
-          padding: 45px 0 120px;
+          padding: 22px 0 120px;
         }
 
         .backLink {
           display: inline-block;
-          margin-bottom: 35px;
+          margin-bottom: 17px;
           color: #aaa;
           text-decoration: none;
-          font-size: 11px;
+          font-size: 10px;
           letter-spacing: 1px;
         }
 
@@ -150,36 +150,39 @@ export default async function ForumPage({ params }: Props) {
         }
 
         .forumHeader {
-          padding-bottom: 30px;
+          padding: 0 0 17px;
           border-bottom: 1px solid #292929;
         }
 
         .eyebrow {
+          margin: 0 0 7px;
           color: #e43b36;
-          font: 11px monospace;
-          letter-spacing: 2px;
+          font: 10px monospace;
+          letter-spacing: 1.7px;
         }
 
         .forumHeader h1 {
-          margin: 15px 0;
-          font-size: clamp(36px, 7vw, 68px);
-          line-height: 1;
-          letter-spacing: -3px;
+          margin: 0;
+          font-size: clamp(30px, 5vw, 48px);
+          line-height: 1.1;
+          letter-spacing: -2px;
           overflow-wrap: anywhere;
         }
 
-        .forumHeader > p:not(.eyebrow) {
+        .forumDescription {
+          margin: 8px 0 0;
           color: #aaa;
-          line-height: 1.6;
+          font-size: 12px;
+          line-height: 1.5;
         }
 
         .forumMeta {
           display: flex;
           flex-wrap: wrap;
-          gap: 20px;
-          margin-top: 20px;
+          gap: 15px;
+          margin-top: 12px;
           color: #777;
-          font: 11px monospace;
+          font: 10px monospace;
         }
 
         .forumError {
@@ -189,7 +192,19 @@ export default async function ForumPage({ params }: Props) {
 
         @media (max-width: 600px) {
           .forumContent {
-            padding-top: 30px;
+            padding-top: 17px;
+          }
+
+          .backLink {
+            margin-bottom: 13px;
+          }
+
+          .forumHeader h1 {
+            font-size: clamp(28px, 8vw, 38px);
+          }
+
+          .forumHeader {
+            padding-bottom: 14px;
           }
         }
       `}</style>
