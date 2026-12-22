@@ -305,20 +305,20 @@ export default function ProfilPublicContent({
   }
 
   function renderUsername(userId: string, username: string) {
-    if (currentUserId && userId === currentUserId) {
-      return <span className="ownUsername">VOUS</span>;
-    }
+    const isOwn = userId === currentUserId;
 
     return (
       <Link
         href={`/profil/${userId}`}
         className="coloredUsername"
         style={{
-          color: getUsernameColor(userId),
+          color: isOwn
+            ? "#4b9fe8"
+            : getUsernameColor(currentUserId ?? "", userId),
           textDecoration: "none",
         }}
       >
-        @{username}
+        {isOwn ? "VOUS" : `@${username}`}
       </Link>
     );
   }
