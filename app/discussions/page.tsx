@@ -112,6 +112,7 @@ export default async function DiscussionsPage() {
             <div className="forumsList">
               {sortedForums.map((forum, index) => {
                 const isOwnForum = user?.id === forum.created_by;
+                const count = memberCounts[forum.id] || 0;
 
                 return (
                   <article className="forumCard" key={forum.id}>
@@ -146,7 +147,8 @@ export default async function DiscussionsPage() {
                     </div>
 
                     <div className="forumMembers">
-                      <strong>{memberCounts[forum.id] || 0}</strong>
+                      <strong>{count}</strong>
+                      <span>{count > 1 ? "membres" : "membre"}</span>
                     </div>
 
                     <div className="forumActions">
@@ -254,20 +256,24 @@ export default async function DiscussionsPage() {
         .forumsList {
           display: flex;
           flex-direction: column;
+          gap: 8px;
         }
 
         .forumCard {
           display: grid;
-          grid-template-columns: 38px minmax(0, 1fr) 65px auto;
+          grid-template-columns: 38px minmax(0, 1fr) 100px auto;
           align-items: center;
           gap: 22px;
-          padding: 23px 10px;
-          border-bottom: 1px solid #292929;
-          transition: background .2s;
+          padding: 23px 16px;
+          border: 1px solid rgba(65, 65, 65, .65);
+          border-radius: 3px;
+          background: rgba(8, 8, 8, .94);
+          transition: border-color .2s, background .2s;
         }
 
         .forumCard:hover {
-          background: rgba(15, 15, 15, .55);
+          border-color: #555;
+          background: rgba(8, 8, 8, .98);
         }
 
         .forumRank {
@@ -294,7 +300,7 @@ export default async function DiscussionsPage() {
 
         .forumDescription {
           margin: 7px 0;
-          color: #999;
+          color: #aaa;
           font-size: 13px;
           line-height: 1.6;
           overflow-wrap: anywhere;
@@ -302,7 +308,7 @@ export default async function DiscussionsPage() {
 
         .forumCreator {
           margin: 8px 0 0;
-          color: #777;
+          color: #888;
           font: 10px "DM Mono", monospace;
         }
 
@@ -322,13 +328,20 @@ export default async function DiscussionsPage() {
         .forumMembers {
           display: flex;
           justify-content: center;
-          align-items: center;
+          align-items: baseline;
+          gap: 6px;
+          white-space: nowrap;
         }
 
         .forumMembers strong {
           color: white;
           font-size: 23px;
           font-weight: 600;
+        }
+
+        .forumMembers span {
+          color: #aaa;
+          font-size: 11px;
         }
 
         .forumActions {
@@ -339,7 +352,8 @@ export default async function DiscussionsPage() {
 
         .forumsEmpty {
           padding: 60px 20px;
-          border-bottom: 1px solid #292929;
+          border: 1px solid #292929;
+          background: rgba(8, 8, 8, .94);
           text-align: center;
           color: #999;
           line-height: 1.8;
@@ -353,7 +367,7 @@ export default async function DiscussionsPage() {
         .forumsFooter {
           padding: 30px 20px;
           border-top: 1px solid #292929;
-          background: rgba(0, 0, 0, .8);
+          background: rgba(0, 0, 0, .95);
           text-align: center;
           font-weight: 700;
         }
@@ -366,9 +380,9 @@ export default async function DiscussionsPage() {
           }
 
           .forumCard {
-            grid-template-columns: 25px minmax(0, 1fr) 45px;
+            grid-template-columns: 25px minmax(0, 1fr) auto;
             gap: 12px;
-            padding: 20px 4px;
+            padding: 20px 12px;
           }
 
           .forumActions {
@@ -381,8 +395,16 @@ export default async function DiscussionsPage() {
             font-size: 17px;
           }
 
+          .forumMembers {
+            gap: 4px;
+          }
+
           .forumMembers strong {
             font-size: 20px;
+          }
+
+          .forumMembers span {
+            font-size: 10px;
           }
         }
       `}</style>
