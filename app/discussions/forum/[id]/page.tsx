@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ForumMessages from "./ForumMessages";
+import ForumMembership from "./ForumMembership";
 import TopBar from "@/components/TopBar";
 
 type Props = {
@@ -66,6 +67,7 @@ export default async function ForumPage({ params }: Props) {
   ]);
 
   const isMember = Boolean(membershipResult.data);
+  const isCreator = user?.id === forum.created_by;
 
   const messages = messagesResult.data ?? [];
   const userIds = [...new Set(messages.map((message) => message.user_id))];
@@ -93,18 +95,29 @@ export default async function ForumPage({ params }: Props) {
         </Link>
 
         <header className="forumHeader">
-          <p className="eyebrow">DISCUSSION PUBLIQUE</p>
+          <div className="forumHeaderInfo">
+            <p className="eyebrow">DISCUSSION PUBLIQUE</p>
 
-          <h1>{forum.name}</h1>
+            <h1>{forum.name}</h1>
 
-          {forum.description && <p className="forumDescription">{forum.description}</p>}
+            {forum.description && (
+              <p className="forumDescription">{forum.description}</p>
+            )}
 
-          <div className="forumMeta">
-            <span>{memberCount ?? 0} membres</span>
-            <span>
-              Créé par {creator?.username ?? "Utilisateur"}
-            </span>
+            <div className="forumMeta">
+              <span>{memberCount ?? 0} membres</span>
+              <span>
+                Créé par {creator?.username ?? "Utilisateur"}
+              </span>
+            </div>
           </div>
+
+          <ForumMembership
+            forumId={forum.id}
+            currentUserId={user?.id ?? ""}
+            isMember={isMember}
+            isCreator={isCreator}
+          />
         </header>
 
         {messagesResult.error ? (
@@ -113,10 +126,10 @@ export default async function ForumPage({ params }: Props) {
           </p>
         ) : (
           <ForumMessages
+            key={isMember ? "member" : "visitor"}
             forumId={forum.id}
             currentUserId={user?.id ?? ""}
             isMember={isMember}
-            isCreator={user?.id === forum.created_by}
             initialMessages={messages}
             initialUsernames={usernames}
           />
@@ -150,8 +163,17 @@ export default async function ForumPage({ params }: Props) {
         }
 
         .forumHeader {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 25px;
           padding: 0 0 17px;
           border-bottom: 1px solid #292929;
+        }
+
+        .forumHeaderInfo {
+          flex: 1;
+          min-width: 0;
         }
 
         .eyebrow {
@@ -197,6 +219,11 @@ export default async function ForumPage({ params }: Props) {
 
           .backLink {
             margin-bottom: 13px;
+          }
+
+          .forumHeader {
+            align-items: flex-start;
+            gap: 12px;
           }
 
           .forumHeader h1 {
