@@ -1,10 +1,10 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import TopBar from "@/components/TopBar";
 
 export default function NewFeedPostPage() {
   const router = useRouter();
@@ -61,18 +61,7 @@ export default function NewFeedPostPage() {
 
   return (
     <main className="new-post-page">
-      <header className="top">
-        <Link href="/" className="brand">
-          TRIBUNE<span>.</span>
-        </Link>
-
-        <nav>
-          <Link href="/">ACCUEIL</Link>
-          <Link href="/discussions">DISCUSSIONS</Link>
-          <Link href="/fil" className="active">FIL</Link>
-          <Link href="/compte">MON COMPTE</Link>
-        </nav>
-      </header>
+      <TopBar isLoggedIn={true} />
 
       <section className="composer">
         <Link href="/fil" className="back">
@@ -113,52 +102,6 @@ export default function NewFeedPostPage() {
           color: #f5f5f5;
         }
 
-        .top {
-          height: 72px;
-          padding: 0 6vw;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          border-bottom: 1px solid #292929;
-          background: rgba(9, 9, 9, 0.88);
-          position: sticky;
-          top: 0;
-          z-index: 10;
-          backdrop-filter: blur(12px);
-        }
-
-        .brand {
-          color: white;
-          font-size: 25px;
-          font-weight: 800;
-          text-decoration: none;
-          letter-spacing: -1px;
-        }
-
-        .brand span {
-          color: #e43b36;
-        }
-
-        nav {
-          display: flex;
-          gap: 25px;
-        }
-
-        nav a,
-        .back {
-          color: #999;
-          font-size: 10px;
-          letter-spacing: 1.2px;
-          text-decoration: none;
-          transition: color 0.2s;
-        }
-
-        nav a:hover,
-        nav a.active,
-        .back:hover {
-          color: white;
-        }
-
         .composer {
           width: min(760px, 88%);
           margin: 75px auto;
@@ -167,6 +110,15 @@ export default function NewFeedPostPage() {
         .back {
           display: inline-block;
           margin-bottom: 55px;
+          color: #999;
+          font-size: 10px;
+          letter-spacing: 1.2px;
+          text-decoration: none;
+          transition: color 0.2s;
+        }
+
+        .back:hover {
+          color: white;
         }
 
         .eyebrow {
@@ -211,78 +163,4 @@ export default function NewFeedPostPage() {
         }
 
         textarea::placeholder {
-          color: #666;
-        }
-
-        .form-bottom {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-top: 18px;
-        }
-
-        .form-bottom span {
-          color: #777;
-          font-size: 11px;
-          font-family: monospace;
-        }
-
-        button {
-          border: 0;
-          background: #e43b36;
-          color: white;
-          padding: 15px 28px;
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 1.5px;
-          cursor: pointer;
-          transition: opacity 0.2s;
-        }
-
-        button:hover {
-          opacity: 0.85;
-        }
-
-        button:disabled {
-          opacity: 0.4;
-          cursor: not-allowed;
-        }
-
-        .error {
-          color: #ff7771;
-          font-size: 13px;
-          margin-top: 18px;
-        }
-
-        @media (max-width: 650px) {
-          .top {
-            height: auto;
-            min-height: 72px;
-            padding: 15px 5vw;
-            align-items: flex-start;
-            gap: 18px;
-            flex-direction: column;
-          }
-
-          nav {
-            width: 100%;
-            gap: 16px;
-            flex-wrap: wrap;
-          }
-
-          nav a {
-            font-size: 9px;
-          }
-
-          .composer {
-            margin: 45px auto;
-          }
-
-          .back {
-            margin-bottom: 40px;
-          }
-        }
-      `}</style>
-    </main>
-  );
-}
+         
