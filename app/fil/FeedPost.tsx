@@ -241,15 +241,14 @@ export default function FeedPost({
         {isOwnPost ? (
           <span className="postAuthor ownAuthor">VOUS</span>
         ) : (
-          <Link
-            href={`/profil/${post.user_id}`}
+          <span
             className="postAuthor"
             style={{
               color: getUsernameColor(currentUserId ?? "", post.user_id),
             }}
           >
             @{username}
-          </Link>
+          </span>
         )}
 
         <time>
@@ -308,8 +307,7 @@ export default function FeedPost({
                   {isOwnReply ? (
                     <span className="replyAuthor ownAuthor">VOUS</span>
                   ) : (
-                    <Link
-                      href={`/profil/${reply.user_id}`}
+                    <span
                       className="replyAuthor"
                       style={{
                         color: getUsernameColor(
@@ -319,7 +317,7 @@ export default function FeedPost({
                       }}
                     >
                       @{reply.username}
-                    </Link>
+                    </span>
                   )}
 
                   <time>
@@ -391,26 +389,13 @@ export default function FeedPost({
         }
 
         .postAuthor,
-        .postAuthor:link,
-        .postAuthor:visited,
-        .postAuthor:hover,
-        .postAuthor:focus,
-        .postAuthor:active,
-        .replyAuthor,
-        .replyAuthor:link,
-        .replyAuthor:visited,
-        .replyAuthor:hover,
-        .replyAuthor:focus,
-        .replyAuthor:active {
+        .replyAuthor {
           font-family: "DM Mono", monospace;
           font-weight: 700;
-          text-decoration: none !important;
-          text-decoration-line: none !important;
-          border: 0 !important;
-          border-bottom: 0 !important;
-          box-shadow: none !important;
+          text-decoration: none;
+          border: 0;
+          box-shadow: none;
           outline: none;
-          transition: opacity .2s;
         }
 
         .postAuthor {
@@ -419,11 +404,6 @@ export default function FeedPost({
 
         .replyAuthor {
           font-size: 11px;
-        }
-
-        .postAuthor:hover,
-        .replyAuthor:hover {
-          opacity: .7;
         }
 
         .ownAuthor {
