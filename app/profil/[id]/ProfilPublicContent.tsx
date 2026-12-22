@@ -50,17 +50,17 @@ type Props = {
 
 const USER_COLORS = [
   "#e4a853",
-  "#69b7d5",
   "#b58bd9",
   "#72bd91",
   "#e58b9b",
   "#d1b85c",
-  "#83a8e8",
   "#d28cce",
   "#8fc5b2",
   "#db9870",
   "#a5a0df",
   "#b2bd70",
+  "#d58c62",
+  "#a4bd85",
 ];
 
 function getUsernameColor(userId: string) {
@@ -335,7 +335,10 @@ export default function ProfilPublicContent({
       <Link
         href={`/profil/${userId}`}
         className="coloredUsername"
-        style={{ color: getUsernameColor(userId), textDecoration: "none" }}
+        style={{
+          color: getUsernameColor(userId),
+          textDecoration: "none",
+        }}
       >
         @{username}
       </Link>
@@ -508,7 +511,7 @@ export default function ProfilPublicContent({
                   return (
                     <article className="myReply" key={reply.id}>
                       <div className="replyMeta">
-                        <span>TA RÉPONSE</span>
+                        <span>RÉPONSE</span>
                         <time>{formatDate(reply.created_at)}</time>
                       </div>
 
@@ -663,6 +666,7 @@ export default function ProfilPublicContent({
         .forumName:hover,
         .forumName:focus,
         .forumName:visited {
+          display: inline-block;
           color: #e43b36;
           font-size: 19px;
           font-weight: 600;
