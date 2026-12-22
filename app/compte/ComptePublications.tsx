@@ -1,47 +1,26 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
-type Publication = {
-  id: string;
-  content: string;
-  created_at: string;
-};
-
 type Forum = {
   id: string;
   name: string;
   description: string;
   created_at: string;
+  created_by: string;
 };
 
-type ElementCompte =
-  | {
-      type: "publication";
-      id: string;
-      content: string;
-      created_at: string;
-    }
-  | {
-      type: "forum";
-      id: string;
-      name: string;
-      description: string;
-      created_at: string;
-    };
-
 export default function ComptePublications() {
-  const [elements, setElements] = useState<ElementCompte[]>([]);
+  const [forums, setForums] = useState<Forum[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadContent() {
+    async function loadForums() {
       const supabase = createClient();
 
       const {
@@ -57,63 +36,76 @@ export default function ComptePublications() {
       }
 
       const [
-        { data: publications, error: publicationsError },
-        { data: forums, error: forumsError },
+        { data: createdForums, error: createdError },
+        { data: memberships, error: membershipError },
       ] = await Promise.all([
         supabase
-          .from("feed_posts")
-          .select("id,content,created_at")
-          .eq("user_id", user.id)
+          .from("forums")
+          .select("id,name,description,created_at,created_by")
+          .eq("created_by", user.id)
           .order("created_at", { ascending: false }),
 
         supabase
-          .from("forums")
-          .select("id,name,description,created_at")
-          .eq("created_by", user.id)
-          .order("created_at", { ascending: false }),
+          .from("forum_members")
+          .select("forum_id")
+          .eq("user_id", user.id),
       ]);
 
       if (cancelled) return;
 
-      if (publicationsError || forumsError) {
+      if (createdError || membershipError) {
         setMessage(
-          "Impossible de charger tes publications. " +
-            (publicationsError?.message || forumsError?.message || "")
+          "Impossible de charger tes forums. " +
+            (createdError?.message || membershipError?.message || "")
         );
         setLoading(false);
         return;
       }
 
-      const publicationItems: ElementCompte[] = (
-        (publications || []) as Publication[]
-      ).map((publication) => ({
-        type: "publication",
-        id: publication.id,
-        content: publication.content,
-        created_at: publication.created_at,
-      }));
-
-      const forumItems: ElementCompte[] = ((forums || []) as Forum[]).map(
-        (forum) => ({
-          type: "forum",
-          id: forum.id,
-          name: forum.name,
-          description: forum.description,
-          created_at: forum.created_at,
-        })
+      const createdIds = new Set(
+        (createdForums || []).map((forum) => forum.id)
       );
 
-      const allItems = [...publicationItems, ...forumItems].sort(
+      const joinedIds = (memberships || [])
+        .map((membership) => membership.forum_id)
+        .filter((id) => !createdIds.has(id));
+
+      let joinedForums: Forum[] = [];
+
+      if (joinedIds.length > 0) {
+        const { data, error: joinedError } = await supabase
+          .from("forums")
+          .select("id,name,description,created_at,created_by")
+          .in("id", joinedIds);
+
+        if (cancelled) return;
+
+        if (joinedError) {
+          setMessage(
+            "Impossible de charger les forums que tu as rejoints. " +
+              joinedError.message
+          );
+          setLoading(false);
+          return;
+        }
+
+        joinedForums = (data || []) as Forum[];
+      }
+
+      const allForums = [
+        ...((createdForums || []) as Forum[]),
+        ...joinedForums,
+      ].sort(
         (a, b) =>
           new Date(b.created_at).getTime() -
           new Date(a.created_at).getTime()
       );
 
-      setElements(allItems);
+      setForums(allForums);
       setLoading(false);
     }
 
-    loadContent();
+    loadForums();
 
     return () => {
       cancelled = true;
@@ -123,70 +115,53 @@ export default function ComptePublications() {
   return (
     <section className="myPublications">
       <div className="publicationHeading">
-        <h2>MES PUBLICATIONS</h2>
-        <span>{elements.length}</span>
+        <h2>MES FORUMS</h2>
+        <span>{forums.length}</span>
       </div>
 
       {message && <p className="publicationMessage">{message}</p>}
 
       {loading ? (
         <p className="muted">Chargement...</p>
-      ) : elements.length === 0 ? (
+      ) : forums.length === 0 ? (
         <div className="publicationEmpty">
-          <p>Tu n'as pas encore publié de message ni créé de forum.</p>
+          <p>Tu ne fais encore partie d'aucun forum.</p>
 
           <div className="emptyActions">
-            <Link href="/fil/nouveau">ÉCRIRE UN MESSAGE</Link>
+            <Link href="/discussions">DÉCOUVRIR LES FORUMS</Link>
             <Link href="/discussions/nouveau-forum">CRÉER UN FORUM</Link>
           </div>
         </div>
       ) : (
         <div className="publicationList">
-          {elements.map((element) => (
+          {forums.map((forum) => (
             <Link
-              key={`${element.type}-${element.id}`}
-              href={
-                element.type === "publication"
-                  ? "/fil"
-                  : `/discussions/forum/${element.id}`
-              }
+              key={forum.id}
+              href={`/discussions/forum/${forum.id}`}
               className="publicationCard"
             >
               <div className="publicationMeta">
                 <span className="publicationType">
-                  {element.type === "publication" ? "FIL" : "FORUM CRÉÉ"}
+                  {forum.created_by === forum.created_by &&
+                  forum.created_by
+                    ? "FORUM"
+                    : "FORUM"}
                 </span>
 
                 <time>
-                  {new Date(element.created_at).toLocaleDateString("fr-FR")}
+                  {new Date(forum.created_at).toLocaleDateString("fr-FR")}
                 </time>
               </div>
 
-              {element.type === "publication" ? (
-                <>
-                  <p className="publicationContent">
-                    {element.content.length > 260
-                      ? element.content.slice(0, 260) + "…"
-                      : element.content}
-                  </p>
+              <h3>{forum.name}</h3>
 
-                  <span className="publicationLink">
-                    RETROUVER DANS LE FIL →
-                  </span>
-                </>
-              ) : (
-                <>
-                  <h3>{element.name}</h3>
+              <p className="publicationContent">
+                {forum.description || "Aucune description."}
+              </p>
 
-                  <p className="publicationContent">
-                    {element.description || "Aucune description."}
-                  </p>
-
-                  <span className="publicationLink">
-                    OUVRIR LE FORUM →
-                  </span>
-                </>
-              )}
+              <span className="publicationLink">
+                OUVRIR LE FORUM →
+              </span>
             </Link>
           ))}
         </div>
