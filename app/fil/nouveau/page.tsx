@@ -70,6 +70,7 @@ export default function NewFeedPostPage() {
 
         <p className="eyebrow">EXPRESSION LIBRE</p>
         <h1>Prendre la parole.</h1>
+
         <p className="intro">
           Une idée, un témoignage, une réaction ou une question.
           Écris librement et partage-la avec la communauté.
@@ -163,4 +164,59 @@ export default function NewFeedPostPage() {
         }
 
         textarea::placeholder {
-         
+          color: #666;
+        }
+
+        .form-bottom {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-top: 18px;
+        }
+
+        .form-bottom span {
+          color: #777;
+          font-size: 11px;
+          font-family: monospace;
+        }
+
+        button {
+          border: 0;
+          background: #e43b36;
+          color: white;
+          padding: 15px 28px;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 1.5px;
+          cursor: pointer;
+          transition: opacity 0.2s;
+        }
+
+        button:hover {
+          opacity: 0.85;
+        }
+
+        button:disabled {
+          opacity: 0.4;
+          cursor: not-allowed;
+        }
+
+        .error {
+          color: #ff7771;
+          font-size: 13px;
+          margin-top: 18px;
+        }
+
+        @media (max-width: 650px) {
+          .composer {
+            margin: 45px auto;
+          }
+
+          .back {
+            margin-bottom: 40px;
+          }
+        }
+      `}</style>
+    </main>
+  );
+}
