@@ -91,7 +91,6 @@ export default async function FilPage() {
       <section className="feedContent">
         <header className="feedHeader">
           <div className="feedTitle">
-            <p className="eyebrow">ESPACE PUBLIC</p>
             <h1>
               Le fil<span>.</span>
             </h1>
