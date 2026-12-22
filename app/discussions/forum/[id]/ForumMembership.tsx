@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -21,44 +21,58 @@ export default function ForumMembership({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const requestInProgress = useRef(false);
 
   async function toggleMembership() {
-    if (!currentUserId || loading || isCreator) return;
+    // Bloque immédiatement les clics multiples.
+    if (
+      requestInProgress.current ||
+      !currentUserId ||
+      loading ||
+      isCreator
+    ) {
+      return;
+    }
 
+    requestInProgress.current = true;
     setLoading(true);
     setError("");
 
-    const supabase = createClient();
+    try {
+      const supabase = createClient();
 
-    if (isMember) {
-      const { error: leaveError } = await supabase
-        .from("forum_members")
-        .delete()
-        .eq("forum_id", forumId)
-        .eq("user_id", currentUserId);
+      if (isMember) {
+        const { error: leaveError } = await supabase
+          .from("forum_members")
+          .delete()
+          .eq("forum_id", forumId)
+          .eq("user_id", currentUserId);
 
-      if (leaveError) {
-        setError(leaveError.message);
-        setLoading(false);
-        return;
+        if (leaveError) {
+          setError(leaveError.message);
+          return;
+        }
+      } else {
+        const { error: joinError } = await supabase
+          .from("forum_members")
+          .insert({
+            forum_id: forumId,
+            user_id: currentUserId,
+          });
+
+        if (joinError) {
+          setError(joinError.message);
+          return;
+        }
       }
-    } else {
-      const { error: joinError } = await supabase
-        .from("forum_members")
-        .insert({
-          forum_id: forumId,
-          user_id: currentUserId,
-        });
 
-      if (joinError) {
-        setError(joinError.message);
-        setLoading(false);
-        return;
-      }
+      router.refresh();
+    } catch {
+      setError("Une erreur est survenue. Réessaie.");
+    } finally {
+      requestInProgress.current = false;
+      setLoading(false);
     }
-
-    router.refresh();
-    setLoading(false);
   }
 
   if (isCreator) {
@@ -127,11 +141,17 @@ export default function ForumMembership({
       )}
 
       <button
+        type="button"
         className={isMember ? "leaveButton" : "joinButton"}
         onClick={() => void toggleMembership()}
         disabled={loading}
+        aria-busy={loading}
       >
-        {loading ? "..." : isMember ? "QUITTER" : "REJOINDRE"}
+        {loading
+          ? "CHARGEMENT..."
+          : isMember
+            ? "QUITTER"
+            : "REJOINDRE"}
       </button>
 
       {error && <p className="membershipError">{error}</p>}
@@ -193,6 +213,7 @@ export default function ForumMembership({
         .leaveButton:disabled {
           opacity: .5;
           cursor: wait;
+          pointer-events: none;
         }
 
         .membershipError {
