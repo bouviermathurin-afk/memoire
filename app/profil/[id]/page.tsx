@@ -60,10 +60,6 @@ export default async function ProfilPage({ params }: Props) {
 
         <div className="profileStats">
           <span>
-            <strong>—</strong> publications
-          </span>
-
-          <span>
             <strong>{followersResult.count ?? 0}</strong> abonnés
           </span>
 
