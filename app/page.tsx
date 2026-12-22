@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import ParallaxBackground from "@/components/ParallaxBackground";
+import TopBar from "@/components/TopBar";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const supabase = await createClient();
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -15,20 +17,7 @@ export default async function Home() {
     <main className="home">
       <ParallaxBackground />
 
-      <header className="top">
-        <Link href="/" className="brand">
-          TRIBUNE<span>.</span>
-        </Link>
-
-        <nav>
-          <Link href="/" className="active">ACCUEIL</Link>
-          <Link href="/discussions">DISCUSSIONS</Link>
-          <Link href="/fil">FIL</Link>
-          <Link href={user ? "/compte" : "/connexion"}>
-            {user ? "MON COMPTE" : "CONNEXION"}
-          </Link>
-        </nav>
-      </header>
+      <TopBar isLoggedIn={!!user} />
 
       <section className="intro">
         <p className="eyebrow">UN ESPACE D'EXPRESSION LIBRE</p>
@@ -48,6 +37,7 @@ export default async function Home() {
           <Link href="/discussions" className="primary">
             EXPLORER LES DISCUSSIONS
           </Link>
+
           <Link href="/fil" className="secondary">
             DÉCOUVRIR LE FIL →
           </Link>
@@ -57,6 +47,7 @@ export default async function Home() {
       <section className="spaces">
         <Link href="/discussions" className="space-card">
           <span className="number">01</span>
+
           <div>
             <h2>DISCUSSIONS</h2>
             <p>
@@ -64,11 +55,13 @@ export default async function Home() {
               aux conversations.
             </p>
           </div>
+
           <span className="arrow">↗</span>
         </Link>
 
         <Link href="/fil" className="space-card">
           <span className="number">02</span>
+
           <div>
             <h2>FIL</h2>
             <p>
@@ -76,12 +69,14 @@ export default async function Home() {
               et réponds à la communauté.
             </p>
           </div>
+
           <span className="arrow">↗</span>
         </Link>
       </section>
 
       <footer className="footer">
         <span>TRIBUNE. — LA PAROLE EST À VOUS.</span>
+
         <Link href={user ? "/fil/nouveau" : "/connexion"}>
           PRENDRE LA PAROLE →
         </Link>
@@ -93,50 +88,6 @@ export default async function Home() {
           position: relative;
           color: #f5f5f5;
           overflow: hidden;
-        }
-
-        .top {
-          height: 72px;
-          padding: 0 6vw;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          border-bottom: 1px solid #292929;
-          background: rgba(9, 9, 9, 0.75);
-          position: relative;
-          z-index: 5;
-          backdrop-filter: blur(12px);
-        }
-
-        .brand {
-          color: white;
-          font-size: 25px;
-          font-weight: 800;
-          text-decoration: none;
-          letter-spacing: -1px;
-        }
-
-        .brand span,
-        h1 span {
-          color: #e43b36;
-        }
-
-        nav {
-          display: flex;
-          gap: 25px;
-        }
-
-        nav a {
-          color: #999;
-          font-size: 10px;
-          letter-spacing: 1.2px;
-          text-decoration: none;
-          transition: color 0.2s;
-        }
-
-        nav a:hover,
-        nav a.active {
-          color: white;
         }
 
         .intro {
@@ -158,6 +109,10 @@ export default async function Home() {
           letter-spacing: -7px;
           margin: 25px 0;
           font-weight: 800;
+        }
+
+        h1 span {
+          color: #e43b36;
         }
 
         .description {
@@ -272,25 +227,6 @@ export default async function Home() {
         }
 
         @media (max-width: 700px) {
-          .top {
-            height: auto;
-            min-height: 72px;
-            padding: 15px 5vw;
-            align-items: flex-start;
-            flex-direction: column;
-            gap: 18px;
-          }
-
-          nav {
-            width: 100%;
-            gap: 16px;
-            flex-wrap: wrap;
-          }
-
-          nav a {
-            font-size: 9px;
-          }
-
           .intro {
             padding: 75px 7vw 55px;
           }
