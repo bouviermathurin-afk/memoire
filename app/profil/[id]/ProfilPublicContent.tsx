@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import FeedPost from "@/app/fil/FeedPost";
+import { getUsernameColor } from "@/lib/usernameColor";
 
 type Forum = {
   id: string;
@@ -48,37 +49,12 @@ type Props = {
   currentUserId: string | null;
 };
 
-const USER_COLORS = [
-  "#e4a853",
-  "#b58bd9",
-  "#72bd91",
-  "#e58b9b",
-  "#d1b85c",
-  "#d28cce",
-  "#8fc5b2",
-  "#db9870",
-  "#a5a0df",
-  "#b2bd70",
-  "#d58c62",
-  "#a4bd85",
-];
-
-function getUsernameColor(userId: string) {
-  let hash = 0;
-
-  for (let i = 0; i < userId.length; i++) {
-    hash = userId.charCodeAt(i) + ((hash << 5) - hash);
-  }
-
-  return USER_COLORS[Math.abs(hash) % USER_COLORS.length];
-}
-
 export default function ProfilPublicContent({
   profileId,
   profileUsername,
   currentUserId,
 }: Props) {
-  const supabase = createClient();
+  const [supabase] = useState(() => createClient());
 
   const [activeTab, setActiveTab] = useState<Tab>("forums");
   const [forumTab, setForumTab] = useState<ForumTab>("createur");
@@ -138,6 +114,7 @@ export default function ProfilPublicContent({
       if (cancelled) return;
 
       const created = createdForumsResult.data ?? [];
+
       const membershipIds = (membershipsResult.data ?? [])
         .map((item) => item.forum_id)
         .filter((id) => !created.some((forum) => forum.id === id));
@@ -157,7 +134,9 @@ export default function ProfilPublicContent({
       if (cancelled) return;
 
       const allForums = [...created, ...joined];
+
       const forumIds = allForums.map((forum) => forum.id);
+
       const creatorIds = [
         ...new Set(allForums.map((forum) => forum.created_by)),
       ];
@@ -210,13 +189,12 @@ export default function ProfilPublicContent({
       setMyReplies(ownReplies);
 
       const postIds = ownPosts.map((post) => post.id);
+
       const repliedPostIds = [
         ...new Set(ownReplies.map((reply) => reply.post_id)),
       ];
 
-      const allPostIds = [...new Set([...postIds, ...repliedPostIds])];
-
-      if (allPostIds.length === 0) {
+      if (postIds.length === 0 && repliedPostIds.length === 0) {
         setLoading(false);
         return;
       }
@@ -225,7 +203,7 @@ export default function ProfilPublicContent({
         await Promise.all([
           postIds.length
             ? supabase
-                .from("feed_likes")
+                .from("feed_post_likes")
                 .select("post_id, user_id")
                 .in("post_id", postIds)
             : Promise.resolve({ data: [] as any[] }),
@@ -349,6 +327,7 @@ export default function ProfilPublicContent({
     return (
       <section className="profileContent">
         <p className="loading">Chargement du profil...</p>
+
         <style jsx>{`
           .profileContent {
             padding: 45px 6vw;
