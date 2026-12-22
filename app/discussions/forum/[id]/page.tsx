@@ -1,8 +1,8 @@
-
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ForumMessages from "./ForumMessages";
+import TopBar from "@/components/TopBar";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -85,14 +85,7 @@ export default async function ForumPage({ params }: Props) {
 
   return (
     <main className="forumPage">
-      <nav className="forumNav">
-        <Link href="/">ACCUEIL</Link>
-        <Link href="/discussions">DISCUSSIONS</Link>
-        <Link href="/fil">FIL</Link>
-        <Link href={user ? "/compte" : "/connexion"}>
-          {user ? "MON COMPTE" : "CONNEXION"}
-        </Link>
-      </nav>
+      <TopBar isLoggedIn={!!user} />
 
       <section className="forumContent">
         <Link href="/discussions" className="backLink">
@@ -155,33 +148,6 @@ export default async function ForumPage({ params }: Props) {
           color: #f5f5f5;
         }
 
-        .forumNav {
-          position: sticky;
-          top: 0;
-          z-index: 10;
-          display: flex;
-          justify-content: center;
-          flex-wrap: wrap;
-          gap: 28px;
-          padding: 24px;
-          background: rgba(9,9,9,.9);
-          border-bottom: 1px solid #292929;
-          backdrop-filter: blur(12px);
-        }
-
-        .forumNav a,
-        .backLink {
-          color: #aaa;
-          text-decoration: none;
-          font-size: 11px;
-          letter-spacing: 1px;
-        }
-
-        .forumNav a:hover,
-        .backLink:hover {
-          color: white;
-        }
-
         .forumContent {
           width: min(900px, 92%);
           margin: 0 auto;
@@ -190,77 +156,4 @@ export default async function ForumPage({ params }: Props) {
 
         .backLink {
           display: inline-block;
-          margin-bottom: 35px;
-        }
-
-        .forumHeader {
-          padding-bottom: 30px;
-          border-bottom: 1px solid #292929;
-        }
-
-        .eyebrow {
-          color: #e43b36;
-          font: 11px monospace;
-          letter-spacing: 2px;
-        }
-
-        .forumHeader h1 {
-          margin: 15px 0;
-          font-size: clamp(36px, 7vw, 68px);
-          line-height: 1;
-          letter-spacing: -3px;
-          overflow-wrap: anywhere;
-        }
-
-        .forumHeader > p:not(.eyebrow) {
-          color: #aaa;
-          line-height: 1.6;
-        }
-
-        .forumMeta {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 20px;
-          margin-top: 20px;
-          color: #777;
-          font: 11px monospace;
-        }
-
-        .readOnlyNotice {
-          margin: 25px 0;
-          padding: 18px;
-          border: 1px solid #333;
-          background: #111;
-          color: #aaa;
-          font-size: 13px;
-          line-height: 1.6;
-        }
-
-        .joinLink {
-          display: inline-block;
-          margin-top: 8px;
-          color: #55a8ff;
-          text-decoration: none;
-          font: 11px monospace;
-          letter-spacing: 1px;
-        }
-
-        .forumError {
-          color: #ff7777;
-          padding: 20px 0;
-        }
-
-        @media (max-width: 600px) {
-          .forumNav {
-            gap: 14px;
-            padding: 18px 10px;
-          }
-
-          .forumContent {
-            padding-top: 30px;
-          }
-        }
-      `}</style>
-    </main>
-  );
-}
+          margin-bottom: 
