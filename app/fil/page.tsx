@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import FeedPost from "./FeedPost";
+import TopBar from "@/components/TopBar";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +36,12 @@ export default async function FilPage() {
             .from("profiles")
             .select("id, username")
             .in("id", userIds),
+
           supabase
             .from("feed_post_likes")
             .select("post_id, user_id")
             .in("post_id", postIds),
+
           supabase
             .from("feed_replies")
             .select("id, post_id, user_id, content, created_at")
@@ -69,28 +72,15 @@ export default async function FilPage() {
 
   return (
     <main className="feedPage">
-      <header className="top">
-        <Link className="brand" href="/">
-          TRIBUNE<span>.</span>
-        </Link>
-
-        <nav>
-          <Link href="/">ACCUEIL</Link>
-          <Link href="/discussions">DISCUSSIONS</Link>
-          <Link href="/fil" className="active">FIL</Link>
-          {user ? (
-            <Link href="/compte">MON COMPTE</Link>
-          ) : (
-            <Link href="/connexion">CONNEXION</Link>
-          )}
-        </nav>
-      </header>
+      <TopBar isLoggedIn={!!user} />
 
       <section className="feedContent">
         <div className="feedHeader">
           <div>
             <p className="eyebrow">ESPACE PUBLIC</p>
-            <h1>Le fil<span>.</span></h1>
+            <h1>
+              Le fil<span>.</span>
+            </h1>
           </div>
 
           {user && (
@@ -107,7 +97,12 @@ export default async function FilPage() {
             <div className="feedEmpty">
               <h2>Le fil est encore vide.</h2>
               <p>Sois le premier à partager une publication.</p>
-              {user && <Link href="/fil/nouveau">ÉCRIRE UNE PUBLICATION →</Link>}
+
+              {user && (
+                <Link href="/fil/nouveau">
+                  ÉCRIRE UNE PUBLICATION →
+                </Link>
+              )}
             </div>
           ) : (
             (posts as FeedPostData[]).map((post) => {
@@ -171,8 +166,7 @@ export default async function FilPage() {
           letter-spacing: -4px;
         }
 
-        .feedHeader h1 span,
-        .brand span {
+        .feedHeader h1 span {
           color: #e43b36;
         }
 
