@@ -1,7 +1,6 @@
-
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import FeedPost from "./FeedPost";
+import FeedComposer from "./FeedComposer";
 import TopBar from "@/components/TopBar";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +19,23 @@ export default async function FilPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: posts, error } = await supabase
-    .from("feed_posts")
-    .select("id, user_id, content, created_at")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const [{ data: posts, error }, lastPostResult] = await Promise.all([
+    supabase
+      .from("feed_posts")
+      .select("id, user_id, content, created_at")
+      .order("created_at", { ascending: false })
+      .limit(50),
+
+    user
+      ? supabase
+          .from("feed_posts")
+          .select("created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
 
   const postIds = (posts || []).map((post) => post.id);
   const userIds = [...new Set((posts || []).map((post) => post.user_id))];
@@ -63,11 +74,14 @@ export default async function FilPage() {
     : { data: [] };
 
   const usernames: Record<string, string> = Object.fromEntries(
-    (profiles || []).map((profile) => [profile.id, profile.username])
+    (profiles || []).map((profile) => [
+      profile.id,
+      profile.username || "Utilisateur",
+    ])
   );
 
   for (const profile of replyProfiles || []) {
-    usernames[profile.id] = profile.username;
+    usernames[profile.id] = profile.username || "Utilisateur";
   }
 
   return (
@@ -75,34 +89,34 @@ export default async function FilPage() {
       <TopBar isLoggedIn={!!user} />
 
       <section className="feedContent">
-        <div className="feedHeader">
+        <header className="feedHeader">
           <div>
             <p className="eyebrow">ESPACE PUBLIC</p>
             <h1>
               Le fil<span>.</span>
             </h1>
+            <p className="feedSubtitle">
+              Les idées et les conversations de la communauté.
+            </p>
           </div>
 
-          {user && (
-            <Link href="/fil/nouveau" className="publishButton">
-              + PUBLIER
-            </Link>
-          )}
-        </div>
+          <div className="feedCounter">
+            <span>PUBLICATIONS</span>
+            <strong>{posts?.length ?? 0}</strong>
+          </div>
+        </header>
 
         <div className="feedList">
           {error ? (
-            <p className="feedEmpty">Impossible de charger le fil.</p>
+            <p className="feedEmpty">
+              Impossible de charger le fil.
+            </p>
           ) : !posts?.length ? (
             <div className="feedEmpty">
               <h2>Le fil est encore vide.</h2>
-              <p>Sois le premier à partager une publication.</p>
-
-              {user && (
-                <Link href="/fil/nouveau">
-                  ÉCRIRE UNE PUBLICATION →
-                </Link>
-              )}
+              <p>
+                Prends la parole et lance la première conversation.
+              </p>
             </div>
           ) : (
             (posts as FeedPostData[]).map((post) => {
@@ -136,6 +150,11 @@ export default async function FilPage() {
         </div>
       </section>
 
+      <FeedComposer
+        isLoggedIn={!!user}
+        lastPostAt={lastPostResult.data?.created_at ?? null}
+      />
+
       <footer className="feedFooter">TRIBUNE.</footer>
 
       <style>{`
@@ -143,20 +162,23 @@ export default async function FilPage() {
           min-height: 100vh;
           color: white;
           background: transparent;
+          padding-bottom: 150px;
         }
 
         .feedContent {
           width: min(100% - 40px, 760px);
           margin: 0 auto;
-          padding: 55px 0 90px;
+          padding: 48px 0 70px;
         }
 
         .feedHeader {
           display: flex;
           justify-content: space-between;
-          align-items: end;
+          align-items: flex-end;
           gap: 20px;
           margin-bottom: 30px;
+          padding-bottom: 24px;
+          border-bottom: 1px solid #292929;
         }
 
         .feedHeader h1 {
@@ -170,28 +192,39 @@ export default async function FilPage() {
           color: #e43b36;
         }
 
-        .publishButton {
-          padding: 13px 17px;
-          border: 1px solid #e43b36;
-          color: white;
-          text-decoration: none;
-          font: 11px "DM Mono", monospace;
-          white-space: nowrap;
+        .feedSubtitle {
+          margin: 13px 0 0;
+          color: #888;
+          font-size: 13px;
+          line-height: 1.6;
         }
 
-        .publishButton:hover {
-          background: #e43b36;
+        .feedCounter {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 5px;
+          color: #777;
+          font: 9px "DM Mono", monospace;
+          letter-spacing: 1px;
+        }
+
+        .feedCounter strong {
+          color: white;
+          font-size: 20px;
+          font-weight: 500;
         }
 
         .feedList {
           display: flex;
           flex-direction: column;
-          gap: 14px;
+          gap: 12px;
         }
 
         .feedEmpty {
-          padding: 45px 20px;
+          padding: 55px 20px;
           border: 1px solid #292929;
+          background: rgba(15, 15, 15, .9);
           color: #aaa;
           text-align: center;
           line-height: 1.8;
@@ -199,12 +232,11 @@ export default async function FilPage() {
 
         .feedEmpty h2 {
           color: white;
+          font-size: 20px;
         }
 
-        .feedEmpty a {
-          color: #e43b36;
-          text-decoration: none;
-          font: 11px "DM Mono", monospace;
+        .feedEmpty p {
+          font-size: 13px;
         }
 
         .feedFooter {
@@ -216,8 +248,16 @@ export default async function FilPage() {
         }
 
         @media (max-width: 550px) {
+          .feedContent {
+            padding-top: 30px;
+          }
+
           .feedHeader {
-            align-items: flex-start;
+            align-items: flex-end;
+          }
+
+          .feedSubtitle {
+            max-width: 260px;
           }
         }
       `}</style>
