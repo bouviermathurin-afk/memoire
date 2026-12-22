@@ -4,12 +4,17 @@ import { useState } from "react";
 import TopBar from "@/components/TopBar";
 import CompteParametres from "./CompteParametres";
 import CompteMesForums from "./CompteMesForums";
+import CompteMesPublications from "./CompteMesPublications";
 import CompteAbonnements from "./CompteAbonnements";
 
-type Onglet = "publications" | "abonnements" | "parametres";
+type Onglet =
+  | "forums"
+  | "mes-publications"
+  | "abonnements"
+  | "parametres";
 
 export default function ComptePage() {
-  const [onglet, setOnglet] = useState<Onglet>("publications");
+  const [onglet, setOnglet] = useState<Onglet>("forums");
 
   return (
     <main style={{ minHeight: "100vh", position: "relative" }}>
@@ -37,17 +42,25 @@ export default function ComptePage() {
         <p className="eyebrow">ESPACE PERSONNEL</p>
         <h1>Mon compte.</h1>
         <p className="muted">
-          Retrouver mes forums, gérer mes abonnements et mes informations.
+          Retrouver mes forums, mes publications, gérer mes abonnements et mes informations.
         </p>
       </section>
 
       <div className="accountTabs">
         <button
           type="button"
-          className={onglet === "publications" ? "selected" : ""}
-          onClick={() => setOnglet("publications")}
+          className={onglet === "forums" ? "selected" : ""}
+          onClick={() => setOnglet("forums")}
         >
           MES FORUMS
+        </button>
+
+        <button
+          type="button"
+          className={onglet === "mes-publications" ? "selected" : ""}
+          onClick={() => setOnglet("mes-publications")}
+        >
+          MES PUBLICATIONS
         </button>
 
         <button
@@ -68,7 +81,9 @@ export default function ComptePage() {
       </div>
 
       <section className="accountContent">
-        {onglet === "publications" && <CompteMesForums />}
+        {onglet === "forums" && <CompteMesForums />}
+
+        {onglet === "mes-publications" && <CompteMesPublications />}
 
         {onglet === "abonnements" && <CompteAbonnements />}
 
