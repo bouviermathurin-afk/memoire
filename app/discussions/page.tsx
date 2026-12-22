@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import ForumActions from "./ForumActions";
@@ -15,14 +14,6 @@ type Forum = {
   created_at: string;
 };
 
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-}
-
 export default async function DiscussionsPage() {
   const supabase = await createClient();
 
@@ -32,43 +23,33 @@ export default async function DiscussionsPage() {
 
   const { data: forums, error } = await supabase
     .from("forums")
-    .select("id, name, description, created_by, created_at")
-    .order("created_at", { ascending: false });
+    .select("id, name, description, created_by, created_at");
 
   const forumIds = (forums || []).map((forum) => forum.id);
-
   const creatorIds = [
     ...new Set((forums || []).map((forum) => forum.created_by)),
   ];
 
-  const [{ data: profiles }, { data: members }, { data: likes }] =
-    forumIds.length
-      ? await Promise.all([
-          supabase
-            .from("profiles")
-            .select("id, username")
-            .in("id", creatorIds),
+  const [{ data: profiles }, { data: members }] = forumIds.length
+    ? await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id, username")
+          .in("id", creatorIds),
 
-          supabase
-            .from("forum_members")
-            .select("forum_id, user_id")
-            .in("forum_id", forumIds),
-
-          supabase
-            .from("forum_likes")
-            .select("forum_id, user_id")
-            .in("forum_id", forumIds),
-        ])
-      : [{ data: [] }, { data: [] }, { data: [] }];
+        supabase
+          .from("forum_members")
+          .select("forum_id, user_id")
+          .in("forum_id", forumIds),
+      ])
+    : [{ data: [] }, { data: [] }];
 
   const usernames = new Map(
     (profiles || []).map((profile) => [profile.id, profile.username])
   );
 
   const memberCounts: Record<string, number> = {};
-  const likeCounts: Record<string, number> = {};
   const joinedForums = new Set<string>();
-  const likedForums = new Set<string>();
 
   for (const member of members || []) {
     memberCounts[member.forum_id] =
@@ -79,14 +60,10 @@ export default async function DiscussionsPage() {
     }
   }
 
-  for (const like of likes || []) {
-    likeCounts[like.forum_id] =
-      (likeCounts[like.forum_id] || 0) + 1;
-
-    if (like.user_id === user?.id) {
-      likedForums.add(like.forum_id);
-    }
-  }
+  const sortedForums = [...((forums || []) as Forum[])].sort(
+    (a, b) =>
+      (memberCounts[b.id] || 0) - (memberCounts[a.id] || 0)
+  );
 
   return (
     <main className="forumsPage">
@@ -100,83 +77,79 @@ export default async function DiscussionsPage() {
             <p className="eyebrow">ESPACES COLLECTIFS</p>
 
             <h1>
-              Les forums<span>.</span>
+              Discussions<span>.</span>
             </h1>
 
             <p className="forumsSubtitle">
-              Créez des espaces, rejoignez des groupes et échangez librement.
+              Rejoins des espaces d'échange et participe aux discussions.
             </p>
           </div>
 
-          {user ? (
-            <Link
-              className="createForumButton"
-              href="/discussions/nouveau-forum"
-            >
-              + CRÉER UN FORUM
-            </Link>
-          ) : (
-            <Link className="createForumButton" href="/inscription">
-              CRÉER UN COMPTE
-            </Link>
-          )}
+          <Link
+            className="createForumButton"
+            href={user ? "/discussions/nouveau-forum" : "/inscription"}
+          >
+            {user ? "+ CRÉER UN FORUM" : "CRÉER UN COMPTE"}
+          </Link>
         </section>
 
         <section className="forumsContent">
           <div className="forumsTopline">
-            <span>TOUS LES FORUMS</span>
-            <span>{forums?.length || 0} ESPACE(S)</span>
+            <span>LES ESPACES LES PLUS ACTIFS</span>
+            <span>{sortedForums.length} FORUM(S)</span>
           </div>
 
           {error ? (
             <p className="forumsEmpty">
               Impossible de charger les forums pour le moment.
             </p>
-          ) : !forums?.length ? (
+          ) : !sortedForums.length ? (
             <div className="forumsEmpty">
               <h2>Aucun forum pour le moment.</h2>
-              <p>Créez le premier espace de discussion de TRIBUNE.</p>
+              <p>Crée le premier espace de discussion de TRIBUNE.</p>
             </div>
           ) : (
-            <div className="forumsGrid">
-              {(forums as Forum[]).map((forum) => (
+            <div className="forumsList">
+              {sortedForums.map((forum, index) => (
                 <article className="forumCard" key={forum.id}>
-                  <div className="forumCardTop">
-                    <span className="forumLabel">FORUM</span>
-
-                    <span className="forumDate">
-                      {formatDate(forum.created_at)}
-                    </span>
+                  <div className="forumRank">
+                    {String(index + 1).padStart(2, "0")}
                   </div>
 
-                  <Link
-                    href={`/discussions/forum/${forum.id}`}
-                    className="forumName"
-                  >
-                    {forum.name}
-                  </Link>
-
-                  <p className="forumDescription">
-                    {forum.description?.trim() ||
-                      "Aucune description pour le moment."}
-                  </p>
-
-                  <div className="forumCreator">
-                    Créé par{" "}
-                    <Link href={`/profil/${forum.created_by}`}>
-                      @{usernames.get(forum.created_by) || "Utilisateur"}
+                  <div className="forumInfo">
+                    <Link
+                      href={`/discussions/forum/${forum.id}`}
+                      className="forumName"
+                    >
+                      {forum.name}
                     </Link>
+
+                    {forum.description?.trim() && (
+                      <p className="forumDescription">
+                        {forum.description}
+                      </p>
+                    )}
+
+                    <p className="forumCreator">
+                      Créé par{" "}
+                      <Link href={`/profil/${forum.created_by}`}>
+                        @{usernames.get(forum.created_by) || "Utilisateur"}
+                      </Link>
+                    </p>
                   </div>
 
-                  <div className="forumCardBottom">
+                  <div className="forumMembers">
+                    <strong>{memberCounts[forum.id] || 0}</strong>
+                    <span>MEMBRES</span>
+                  </div>
+
+                  <div className="forumActions">
                     <ForumActions
                       forumId={forum.id}
                       userId={user?.id || null}
                       createdBy={forum.created_by}
                       initialMemberCount={memberCounts[forum.id] || 0}
-                      initialLikeCount={likeCounts[forum.id] || 0}
                       initiallyJoined={joinedForums.has(forum.id)}
-                      initiallyLiked={likedForums.has(forum.id)}
                     />
 
                     <Link
@@ -211,18 +184,24 @@ export default async function DiscussionsPage() {
         }
 
         .forumsIntro {
-          max-width: 1100px;
+          max-width: 1000px;
           margin: 0 auto;
-          padding: 75px 25px 35px;
+          padding: 75px 25px 45px;
           display: flex;
           justify-content: space-between;
           align-items: end;
           gap: 25px;
         }
 
+        .eyebrow {
+          color: #e43b36;
+          font: 11px "DM Mono", monospace;
+          letter-spacing: 2px;
+        }
+
         .forumsIntro h1 {
           margin: 12px 0;
-          font-size: clamp(42px, 7vw, 76px);
+          font-size: clamp(42px, 7vw, 72px);
           line-height: 1;
           letter-spacing: -4px;
         }
@@ -234,14 +213,14 @@ export default async function DiscussionsPage() {
         .forumsSubtitle {
           color: #aaa;
           line-height: 1.7;
-          max-width: 540px;
+          max-width: 500px;
         }
 
         .createForumButton {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 14px 18px;
+          padding: 13px 17px;
           border: 1px solid #e43b36;
           color: white;
           text-decoration: none;
@@ -256,9 +235,9 @@ export default async function DiscussionsPage() {
         }
 
         .forumsContent {
-          max-width: 1100px;
+          max-width: 1000px;
           margin: 0 auto;
-          padding: 20px 25px 80px;
+          padding: 10px 25px 90px;
         }
 
         .forumsTopline {
@@ -266,53 +245,47 @@ export default async function DiscussionsPage() {
           justify-content: space-between;
           gap: 15px;
           padding: 15px 0;
-          margin-bottom: 20px;
+          margin-bottom: 10px;
           border-bottom: 1px solid #292929;
           color: #888;
-          font: 11px "DM Mono", monospace;
+          font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
         }
 
-        .forumsGrid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 16px;
+        .forumsList {
+          display: flex;
+          flex-direction: column;
         }
 
         .forumCard {
-          min-width: 0;
-          padding: 24px;
-          border: 1px solid #292929;
-          background: rgba(15, 15, 15, .88);
-          transition: border-color .2s, transform .2s;
+          display: grid;
+          grid-template-columns: 38px minmax(0, 1fr) 90px auto;
+          align-items: center;
+          gap: 22px;
+          padding: 23px 10px;
+          border-bottom: 1px solid #292929;
+          transition: background .2s;
         }
 
         .forumCard:hover {
-          border-color: #555;
-          transform: translateY(-2px);
+          background: rgba(15, 15, 15, .55);
         }
 
-        .forumCardTop {
-          display: flex;
-          justify-content: space-between;
-          gap: 12px;
-          color: #888;
-          font: 10px "DM Mono", monospace;
+        .forumRank {
+          color: #666;
+          font: 13px "DM Mono", monospace;
         }
 
-        .forumLabel {
-          color: #e43b36;
-          letter-spacing: 1px;
+        .forumInfo {
+          min-width: 0;
         }
 
         .forumName {
-          display: inline-block;
-          margin-top: 25px;
           color: white;
           text-decoration: none;
-          font-size: 25px;
+          font-size: 19px;
           font-weight: 700;
-          letter-spacing: -1px;
+          letter-spacing: -.5px;
           overflow-wrap: anywhere;
         }
 
@@ -321,38 +294,58 @@ export default async function DiscussionsPage() {
         }
 
         .forumDescription {
-          min-height: 52px;
-          margin: 12px 0 20px;
-          color: #aaa;
-          font-size: 14px;
-          line-height: 1.7;
+          margin: 7px 0;
+          color: #999;
+          font-size: 13px;
+          line-height: 1.6;
           overflow-wrap: anywhere;
         }
 
         .forumCreator {
+          margin: 8px 0 0;
           color: #777;
-          font: 11px "DM Mono", monospace;
+          font: 10px "DM Mono", monospace;
         }
 
         .forumCreator a {
-          color: #ddd;
+          color: #bbb;
           text-decoration: none;
         }
 
-        .forumCardBottom {
+        .forumCreator a:hover {
+          color: white;
+        }
+
+        .forumMembers {
           display: flex;
-          justify-content: space-between;
+          flex-direction: column;
+          gap: 4px;
+          text-align: center;
+        }
+
+        .forumMembers strong {
+          color: white;
+          font-size: 19px;
+          font-weight: 600;
+        }
+
+        .forumMembers span {
+          color: #777;
+          font: 9px "DM Mono", monospace;
+          letter-spacing: 1px;
+        }
+
+        .forumActions {
+          display: flex;
           align-items: center;
-          gap: 12px;
-          margin-top: 22px;
-          padding-top: 16px;
-          border-top: 1px solid #292929;
+          justify-content: flex-end;
+          gap: 18px;
         }
 
         .openForumLink {
           color: white;
           text-decoration: none;
-          font: 11px "DM Mono", monospace;
+          font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
           white-space: nowrap;
         }
@@ -363,12 +356,11 @@ export default async function DiscussionsPage() {
         }
 
         .forumsEmpty {
-          padding: 65px 20px;
-          border: 1px solid #292929;
+          padding: 60px 20px;
+          border-bottom: 1px solid #292929;
           text-align: center;
           color: #999;
           line-height: 1.8;
-          background: rgba(15, 15, 15, .75);
         }
 
         .forumsEmpty h2 {
@@ -384,23 +376,31 @@ export default async function DiscussionsPage() {
           font-weight: 700;
         }
 
-        @media (max-width: 650px) {
+        @media (max-width: 700px) {
           .forumsIntro {
             align-items: flex-start;
             flex-direction: column;
-            padding-top: 55px;
-          }
-
-          .forumsGrid {
-            grid-template-columns: 1fr;
+            padding-top: 50px;
           }
 
           .forumCard {
-            padding: 20px;
+            grid-template-columns: 25px minmax(0, 1fr) 65px;
+            gap: 12px;
+            padding: 20px 4px;
+          }
+
+          .forumActions {
+            grid-column: 2 / -1;
+            justify-content: space-between;
+            padding-top: 8px;
           }
 
           .forumName {
-            font-size: 22px;
+            font-size: 17px;
+          }
+
+          .forumMembers strong {
+            font-size: 17px;
           }
         }
       `}</style>
