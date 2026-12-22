@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -38,7 +37,7 @@ export default function ComptePage() {
         <p className="eyebrow">ESPACE PERSONNEL</p>
         <h1>Mon compte.</h1>
         <p className="muted">
-          Retrouver mes publications, gérer mes abonnements et mes informations.
+          Retrouver mes forums, gérer mes abonnements et mes informations.
         </p>
       </section>
 
@@ -48,7 +47,7 @@ export default function ComptePage() {
           className={onglet === "publications" ? "selected" : ""}
           onClick={() => setOnglet("publications")}
         >
-          MES PUBLICATIONS
+          MES FORUMS
         </button>
 
         <button
