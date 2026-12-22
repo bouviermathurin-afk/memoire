@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -10,9 +9,7 @@ type Props = {
   userId: string | null;
   createdBy: string;
   initialMemberCount: number;
-  initialLikeCount: number;
   initiallyJoined: boolean;
-  initiallyLiked: boolean;
 };
 
 export default function ForumActions({
@@ -20,62 +17,17 @@ export default function ForumActions({
   userId,
   createdBy,
   initialMemberCount,
-  initialLikeCount,
   initiallyJoined,
-  initiallyLiked,
 }: Props) {
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
   const [memberCount, setMemberCount] = useState(initialMemberCount);
-  const [likeCount, setLikeCount] = useState(initialLikeCount);
   const [joined, setJoined] = useState(initiallyJoined);
-  const [liked, setLiked] = useState(initiallyLiked);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const isCreator = userId === createdBy;
-
-  async function toggleLike() {
-    if (!userId) {
-      router.push("/connexion");
-      return;
-    }
-
-    if (loading) return;
-
-    setLoading(true);
-    setError("");
-
-    if (liked) {
-      const { error } = await supabase
-        .from("forum_likes")
-        .delete()
-        .eq("forum_id", forumId)
-        .eq("user_id", userId);
-
-      if (error) {
-        setError("Impossible de retirer le like.");
-      } else {
-        setLiked(false);
-        setLikeCount((count) => Math.max(0, count - 1));
-      }
-    } else {
-      const { error } = await supabase.from("forum_likes").insert({
-        forum_id: forumId,
-        user_id: userId,
-      });
-
-      if (error) {
-        setError("Impossible d'ajouter le like.");
-      } else {
-        setLiked(true);
-        setLikeCount((count) => count + 1);
-      }
-    }
-
-    setLoading(false);
-  }
 
   async function toggleMembership() {
     if (!userId) {
@@ -83,7 +35,6 @@ export default function ForumActions({
       return;
     }
 
-    // Le créateur ne peut pas quitter son propre forum.
     if (isCreator || loading) return;
 
     setLoading(true);
@@ -149,23 +100,9 @@ export default function ForumActions({
 
   return (
     <div className="forumActions">
-      <div className="forumActionRow">
-        <span className="forumMemberCount">
-          {memberCount} membre{memberCount > 1 ? "s" : ""}
-        </span>
-
-        <button
-          type="button"
-          className={liked ? "forumLike liked" : "forumLike"}
-          onClick={toggleLike}
-          disabled={loading}
-          aria-label={liked ? "Retirer le like" : "Liker ce forum"}
-          aria-pressed={liked}
-        >
-          <span>{liked ? "♥" : "♡"}</span>
-          {likeCount}
-        </button>
-      </div>
+      <span className="forumMemberCount">
+        {memberCount} membre{memberCount > 1 ? "s" : ""}
+      </span>
 
       {isCreator ? (
         <div className="creatorActions">
@@ -177,7 +114,7 @@ export default function ForumActions({
             onClick={deleteForum}
             disabled={loading}
           >
-            {loading ? "..." : "SUPPRIMER LE FORUM"}
+            {loading ? "..." : "SUPPRIMER"}
           </button>
         </div>
       ) : (
@@ -187,7 +124,7 @@ export default function ForumActions({
           onClick={toggleMembership}
           disabled={loading}
         >
-          {loading ? "..." : joined ? "QUITTER LE FORUM" : "REJOINDRE"}
+          {loading ? "..." : joined ? "QUITTER" : "REJOINDRE"}
         </button>
       )}
 
@@ -202,37 +139,9 @@ export default function ForumActions({
           min-width: 0;
         }
 
-        .forumActionRow {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-        }
-
         .forumMemberCount {
           color: #888;
           font: 11px "DM Mono", monospace;
-        }
-
-        .forumLike {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          padding: 0;
-          border: 0;
-          background: transparent;
-          color: #aaa;
-          font: 12px "DM Mono", monospace;
-          cursor: pointer;
-        }
-
-        .forumLike span {
-          font-size: 19px;
-          line-height: 1;
-        }
-
-        .forumLike:hover,
-        .forumLike.liked {
-          color: #e43b36;
         }
 
         .forumJoin {
@@ -280,7 +189,6 @@ export default function ForumActions({
         }
 
         .forumJoin:disabled,
-        .forumLike:disabled,
         .forumDelete:disabled {
           opacity: .5;
           cursor: wait;
