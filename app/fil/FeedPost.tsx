@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -31,6 +30,31 @@ type Props = {
   initialReplies: Reply[];
   usernames: Record<string, string>;
 };
+
+const USER_COLORS = [
+  "#e87979",
+  "#e5ad65",
+  "#8bc98b",
+  "#78b9df",
+  "#b99ae8",
+  "#e58bc4",
+  "#82c9c0",
+  "#d1b76e",
+  "#91a9e8",
+  "#d99572",
+  "#a8c77d",
+  "#c49ae0",
+];
+
+function getUsernameColor(userId: string) {
+  let hash = 0;
+
+  for (let i = 0; i < userId.length; i++) {
+    hash = (hash * 31 + userId.charCodeAt(i)) | 0;
+  }
+
+  return USER_COLORS[Math.abs(hash) % USER_COLORS.length];
+}
 
 function TextWithHashtags({ content }: { content: string }) {
   const parts = content.split(/(#[\p{L}\p{N}_]+)/gu);
@@ -90,6 +114,10 @@ export default function FeedPost({
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+
+  const isOwnPost = currentUserId === post.user_id;
+
+  const postUsernameColor = getUsernameColor(post.user_id);
 
   async function toggleLike() {
     if (!currentUserId) {
@@ -169,7 +197,7 @@ export default function FeedPost({
       ...current,
       {
         ...data,
-        username: usernames[currentUserId] || "Vous",
+        username: usernames[currentUserId] || "Utilisateur",
       },
     ]);
 
@@ -206,8 +234,14 @@ export default function FeedPost({
   return (
     <article className="feedPost">
       <div className="postHeader">
-        <Link href={`/profil/${post.user_id}`} className="postAuthor">
-          @{username}
+        <Link
+          href={`/profil/${post.user_id}`}
+          className={`postAuthor ${isOwnPost ? "ownAuthor" : ""}`}
+          style={{
+            color: isOwnPost ? "#e43b36" : postUsernameColor,
+          }}
+        >
+          {isOwnPost ? "VOUS" : `@${username}`}
         </Link>
 
         <time>
@@ -242,7 +276,7 @@ export default function FeedPost({
           ↩ {replies.length} réponse{replies.length > 1 ? "s" : ""}
         </button>
 
-        {currentUserId === post.user_id && (
+        {isOwnPost && (
           <button
             type="button"
             className="deletePost"
@@ -256,27 +290,36 @@ export default function FeedPost({
 
       {showReplies && (
         <div className="repliesArea">
-          {replies.map((reply) => (
-            <div className="replyItem" key={reply.id}>
-              <Link
-                href={`/profil/${reply.user_id}`}
-                className="replyAuthor"
-              >
-                @{reply.username}
-              </Link>
+          {replies.map((reply) => {
+            const isOwnReply = currentUserId === reply.user_id;
 
-              <p>
-                <TextWithHashtags content={reply.content} />
-              </p>
+            return (
+              <div className="replyItem" key={reply.id}>
+                <Link
+                  href={`/profil/${reply.user_id}`}
+                  className="replyAuthor"
+                  style={{
+                    color: isOwnReply
+                      ? "#e43b36"
+                      : getUsernameColor(reply.user_id),
+                  }}
+                >
+                  {isOwnReply ? "VOUS" : `@${reply.username}`}
+                </Link>
 
-              <time>
-                {new Date(reply.created_at).toLocaleDateString("fr-FR", {
-                  day: "2-digit",
-                  month: "short",
-                })}
-              </time>
-            </div>
-          ))}
+                <p>
+                  <TextWithHashtags content={reply.content} />
+                </p>
+
+                <time>
+                  {new Date(reply.created_at).toLocaleDateString("fr-FR", {
+                    day: "2-digit",
+                    month: "short",
+                  })}
+                </time>
+              </div>
+            );
+          })}
 
           {currentUserId ? (
             <form className="replyForm" onSubmit={sendReply}>
@@ -318,9 +361,19 @@ export default function FeedPost({
         }
 
         .postAuthor {
-          color: white;
           font: 12px "DM Mono", monospace;
           text-decoration: none;
+          font-weight: 700;
+          transition: opacity .2s;
+        }
+
+        .postAuthor:hover,
+        .replyAuthor:hover {
+          opacity: .7;
+        }
+
+        .ownAuthor {
+          letter-spacing: 1px;
         }
 
         .postHeader time,
@@ -384,9 +437,10 @@ export default function FeedPost({
         }
 
         .replyAuthor {
-          color: #ddd;
           font: 11px "DM Mono", monospace;
+          font-weight: 700;
           text-decoration: none;
+          transition: opacity .2s;
         }
 
         .replyItem p {
