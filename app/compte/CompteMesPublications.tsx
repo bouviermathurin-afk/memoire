@@ -406,7 +406,7 @@ export default function CompteMesPublications() {
         .replyList {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 10px;
         }
 
         .stateMessage,
@@ -452,8 +452,10 @@ export default function CompteMesPublications() {
           color: white;
         }
 
+        /* Encadré global de la réponse : plus compact */
+
         .myReply {
-          padding: 20px;
+          padding: 10px 14px;
           border: 1px solid #292929;
           background: rgba(15, 15, 15, .9);
         }
@@ -471,45 +473,49 @@ export default function CompteMesPublications() {
           display: flex;
           flex-direction: column;
           align-items: flex-end;
-          gap: 7px;
+          gap: 4px;
         }
 
         .replyMeta time {
           color: #777;
         }
 
+        /* Texte de ta réponse : marges réduites */
+
         .replyContent {
-          margin: 18px 0;
+          margin: 5px 0 8px;
           color: #eee;
-          line-height: 1.8;
+          line-height: 1.4;
           white-space: pre-wrap;
           overflow-wrap: anywhere;
         }
 
+        /* Publication d'origine : styles conservés */
+
         .originalPost {
-          padding: 14px;
+          padding: 9px 12px;
           border-left: 2px solid #444;
           background: #191919;
         }
 
         .originalLabel {
-          margin: 0 0 10px;
+          margin: 0 0 6px;
           color: #777;
           font: 9px "DM Mono", monospace;
           letter-spacing: 1px;
         }
 
         .originalAuthor {
-          margin: 0 0 8px;
+          margin: 0 0 5px;
           color: #aaa;
-          font: 11px "DM Mono", monospace;
+          font: 10px "DM Mono", monospace;
         }
 
         .originalContent {
           margin: 0;
           color: #bbb;
-          font-size: 13px;
-          line-height: 1.7;
+          font-size: 12px;
+          line-height: 1.5;
           white-space: pre-wrap;
           overflow-wrap: anywhere;
         }
@@ -540,6 +546,14 @@ export default function CompteMesPublications() {
 
           .subTabs button {
             font-size: 9px;
+          }
+
+          .myReply {
+            padding: 8px 10px;
+          }
+
+          .replyContent {
+            margin: 4px 0 7px;
           }
         }
       `}</style>
