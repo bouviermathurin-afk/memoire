@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import TopBar from "@/components/TopBar";
 import CompteParametres from "./CompteParametres";
 import ComptePublications from "./ComptePublications";
 import CompteAbonnements from "./CompteAbonnements";
@@ -14,19 +14,7 @@ export default function ComptePage() {
 
   return (
     <main style={{ minHeight: "100vh", position: "relative" }}>
-      <header className="top">
-        <Link className="brand" href="/">
-          TRIBUNE<span>.</span>
-        </Link>
-
-        <nav>
-          <Link href="/">ACCUEIL</Link>
-          <Link href="/discussions">DISCUSSIONS</Link>
-          <Link href="/fil">FIL</Link>
-          <Link href="/fil/nouveau">PUBLIER</Link>
-          <Link href="/compte" className="active">MON COMPTE</Link>
-        </nav>
-      </header>
+      <TopBar isLoggedIn={true} />
 
       <section
         className="intro"
