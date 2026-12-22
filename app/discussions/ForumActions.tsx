@@ -129,33 +129,51 @@ export default function ForumActions({
         }
 
         .forumJoin {
-          padding: 9px 12px;
+          padding: 10px 15px;
           border: 1px solid #e43b36;
-          background: transparent;
+          border-radius: 2px;
+          background: #e43b36;
           color: white;
           font: 10px "DM Mono", monospace;
-          letter-spacing: .7px;
+          font-weight: 700;
+          letter-spacing: .8px;
           cursor: pointer;
+          transition: background .2s, border-color .2s;
         }
 
-        .forumJoin:hover,
+        .forumJoin:hover {
+          background: #c92f2a;
+          border-color: #c92f2a;
+        }
+
         .forumJoin.joined {
-          background: #e43b36;
+          background: transparent;
+          border-color: #777;
+          color: #ccc;
+        }
+
+        .forumJoin.joined:hover {
+          background: #333;
+          border-color: #999;
+          color: white;
         }
 
         .forumDelete {
-          padding: 9px 12px;
-          border: 1px solid #e43b36;
-          background: transparent;
-          color: #e43b36;
+          padding: 10px 15px;
+          border: 1px solid #a8322e;
+          border-radius: 2px;
+          background: rgba(100, 20, 20, .12);
+          color: #ff7770;
           font: 10px "DM Mono", monospace;
-          letter-spacing: .7px;
+          font-weight: 700;
+          letter-spacing: .8px;
           cursor: pointer;
-          transition: background .2s, color .2s;
+          transition: background .2s, border-color .2s, color .2s;
         }
 
         .forumDelete:hover {
-          background: #e43b36;
+          background: #a8322e;
+          border-color: #a8322e;
           color: white;
         }
 
