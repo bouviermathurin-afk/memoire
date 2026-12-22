@@ -315,8 +315,6 @@ export default function ProfilPublicContent({
           color: isOwn
             ? "#4b9fe8"
             : getUsernameColor(currentUserId ?? "", userId),
-          textDecoration: "none",
-          borderBottom: "none",
         }}
       >
         {isOwn ? "VOUS" : `@${username}`}
@@ -642,19 +640,57 @@ export default function ProfilPublicContent({
           min-width: 0;
         }
 
+        /* Nom du forum : garde sa couleur et sa police, sans apparence de lien */
         .forumName,
+        .forumName:link,
+        .forumName:visited,
         .forumName:hover,
         .forumName:focus,
-        .forumName:visited {
+        .forumName:active {
           display: inline-block;
           color: #e43b36;
           font-size: 19px;
           font-weight: 600;
           text-decoration: none !important;
+          border-bottom: 0 !important;
+          outline: none;
+          box-shadow: none !important;
         }
 
         .forumName:hover {
           color: #ff625d;
+        }
+
+        /* Pseudos : police DM Mono et couleur personnalisée conservées */
+        .coloredUsername,
+        .coloredUsername:link,
+        .coloredUsername:visited,
+        .coloredUsername:hover,
+        .coloredUsername:focus,
+        .coloredUsername:focus-visible,
+        .coloredUsername:active {
+          font-family: "DM Mono", monospace !important;
+          font-size: inherit !important;
+          font-weight: 700 !important;
+          letter-spacing: inherit !important;
+          text-decoration: none !important;
+          text-decoration-line: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          outline: none !important;
+          box-shadow: none !important;
+        }
+
+        .coloredUsername {
+          transition: opacity 0.2s;
+        }
+
+        .coloredUsername:hover {
+          opacity: 0.75;
+        }
+
+        .ownUsername {
+          color: #4b9fe8;
         }
 
         .forumDescription {
@@ -669,33 +705,6 @@ export default function ProfilPublicContent({
           color: #666;
           font: 9px "DM Mono", monospace;
           letter-spacing: 0.7px;
-        }
-
-        .coloredUsername,
-        .coloredUsername:hover,
-        .coloredUsername:focus,
-        .coloredUsername:active,
-        .coloredUsername:visited,
-        .ownUsername {
-          font-family: "DM Mono", monospace;
-          font-size: inherit;
-          font-weight: 700;
-          letter-spacing: inherit;
-          text-decoration: none !important;
-          border-bottom: none !important;
-          outline: none;
-        }
-
-        .coloredUsername {
-          transition: opacity 0.2s;
-        }
-
-        .coloredUsername:hover {
-          opacity: 0.75;
-        }
-
-        .ownUsername {
-          color: #4b9fe8;
         }
 
         .forumMembers {
@@ -813,9 +822,11 @@ export default function ProfilPublicContent({
           }
 
           .forumName,
+          .forumName:link,
+          .forumName:visited,
           .forumName:hover,
           .forumName:focus,
-          .forumName:visited {
+          .forumName:active {
             font-size: 17px;
           }
 
