@@ -14,16 +14,29 @@ type Forum = {
   created_at: string;
 };
 
-export default async function DiscussionsPage() {
+type Props = {
+  searchParams: Promise<{ recherche?: string }>;
+};
+
+export default async function DiscussionsPage({ searchParams }: Props) {
+  const { recherche = "" } = await searchParams;
+  const search = recherche.trim();
+
   const supabase = await createClient();
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: forums, error } = await supabase
+  let forumsQuery = supabase
     .from("forums")
     .select("id, name, description, created_by, created_at");
+
+  if (search) {
+    forumsQuery = forumsQuery.ilike("name", `%${search}%`);
+  }
+
+  const { data: forums, error } = await forumsQuery;
 
   const forumIds = (forums || []).map((forum) => forum.id);
   const creatorIds = [
@@ -85,17 +98,46 @@ export default async function DiscussionsPage() {
             </p>
           </div>
 
-          <Link
-            className="createForumButton"
-            href={user ? "/discussions/nouveau-forum" : "/inscription"}
-          >
-            {user ? "+ CRÉER UN FORUM" : "CRÉER UN COMPTE"}
-          </Link>
+          <div className="forumHeaderActions">
+            <form className="forumSearch" action="/discussions" method="GET">
+              <input
+                type="search"
+                name="recherche"
+                placeholder="Rechercher un forum..."
+                defaultValue={search}
+                aria-label="Rechercher un forum par son nom"
+              />
+
+              <button type="submit" aria-label="Rechercher">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="17"
+                  height="17"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              </button>
+            </form>
+
+            <Link
+              className="createForumButton"
+              href={user ? "/discussions/nouveau-forum" : "/inscription"}
+            >
+              {user ? "+ CRÉER UN FORUM" : "CRÉER UN COMPTE"}
+            </Link>
+          </div>
         </section>
 
         <section className="forumsContent">
           <div className="forumsTopline">
-            <span>LES ESPACES LES PLUS ACTIFS</span>
+            <span>
+              {search ? "RÉSULTATS DE RECHERCHE" : "LES ESPACES LES PLUS ACTIFS"}
+            </span>
             <span>{sortedForums.length} FORUM(S)</span>
           </div>
 
@@ -105,8 +147,20 @@ export default async function DiscussionsPage() {
             </p>
           ) : !sortedForums.length ? (
             <div className="forumsEmpty">
-              <h2>Aucun forum pour le moment.</h2>
-              <p>Crée le premier espace de discussion de TRIBUNE.</p>
+              <h2>
+                {search ? "Aucun forum trouvé." : "Aucun forum pour le moment."}
+              </h2>
+              <p>
+                {search
+                  ? `Aucun forum ne correspond au nom « ${search} ».`
+                  : "Crée le premier espace de discussion de TRIBUNE."}
+              </p>
+
+              {search && (
+                <Link className="clearSearch" href="/discussions">
+                  EFFACER LA RECHERCHE
+                </Link>
+              )}
             </div>
           ) : (
             <div className="forumsList">
@@ -215,6 +269,62 @@ export default async function DiscussionsPage() {
           color: #aaa;
           line-height: 1.7;
           max-width: 500px;
+        }
+
+        .forumHeaderActions {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .forumSearch {
+          display: flex;
+          align-items: center;
+          height: 43px;
+          width: 230px;
+          border: 1px solid #444;
+          background: rgba(8, 8, 8, .94);
+        }
+
+        .forumSearch:focus-within {
+          border-color: #e43b36;
+        }
+
+        .forumSearch input {
+          width: 100%;
+          min-width: 0;
+          height: 100%;
+          padding: 0 12px;
+          border: 0;
+          outline: 0;
+          background: transparent;
+          color: white;
+          font: 11px "DM Mono", monospace;
+        }
+
+        .forumSearch input::placeholder {
+          color: #777;
+        }
+
+        .forumSearch input::-webkit-search-cancel-button {
+          cursor: pointer;
+        }
+
+        .forumSearch button {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 42px;
+          height: 100%;
+          flex-shrink: 0;
+          border: 0;
+          background: transparent;
+          color: #aaa;
+          cursor: pointer;
+        }
+
+        .forumSearch button:hover {
+          color: #e43b36;
         }
 
         .createForumButton {
@@ -364,6 +474,19 @@ export default async function DiscussionsPage() {
           font-size: 20px;
         }
 
+        .clearSearch {
+          display: inline-block;
+          margin-top: 15px;
+          color: #e43b36;
+          font: 10px "DM Mono", monospace;
+          text-decoration: none;
+          letter-spacing: 1px;
+        }
+
+        .clearSearch:hover {
+          color: white;
+        }
+
         .forumsFooter {
           padding: 30px 20px;
           border-top: 1px solid #292929;
@@ -372,13 +495,24 @@ export default async function DiscussionsPage() {
           font-weight: 700;
         }
 
-        @media (max-width: 700px) {
+        @media (max-width: 800px) {
           .forumsIntro {
             align-items: flex-start;
             flex-direction: column;
             padding-top: 50px;
           }
 
+          .forumHeaderActions {
+            width: 100%;
+          }
+
+          .forumSearch {
+            flex: 1;
+            width: auto;
+          }
+        }
+
+        @media (max-width: 700px) {
           .forumCard {
             grid-template-columns: 25px minmax(0, 1fr) auto;
             gap: 12px;
@@ -405,6 +539,22 @@ export default async function DiscussionsPage() {
 
           .forumMembers span {
             font-size: 10px;
+          }
+        }
+
+        @media (max-width: 450px) {
+          .forumHeaderActions {
+            align-items: stretch;
+            flex-direction: column;
+          }
+
+          .forumSearch {
+            flex: none;
+            width: 100%;
+          }
+
+          .createForumButton {
+            width: 100%;
           }
         }
       `}</style>
