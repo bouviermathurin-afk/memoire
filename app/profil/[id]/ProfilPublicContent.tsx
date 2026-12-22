@@ -316,6 +316,7 @@ export default function ProfilPublicContent({
             ? "#4b9fe8"
             : getUsernameColor(currentUserId ?? "", userId),
           textDecoration: "none",
+          borderBottom: "none",
         }}
       >
         {isOwn ? "VOUS" : `@${username}`}
@@ -673,10 +674,20 @@ export default function ProfilPublicContent({
         .coloredUsername,
         .coloredUsername:hover,
         .coloredUsername:focus,
-        .coloredUsername:visited {
-          text-decoration: none !important;
-          transition: opacity 0.2s;
+        .coloredUsername:active,
+        .coloredUsername:visited,
+        .ownUsername {
           font-family: "DM Mono", monospace;
+          font-size: inherit;
+          font-weight: 700;
+          letter-spacing: inherit;
+          text-decoration: none !important;
+          border-bottom: none !important;
+          outline: none;
+        }
+
+        .coloredUsername {
+          transition: opacity 0.2s;
         }
 
         .coloredUsername:hover {
@@ -685,11 +696,6 @@ export default function ProfilPublicContent({
 
         .ownUsername {
           color: #4b9fe8;
-          font-family: "DM Mono", monospace;
-          font-size: inherit;
-          font-weight: inherit;
-          letter-spacing: inherit;
-          text-decoration: none !important;
         }
 
         .forumMembers {
