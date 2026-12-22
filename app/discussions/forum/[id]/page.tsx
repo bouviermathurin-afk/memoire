@@ -7,14 +7,23 @@ import TopBar from "@/components/TopBar";
 
 type Props = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
 };
 
-export default async function ForumPage({ params }: Props) {
+export default async function ForumPage({
+  params,
+  searchParams,
+}: Props) {
   const { id } = await params;
+  const { from } = await searchParams;
 
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
     notFound();
   }
+
+  const backUrl = from === "compte" ? "/compte" : "/discussions";
+  const backLabel =
+    from === "compte" ? "← RETOUR À MES FORUMS" : "← RETOUR AUX FORUMS";
 
   const supabase = await createClient();
 
@@ -90,8 +99,8 @@ export default async function ForumPage({ params }: Props) {
       <TopBar isLoggedIn={!!user} />
 
       <section className="forumContent">
-        <Link href="/discussions" className="backLink">
-          ← RETOUR AUX FORUMS
+        <Link href={backUrl} className="backLink">
+          {backLabel}
         </Link>
 
         <header className="forumHeader">
@@ -224,14 +233,11 @@ export default async function ForumPage({ params }: Props) {
           .forumHeader {
             align-items: flex-start;
             gap: 12px;
+            padding-bottom: 14px;
           }
 
           .forumHeader h1 {
             font-size: clamp(28px, 8vw, 38px);
-          }
-
-          .forumHeader {
-            padding-bottom: 14px;
           }
         }
       `}</style>
