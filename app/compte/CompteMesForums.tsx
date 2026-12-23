@@ -412,13 +412,23 @@ export default function CompteMesForums() {
           line-height: 1.3;
           font-weight: 700;
           letter-spacing: -0.5px;
-          text-decoration: none;
+          text-decoration: none !important;
+          border: none !important;
+          box-shadow: none !important;
+          outline: none;
           overflow-wrap: anywhere;
           transition: color 0.2s;
         }
 
-        .forumName:hover {
-          color: #e43b36;
+        .forumName:hover,
+        .forumName:focus,
+        .forumName:visited,
+        .forumName:active {
+          color: white;
+          text-decoration: none !important;
+          border: none !important;
+          box-shadow: none !important;
+          outline: none;
         }
 
         .forumDescription {
