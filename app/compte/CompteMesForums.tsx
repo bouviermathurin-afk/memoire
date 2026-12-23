@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
@@ -404,24 +405,20 @@ export default function CompteMesForums() {
           min-width: 0;
         }
 
-        /* TITRE : taille forcée */
-        :global(a.forumName) {
-          display: inline-block !important;
-          color: white !important;
-          font-size: 28px !important;
-          line-height: 1.3 !important;
-          font-weight: 700 !important;
-          letter-spacing: -0.5px !important;
-          text-decoration: none !important;
+        .forumName {
+          display: inline-block;
+          color: white;
+          font-size: 19px;
+          line-height: 1.3;
+          font-weight: 700;
+          letter-spacing: -0.5px;
+          text-decoration: none;
           overflow-wrap: anywhere;
-          border: 0 !important;
-          box-shadow: none !important;
-          outline: none;
           transition: color 0.2s;
         }
 
-        :global(a.forumName:hover) {
-          color: #e43b36 !important;
+        .forumName:hover {
+          color: #e43b36;
         }
 
         .forumDescription {
@@ -546,8 +543,8 @@ export default function CompteMesForums() {
             padding-top: 8px;
           }
 
-          :global(a.forumName) {
-            font-size: 24px !important;
+          .forumName {
+            font-size: 17px;
           }
 
           .forumMembers {
