@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,21 +17,20 @@ export async function POST(request: Request) {
 
     if (!/^[a-z0-9._]{3,20}$/.test(username)) {
       return NextResponse.json(
-        { error: "Pseudo invalide." },
-        { status: 400 }
+        { error: "Pseudo ou mot de passe incorrect." },
+        { status: 401 }
       );
     }
 
     if (!password || password.length > 128) {
       return NextResponse.json(
-        { error: "Mot de passe invalide." },
-        { status: 400 }
+        { error: "Pseudo ou mot de passe incorrect." },
+        { status: 401 }
       );
     }
 
     const admin = createAdminClient();
 
-    // Retrouver le compte à partir du pseudo
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("id")
@@ -44,7 +44,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Récupérer l'adresse technique interne
     const {
       data: { user },
       error: userError,
@@ -57,7 +56,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Connecter l'utilisateur avec ses identifiants internes
     const supabase = await createClient();
 
     const { error: loginError } =
