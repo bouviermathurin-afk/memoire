@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { getUsernameColor } from "@/lib/usernameColor";
@@ -300,10 +300,11 @@ export default function CompteMesForums() {
                       <Link
                         href={`/profil/${forum.created_by}`}
                         className="forumCreatorLink"
-                        style={{
-                          color: creatorColor,
-                          textDecoration: "none",
-                        }}
+                        style={
+                          {
+                            "--creator-color": creatorColor,
+                          } as CSSProperties
+                        }
                       >
                         @{item.creatorUsername}
                       </Link>
@@ -382,8 +383,6 @@ export default function CompteMesForums() {
           gap: 8px;
         }
 
-        /* Même disposition que les cartes de /discussions,
-           sans la colonne de numérotation. */
         .forumCard {
           display: grid;
           grid-template-columns: minmax(0, 1fr) 100px auto;
@@ -405,7 +404,7 @@ export default function CompteMesForums() {
           min-width: 0;
         }
 
-        /* Même titre que /discussions */
+        /* Titres agrandis */
         .forumName,
         .forumName:global(a),
         .forumName:global(a:link),
@@ -414,7 +413,7 @@ export default function CompteMesForums() {
           display: inline-block;
           color: white !important;
           text-decoration: none !important;
-          font-size: 19px;
+          font-size: 22px;
           font-weight: 700;
           letter-spacing: -0.5px;
           overflow-wrap: anywhere;
@@ -443,7 +442,7 @@ export default function CompteMesForums() {
           font: 10px "DM Mono", monospace;
         }
 
-        /* Le pseudo garde sa couleur même au survol. */
+        /* Couleur du pseudo conservée dans tous les états */
         .forumCreatorLink,
         .forumCreatorLink:global(a),
         .forumCreatorLink:global(a:link),
@@ -451,6 +450,7 @@ export default function CompteMesForums() {
         .forumCreatorLink:global(a:hover),
         .forumCreatorLink:global(a:focus),
         .forumCreatorLink:global(a:active) {
+          color: var(--creator-color) !important;
           font-family: "DM Mono", monospace;
           font-size: 10px;
           font-weight: 700;
@@ -553,7 +553,7 @@ export default function CompteMesForums() {
 
           .forumName,
           .forumName:global(a) {
-            font-size: 17px;
+            font-size: 19px;
           }
 
           .forumMembers {
