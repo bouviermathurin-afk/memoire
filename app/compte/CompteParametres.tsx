@@ -47,7 +47,7 @@ export default function CompteParametres() {
       setUsername(data?.username || "");
       setLoading(false);
 
-      loadRecoveryKey();
+      await loadRecoveryKey();
     }
 
     async function loadRecoveryKey() {
@@ -55,7 +55,7 @@ export default function CompteParametres() {
       setRecoveryMessage("");
 
       try {
-        const response = await fetch("/api/account/recovery-key", {
+        const response = await fetch("/api/recovery-key", {
           method: "GET",
           cache: "no-store",
         });
