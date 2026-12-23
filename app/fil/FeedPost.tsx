@@ -246,6 +246,7 @@ export default function FeedPost({
             className="postAuthor usernameLink"
             style={{
               color: getUsernameColor(currentUserId ?? "", post.user_id),
+              textDecoration: "none",
             }}
           >
             @{username}
@@ -316,6 +317,7 @@ export default function FeedPost({
                           currentUserId ?? "",
                           reply.user_id
                         ),
+                        textDecoration: "none",
                       }}
                     >
                       @{reply.username}
@@ -394,9 +396,10 @@ export default function FeedPost({
         .replyAuthor {
           font-family: "DM Mono", monospace;
           font-weight: 700;
-          text-decoration: none;
-          border: 0;
-          box-shadow: none;
+          text-decoration: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          box-shadow: none !important;
           outline: none;
         }
 
@@ -409,12 +412,14 @@ export default function FeedPost({
         }
 
         .usernameLink,
+        .usernameLink:link,
         .usernameLink:visited,
         .usernameLink:hover,
         .usernameLink:active,
         .usernameLink:focus {
           text-decoration: none !important;
-          border: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
           box-shadow: none !important;
           outline: none;
           cursor: pointer;
