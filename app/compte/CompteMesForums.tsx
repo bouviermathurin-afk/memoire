@@ -404,18 +404,15 @@ export default function CompteMesForums() {
           min-width: 0;
         }
 
-        /* Titres agrandis */
-        .forumName,
-        .forumName:global(a),
-        .forumName:global(a:link),
-        .forumName:global(a:visited),
-        .forumName:global(a:focus) {
-          display: inline-block;
+        /* TITRE : taille forcée */
+        :global(a.forumName) {
+          display: inline-block !important;
           color: white !important;
+          font-size: 28px !important;
+          line-height: 1.3 !important;
+          font-weight: 700 !important;
+          letter-spacing: -0.5px !important;
           text-decoration: none !important;
-          font-size: 22px;
-          font-weight: 700;
-          letter-spacing: -0.5px;
           overflow-wrap: anywhere;
           border: 0 !important;
           box-shadow: none !important;
@@ -423,8 +420,7 @@ export default function CompteMesForums() {
           transition: color 0.2s;
         }
 
-        .forumName:hover,
-        .forumName:global(a:hover) {
+        :global(a.forumName:hover) {
           color: #e43b36 !important;
         }
 
@@ -442,7 +438,6 @@ export default function CompteMesForums() {
           font: 10px "DM Mono", monospace;
         }
 
-        /* Couleur du pseudo conservée dans tous les états */
         .forumCreatorLink,
         .forumCreatorLink:global(a),
         .forumCreatorLink:global(a:link),
@@ -551,9 +546,8 @@ export default function CompteMesForums() {
             padding-top: 8px;
           }
 
-          .forumName,
-          .forumName:global(a) {
-            font-size: 19px;
+          :global(a.forumName) {
+            font-size: 24px !important;
           }
 
           .forumMembers {
