@@ -105,9 +105,10 @@ export default async function DiscussionsPage({ searchParams }: Props) {
         <section className="forumsIntro">
           <div className="introMessage">
             <p>
-              Les forums de TRIBUNE sont des espaces de discussion
-              autour de sujets collectifs.
+              Les forums de TRIBUNE sont des espaces de discussions collectif
+              autour de sujet divers.
             </p>
+
             <p>
               Chaque membre peut créer un seul forum afin de préserver
               la qualité des échanges et d'éviter la multiplication
@@ -290,14 +291,14 @@ export default async function DiscussionsPage({ searchParams }: Props) {
         }
 
         .introMessage {
-          max-width: 470px;
+          max-width: 520px;
           color: #aaa;
-          font-size: 13px;
-          line-height: 1.8;
+          font-size: 16px;
+          line-height: 1.9;
         }
 
         .introMessage p {
-          margin: 0 0 10px;
+          margin: 0 0 12px;
         }
 
         .forumHeaderActions {
