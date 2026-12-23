@@ -15,11 +15,6 @@ export default function CompteParametres() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const [recoveryKey, setRecoveryKey] = useState("");
-  const [showRecoveryKey, setShowRecoveryKey] = useState(false);
-  const [loadingRecoveryKey, setLoadingRecoveryKey] = useState(true);
-  const [recoveryMessage, setRecoveryMessage] = useState("");
-
   useEffect(() => {
     async function loadProfile() {
       const supabase = createClient();
@@ -42,38 +37,6 @@ export default function CompteParametres() {
 
       setUsername(data?.username || "");
       setLoading(false);
-
-      await loadRecoveryKey();
-    }
-
-    async function loadRecoveryKey() {
-      setLoadingRecoveryKey(true);
-      setRecoveryMessage("");
-
-      try {
-        const response = await fetch("/api/recovery-key", {
-          method: "GET",
-          cache: "no-store",
-        });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success || !data.recoveryKey) {
-          throw new Error(
-            data.error || "Impossible de charger la clé de récupération."
-          );
-        }
-
-        setRecoveryKey(data.recoveryKey);
-      } catch (error) {
-        setRecoveryMessage(
-          error instanceof Error
-            ? error.message
-            : "Impossible de charger la clé de récupération."
-        );
-      } finally {
-        setLoadingRecoveryKey(false);
-      }
     }
 
     loadProfile();
@@ -125,17 +88,6 @@ export default function CompteParametres() {
     setSavingProfile(false);
   }
 
-  async function copyRecoveryKey() {
-    if (!recoveryKey) return;
-
-    try {
-      await navigator.clipboard.writeText(recoveryKey);
-      setRecoveryMessage("Clé copiée dans le presse-papiers.");
-    } catch {
-      setRecoveryMessage("Impossible de copier la clé automatiquement.");
-    }
-  }
-
   if (loading) {
     return (
       <section className="accountSettings">
@@ -171,55 +123,6 @@ export default function CompteParametres() {
 
         {profileMessage && (
           <p className="profileMessage">{profileMessage}</p>
-        )}
-      </section>
-
-      <section className="recoverySection">
-        <h2 className="recoveryTitle">
-          CLÉ DE RÉCUPÉRATION TRIBUNE
-        </h2>
-
-        <p className="recoveryDescription">
-          Cette clé permet de récupérer ton compte si tu oublies ton mot de
-          passe. Conserve-la dans un endroit sûr et ne la communique à personne.
-        </p>
-
-        {loadingRecoveryKey ? (
-          <p className="recoveryStatus">Chargement de ta clé...</p>
-        ) : recoveryKey ? (
-          <>
-            <div className="recoveryKeyBox">
-              <span>
-                {showRecoveryKey
-                  ? recoveryKey
-                  : "••••-••••-••••-••••-••••"}
-              </span>
-            </div>
-
-            <div className="recoveryActions">
-              <button
-                type="button"
-                onClick={() => setShowRecoveryKey(!showRecoveryKey)}
-              >
-                {showRecoveryKey ? "MASQUER" : "AFFICHER"}
-              </button>
-
-              <button
-                type="button"
-                onClick={copyRecoveryKey}
-              >
-                COPIER
-              </button>
-            </div>
-          </>
-        ) : (
-          <p className="recoveryStatus">
-            {recoveryMessage || "Clé de récupération indisponible."}
-          </p>
-        )}
-
-        {recoveryMessage && recoveryKey && (
-          <p className="recoveryStatus">{recoveryMessage}</p>
         )}
       </section>
 
@@ -278,7 +181,7 @@ export default function CompteParametres() {
 
       <style jsx>{`
         .accountSettings {
-          padding: 20px 6vw 25px;
+          padding: 20px 6vw 45px;
         }
 
         .settingsTitle {
@@ -322,59 +225,6 @@ export default function CompteParametres() {
           font-size: 13px;
           max-width: 600px;
           line-height: 1.6;
-        }
-
-        .recoverySection {
-          padding: 20px 6vw 45px;
-          max-width: 850px;
-        }
-
-        .recoveryTitle {
-          color: #e53935;
-          font-size: 16px;
-          letter-spacing: 1px;
-          margin-bottom: 15px;
-        }
-
-        .recoveryDescription {
-          color: #aaa;
-          font-size: 13px;
-          line-height: 1.7;
-          max-width: 600px;
-          margin-bottom: 20px;
-        }
-
-        .recoveryKeyBox {
-          padding: 17px;
-          background: #111;
-          border: 1px solid #444;
-          color: white;
-          font: 14px "DM Mono", monospace;
-          letter-spacing: 1px;
-          overflow-wrap: anywhere;
-        }
-
-        .recoveryActions {
-          display: flex;
-          gap: 10px;
-          margin-top: 12px;
-        }
-
-        .recoveryActions button {
-          background: transparent;
-          color: white;
-          border: 1px solid #555;
-          padding: 10px 15px;
-          font: 10px "DM Mono", monospace;
-          letter-spacing: 1px;
-          cursor: pointer;
-        }
-
-        .recoveryStatus {
-          color: #bbb;
-          font-size: 12px;
-          line-height: 1.6;
-          margin-top: 12px;
         }
 
         .settingsOverlay {
