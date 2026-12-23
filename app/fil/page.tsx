@@ -90,17 +90,26 @@ export default async function FilPage() {
 
       <section className="feedContent">
         <header className="feedHeader">
-          <div className="feedTitle">
-            <h1>
-              Le fil<span>.</span>
-            </h1>
-          </div>
+          <div className="feedWarning">
+            <p className="feedIntro">
+              Le Fil n'est pas un forum.
+            </p>
 
-          <p className="feedWarning">
-            Le FIL permet d'informer tout le monde.
-            Ce n'est pas un forum : évitez les publications inutiles
-            ou répétitives. Les abus pourront entraîner des sanctions.
-          </p>
+            <p className="feedDescription">
+              C'est un espace d'information et de partage.
+              Évite les messages inutiles ou répétitifs afin de
+              préserver la qualité des publications.
+            </p>
+
+            <div className="feedRules">
+              <p>
+                <span>01.</span> Une publication toutes les 5 minutes maximum.
+              </p>
+              <p>
+                <span>02.</span> Chaque publication est supprimée automatiquement après 24 heures.
+              </p>
+            </div>
+          </div>
 
           <FeedPublishButton
             isLoggedIn={!!user}
@@ -166,35 +175,51 @@ export default async function FilPage() {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 16px;
+          gap: 24px;
           margin-bottom: 30px;
           padding-bottom: 24px;
           border-bottom: 1px solid #292929;
         }
 
-        .feedTitle {
-          flex-shrink: 0;
-        }
-
-        .feedHeader h1 {
-          margin: 12px 0 0;
-          font-size: clamp(42px, 7vw, 65px);
-          line-height: 1;
-          letter-spacing: -4px;
-        }
-
-        .feedHeader h1 span {
-          color: #e43b36;
-        }
-
         .feedWarning {
           flex: 1;
-          max-width: 310px;
-          margin: 0 auto;
+          max-width: 470px;
+          margin: 0;
           color: #999;
-          font-size: 10px;
-          line-height: 1.5;
-          text-align: center;
+          font-size: 12px;
+          line-height: 1.7;
+        }
+
+        .feedIntro {
+          margin: 0 0 8px;
+          color: white;
+          font-size: 17px;
+          font-weight: 700;
+          letter-spacing: -0.3px;
+        }
+
+        .feedDescription {
+          margin: 0 0 16px;
+        }
+
+        .feedRules {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          padding-top: 12px;
+          border-top: 1px solid #292929;
+          color: #ccc;
+          font-size: 11px;
+        }
+
+        .feedRules p {
+          margin: 0;
+        }
+
+        .feedRules span {
+          margin-right: 7px;
+          color: #e43b36;
+          font-weight: 700;
         }
 
         .feedList {
@@ -231,18 +256,22 @@ export default async function FilPage() {
           }
 
           .feedHeader {
-            gap: 10px;
-          }
-
-          .feedHeader h1 {
-            font-size: 38px;
-            letter-spacing: -3px;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 18px;
           }
 
           .feedWarning {
-            max-width: 180px;
-            font-size: 9px;
-            line-height: 1.4;
+            max-width: none;
+            font-size: 11px;
+          }
+
+          .feedIntro {
+            font-size: 16px;
+          }
+
+          .feedRules {
+            font-size: 10px;
           }
         }
       `}</style>
