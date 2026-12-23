@@ -1,9 +1,10 @@
+
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   encryptRecoveryKey,
   generateRecoveryKey,
-} from "@/lib/recovery";
+} from "@/lib/supabase/recovery";
 
 export const runtime = "nodejs";
 
@@ -17,7 +18,6 @@ export async function POST(request: Request) {
     const password =
       typeof body.password === "string" ? body.password : "";
 
-    // Vérification du pseudo
     if (!/^[a-z0-9._]{3,20}$/.test(username)) {
       return NextResponse.json(
         {
@@ -28,11 +28,11 @@ export async function POST(request: Request) {
       );
     }
 
-    // Vérification du mot de passe
     if (password.length < 8 || password.length > 128) {
       return NextResponse.json(
         {
-          error: "Le mot de passe doit contenir entre 8 et 128 caractères.",
+          error:
+            "Le mot de passe doit contenir entre 8 et 128 caractères.",
         },
         { status: 400 }
       );
@@ -40,7 +40,6 @@ export async function POST(request: Request) {
 
     const admin = createAdminClient();
 
-    // Vérifier que le pseudo n'existe pas déjà
     const { data: existingProfile, error: profileError } = await admin
       .from("profiles")
       .select("id")
@@ -48,10 +47,10 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (profileError) {
-      console.error("Erreur vérification pseudo :", profileError);
+      console.error("Erreur recherche pseudo :", profileError);
 
       return NextResponse.json(
-        { error: "Impossible de vérifier la disponibilité du pseudo." },
+        { error: "Impossible de vérifier ce pseudo." },
         { status: 500 }
       );
     }
@@ -63,18 +62,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // Adresse technique interne, jamais demandée à l'utilisateur
     const internalEmail = `${username}@accounts.tribune.invalid`;
 
-    // Création du compte Supabase
     const { data: authData, error: authError } =
       await admin.auth.admin.createUser({
         email: internalEmail,
         password,
         email_confirm: true,
-        user_metadata: {
-          username,
-        },
+        user_metadata: { username },
       });
 
     if (authError || !authData.user) {
@@ -89,7 +84,6 @@ export async function POST(request: Request) {
     const userId = authData.user.id;
 
     try {
-      // Générer et chiffrer la clé de récupération
       const recoveryKey = generateRecoveryKey();
       const encryptedKey = encryptRecoveryKey(recoveryKey);
 
@@ -106,11 +100,10 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error("Erreur création clé de récupération :", error);
 
-      // Supprimer le compte si sa clé n'a pas pu être enregistrée
       await admin.auth.admin.deleteUser(userId);
 
       return NextResponse.json(
-        { error: "Impossible de finaliser la création du compte." },
+        { error: "Impossible de sécuriser le nouveau compte." },
         { status: 500 }
       );
     }
@@ -118,7 +111,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: true,
-        message: "Ton compte TRIBUNE a été créé. Tu peux maintenant te connecter.",
+        message:
+          "Ton compte TRIBUNE a été créé. Tu peux maintenant te connecter.",
       },
       { status: 201 }
     );
