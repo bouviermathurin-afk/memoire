@@ -271,6 +271,7 @@ export default function CompteMesForums() {
           {forums.map((item) => {
             const forum = item.forum;
             const isOwnForum = forum.created_by === userId;
+
             const creatorColor = getUsernameColor(
               userId ?? "",
               forum.created_by
@@ -407,18 +408,18 @@ export default function CompteMesForums() {
         .forumName:global(a),
         .forumName:global(a:link),
         .forumName:global(a:visited),
-        .forumName:global(a:active),
         .forumName:global(a:focus) {
           display: inline-block;
           color: white !important;
           text-decoration: none !important;
-          font-size: 19px;
+          font-size: 22px;
           font-weight: 700;
           letter-spacing: -0.5px;
           overflow-wrap: anywhere;
           border: 0 !important;
           box-shadow: none !important;
           outline: none;
+          transition: color 0.2s;
         }
 
         .forumName:hover,
@@ -447,7 +448,6 @@ export default function CompteMesForums() {
         .forumCreatorLink:global(a:hover),
         .forumCreatorLink:global(a:focus),
         .forumCreatorLink:global(a:active) {
-          color: var(--creator-color) !important;
           font-family: "DM Mono", monospace;
           font-size: 10px;
           font-weight: 700;
@@ -550,7 +550,7 @@ export default function CompteMesForums() {
 
           .forumName,
           .forumName:global(a) {
-            font-size: 17px;
+            font-size: 19px;
           }
 
           .forumMembers {
