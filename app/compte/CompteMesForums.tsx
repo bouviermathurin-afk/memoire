@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
@@ -401,10 +402,6 @@ export default function CompteMesForums() {
           background: rgba(8, 8, 8, 0.98);
         }
 
-        .forumInfo {
-          min-width: 0;
-        }
-
         :global(a.forumName) {
           display: inline-block !important;
           color: white !important;
@@ -421,15 +418,15 @@ export default function CompteMesForums() {
           transition: color 0.2s ease;
         }
 
-        :global(a.forumName:hover) {
-          color: #e43b36 !important;
-          text-decoration: none !important;
-        }
-
         :global(a.forumName:visited),
         :global(a.forumName:focus),
         :global(a.forumName:active) {
           color: white !important;
+          text-decoration: none !important;
+        }
+
+        :global(a.forumName:hover) {
+          color: #e43b36 !important;
           text-decoration: none !important;
         }
 
@@ -458,13 +455,17 @@ export default function CompteMesForums() {
           box-shadow: none !important;
           outline: none;
           cursor: pointer;
+          transition: color 0.2s ease;
         }
 
         .forumCreatorLink:hover,
         .forumCreatorLink:focus,
+        .forumCreatorLink:visited,
         .forumCreatorLink:active {
           color: var(--creator-color) !important;
           text-decoration: none !important;
+          border: 0 !important;
+          box-shadow: none !important;
         }
 
         .createdByYou {
