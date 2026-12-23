@@ -25,7 +25,7 @@ export default function TopBar({ isLoggedIn }: Props) {
           TRIBUNE<span>.</span>
         </Link>
 
-        <nav>
+        <nav className="topNav">
           <Link href="/" className={active("/") ? "active" : ""}>
             ACCUEIL
           </Link>
@@ -81,31 +81,32 @@ export default function TopBar({ isLoggedIn }: Props) {
           color: #e43b36;
         }
 
-        nav {
+        .topNav {
           display: flex;
           align-items: center;
           gap: 25px;
           height: 100%;
         }
 
-        nav a {
+        .topNav a {
           position: relative;
           height: 100%;
           display: flex;
           align-items: center;
           color: #999;
+          font-family: "DM Mono", monospace;
           font-size: 10px;
           letter-spacing: 1.2px;
           text-decoration: none;
           transition: color 0.2s;
         }
 
-        nav a:hover,
-        nav a.active {
+        .topNav a:hover,
+        .topNav a.active {
           color: white;
         }
 
-        nav a.active::after {
+        .topNav a.active::after {
           content: "";
           position: absolute;
           bottom: 0;
@@ -125,14 +126,14 @@ export default function TopBar({ isLoggedIn }: Props) {
             gap: 18px;
           }
 
-          nav {
+          .topNav {
             width: 100%;
             height: 30px;
             gap: 16px;
             flex-wrap: wrap;
           }
 
-          nav a {
+          .topNav a {
             height: 30px;
             font-size: 9px;
           }
