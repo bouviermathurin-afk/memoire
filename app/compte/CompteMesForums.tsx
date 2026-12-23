@@ -337,6 +337,7 @@ export default function CompteMesForums() {
       <style jsx>{`
         .myForums {
           width: 100%;
+          font-family: Manrope, Arial, sans-serif;
         }
 
         .subTabs {
@@ -408,7 +409,7 @@ export default function CompteMesForums() {
         .forumName {
           display: inline-block;
           color: white;
-          font-size: 19px;
+          font-size: 28px;
           line-height: 1.3;
           font-weight: 700;
           letter-spacing: -0.5px;
@@ -544,7 +545,7 @@ export default function CompteMesForums() {
           }
 
           .forumName {
-            font-size: 17px;
+            font-size: 24px;
           }
 
           .forumMembers {
