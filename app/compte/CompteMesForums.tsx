@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
@@ -436,13 +435,7 @@ export default function CompteMesForums() {
           font: 10px "DM Mono", monospace;
         }
 
-        .forumCreatorLink,
-        .forumCreatorLink:global(a),
-        .forumCreatorLink:global(a:link),
-        .forumCreatorLink:global(a:visited),
-        .forumCreatorLink:global(a:hover),
-        .forumCreatorLink:global(a:focus),
-        .forumCreatorLink:global(a:active) {
+        .forumCreatorLink {
           color: var(--creator-color) !important;
           font-family: "DM Mono", monospace;
           font-size: 10px;
@@ -453,6 +446,13 @@ export default function CompteMesForums() {
           box-shadow: none !important;
           outline: none;
           cursor: pointer;
+        }
+
+        .forumCreatorLink:hover,
+        .forumCreatorLink:focus,
+        .forumCreatorLink:active {
+          color: var(--creator-color) !important;
+          text-decoration: none !important;
         }
 
         .createdByYou {
