@@ -13,7 +13,6 @@ export default function Connexion() {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
     if (loading) return;
 
     setLoading(true);
@@ -40,9 +39,7 @@ export default function Connexion() {
         mode === "signup" ? "/api/signup" : "/api/login",
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             username: cleanUsername,
             password,
@@ -77,7 +74,9 @@ export default function Connexion() {
 
   return (
     <main className="auth">
-      <TopBar isLoggedIn={false} />
+      <div className="fixedTopBar">
+        <TopBar isLoggedIn={false} />
+      </div>
 
       <section className="authContent">
         <h1>{mode === "login" ? "Connexion" : "Créer un compte"}</h1>
@@ -138,6 +137,13 @@ export default function Connexion() {
           min-height: 100vh;
           box-sizing: border-box;
           background: #090909;
+        }
+
+        .fixedTopBar {
+          position: sticky;
+          top: 0;
+          z-index: 100;
+          width: 100%;
         }
 
         .authContent {
