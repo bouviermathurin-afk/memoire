@@ -41,13 +41,7 @@ export default function NouveauForumPage() {
         error: authError,
       } = await supabase.auth.getUser();
 
-      if (authError) {
-        setError("Erreur de connexion : " + authError.message);
-        setLoading(false);
-        return;
-      }
-
-      if (!user) {
+      if (authError || !user) {
         setError("Tu dois être connecté pour créer un forum.");
         setLoading(false);
         router.push("/connexion");
@@ -66,15 +60,21 @@ export default function NouveauForumPage() {
 
       if (insertError) {
         console.error("Erreur Supabase création forum :", insertError);
-        setError(
-          `Erreur Supabase (${insertError.code || "inconnue"}) : ${insertError.message}`
-        );
+
+        if (insertError.code === "23505") {
+          setError(
+            "Tu as déjà créé un forum. Chaque membre ne peut en créer qu'un seul."
+          );
+        } else {
+          setError("Impossible de créer le forum. Réessaie plus tard.");
+        }
+
         setLoading(false);
         return;
       }
 
       if (!forum) {
-        setError("Le forum n'a pas été créé. Aucune donnée retournée.");
+        setError("Le forum n'a pas été créé.");
         setLoading(false);
         return;
       }
@@ -83,11 +83,7 @@ export default function NouveauForumPage() {
       router.refresh();
     } catch (err) {
       console.error("Erreur inattendue :", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Une erreur inattendue est survenue."
-      );
+      setError("Une erreur inattendue est survenue.");
       setLoading(false);
     }
   }
@@ -107,7 +103,8 @@ export default function NouveauForumPage() {
         </h1>
 
         <p className="introText">
-          Ouvre un espace pour rassembler des membres et échanger autour d'un sujet.
+          Chaque membre peut créer un seul forum. Ouvre un espace pour
+          rassembler des membres et échanger autour d'un sujet.
         </p>
 
         <form onSubmit={createForum}>
