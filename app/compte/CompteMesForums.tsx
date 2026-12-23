@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -272,6 +271,10 @@ export default function CompteMesForums() {
           {forums.map((item) => {
             const forum = item.forum;
             const isOwnForum = forum.created_by === userId;
+            const creatorColor = getUsernameColor(
+              userId ?? "",
+              forum.created_by
+            );
 
             return (
               <article className="forumCard" key={forum.id}>
@@ -279,10 +282,6 @@ export default function CompteMesForums() {
                   <Link
                     href={`/discussions/forum/${forum.id}?from=compte`}
                     className="forumName"
-                    style={{
-                      color: "white",
-                      textDecoration: "none",
-                    }}
                   >
                     {forum.name}
                   </Link>
@@ -301,15 +300,11 @@ export default function CompteMesForums() {
                       <Link
                         href={`/profil/${forum.created_by}`}
                         className="forumCreatorLink"
-                        style={{
-                          color: getUsernameColor(
-                            userId ?? "",
-                            forum.created_by
-                          ),
-                          textDecoration: "none",
-                          fontFamily: '"DM Mono", monospace',
-                          fontWeight: 700,
-                        }}
+                        style={
+                          {
+                            "--creator-color": creatorColor,
+                          } as React.CSSProperties
+                        }
                       >
                         @{item.creatorUsername}
                       </Link>
@@ -454,6 +449,7 @@ export default function CompteMesForums() {
         .forumCreatorLink:global(a:hover),
         .forumCreatorLink:global(a:focus),
         .forumCreatorLink:global(a:active) {
+          color: var(--creator-color) !important;
           font-family: "DM Mono", monospace;
           font-size: 10px;
           font-weight: 700;
