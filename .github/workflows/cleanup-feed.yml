@@ -1,0 +1,25 @@
+name: Nettoyage automatique du fil
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Supprimer les publications de plus de 24 heures
+        env:
+          SITE_URL: ${{ secrets.TRIBUNE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Le secret TRIBUNE_URL ou CRON_SECRET manque."
+            exit 1
+          fi
+
+          curl --fail --silent --show-error \
+            --request GET \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            "${SITE_URL%/}/api/cleanup-feed"
