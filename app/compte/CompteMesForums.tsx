@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -280,20 +281,20 @@ export default function CompteMesForums() {
         </div>
       ) : (
         <div className="forumsList">
-          {forums.map((item, index) => {
+          {forums.map((item) => {
             const forum = item.forum;
             const isOwnForum = forum.created_by === userId;
 
             return (
               <article className="forumCard" key={forum.id}>
-                <div className="forumRank">
-                  {String(index + 1).padStart(2, "0")}
-                </div>
-
                 <div className="forumInfo">
                   <Link
                     href={`/discussions/forum/${forum.id}?from=compte`}
                     className="forumName"
+                    style={{
+                      color: "white",
+                      textDecoration: "none",
+                    }}
                   >
                     {forum.name}
                   </Link>
@@ -311,12 +312,13 @@ export default function CompteMesForums() {
                     ) : (
                       <Link
                         href={`/profil/${forum.created_by}`}
-                        className="creatorUsername"
+                        className="forumCreatorLink"
                         style={{
                           color: getUsernameColor(
                             userId ?? "",
                             forum.created_by
                           ),
+                          textDecoration: "none",
                         }}
                       >
                         @{item.creatorUsername}
@@ -410,7 +412,7 @@ export default function CompteMesForums() {
 
         .forumCard {
           display: grid;
-          grid-template-columns: 38px minmax(0, 1fr) 100px auto;
+          grid-template-columns: minmax(0, 1fr) 100px auto;
           align-items: center;
           gap: 22px;
           padding: 23px 16px;
@@ -425,51 +427,32 @@ export default function CompteMesForums() {
           background: rgba(8, 8, 8, 0.98);
         }
 
-        .forumRank {
-          color: #666;
-          font: 13px "DM Mono", monospace;
-        }
-
         .forumInfo {
           min-width: 0;
         }
 
         .forumName,
-        .forumName:link,
-        .forumName:visited,
-        .forumName:hover,
-        .forumName:active,
-        .forumName:focus {
+        .forumName:global(a),
+        .forumName:global(a:link),
+        .forumName:global(a:visited),
+        .forumName:global(a:hover),
+        .forumName:global(a:active),
+        .forumName:global(a:focus) {
           display: inline-block;
           color: white !important;
           text-decoration: none !important;
-          border: 0 !important;
-          border-bottom: 0 !important;
-          box-shadow: none !important;
           font-size: 19px;
           font-weight: 700;
           letter-spacing: -0.5px;
           overflow-wrap: anywhere;
-          outline: none;
-        }
-
-        .forumName:hover {
-          color: #e43b36 !important;
-        }
-
-        .creatorUsername,
-        .creatorUsername:link,
-        .creatorUsername:visited,
-        .creatorUsername:hover,
-        .creatorUsername:active,
-        .creatorUsername:focus {
-          color: inherit;
-          text-decoration: none !important;
           border: 0 !important;
-          border-bottom: 0 !important;
           box-shadow: none !important;
           outline: none;
-          cursor: pointer;
+        }
+
+        .forumName:hover,
+        .forumName:global(a:hover) {
+          color: #e43b36 !important;
         }
 
         .forumDescription {
@@ -484,6 +467,21 @@ export default function CompteMesForums() {
           margin: 8px 0 0;
           color: #888;
           font: 10px "DM Mono", monospace;
+        }
+
+        .forumCreatorLink,
+        .forumCreatorLink:global(a),
+        .forumCreatorLink:global(a:link),
+        .forumCreatorLink:global(a:visited),
+        .forumCreatorLink:global(a:hover),
+        .forumCreatorLink:global(a:focus),
+        .forumCreatorLink:global(a:active) {
+          text-decoration: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          box-shadow: none !important;
+          outline: none;
+          cursor: pointer;
         }
 
         .createdByYou {
@@ -564,23 +562,19 @@ export default function CompteMesForums() {
           }
 
           .forumCard {
-            grid-template-columns: 25px minmax(0, 1fr) auto;
+            grid-template-columns: minmax(0, 1fr) auto;
             gap: 12px;
             padding: 20px 12px;
           }
 
           .forumActions {
-            grid-column: 2 / -1;
+            grid-column: 1 / -1;
             justify-content: flex-start;
             padding-top: 8px;
           }
 
           .forumName,
-          .forumName:link,
-          .forumName:visited,
-          .forumName:hover,
-          .forumName:active,
-          .forumName:focus {
+          .forumName:global(a) {
             font-size: 17px;
           }
 
