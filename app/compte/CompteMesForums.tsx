@@ -271,7 +271,6 @@ export default function CompteMesForums() {
           {forums.map((item) => {
             const forum = item.forum;
             const isOwnForum = forum.created_by === userId;
-
             const creatorColor = getUsernameColor(
               userId ?? "",
               forum.created_by
@@ -383,6 +382,8 @@ export default function CompteMesForums() {
           gap: 8px;
         }
 
+        /* Même disposition que les cartes de /discussions,
+           sans la colonne de numérotation. */
         .forumCard {
           display: grid;
           grid-template-columns: minmax(0, 1fr) 100px auto;
@@ -404,6 +405,7 @@ export default function CompteMesForums() {
           min-width: 0;
         }
 
+        /* Même titre que /discussions */
         .forumName,
         .forumName:global(a),
         .forumName:global(a:link),
@@ -412,7 +414,7 @@ export default function CompteMesForums() {
           display: inline-block;
           color: white !important;
           text-decoration: none !important;
-          font-size: 22px;
+          font-size: 19px;
           font-weight: 700;
           letter-spacing: -0.5px;
           overflow-wrap: anywhere;
@@ -441,6 +443,7 @@ export default function CompteMesForums() {
           font: 10px "DM Mono", monospace;
         }
 
+        /* Le pseudo garde sa couleur même au survol. */
         .forumCreatorLink,
         .forumCreatorLink:global(a),
         .forumCreatorLink:global(a:link),
@@ -550,7 +553,7 @@ export default function CompteMesForums() {
 
           .forumName,
           .forumName:global(a) {
-            font-size: 19px;
+            font-size: 17px;
           }
 
           .forumMembers {
