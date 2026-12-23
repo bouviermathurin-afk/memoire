@@ -19,7 +19,14 @@ jobs:
             exit 1
           fi
 
-          curl --fail --silent --show-error \
+          RESPONSE=$(curl --silent --show-error \
+            --write-out "\nHTTP_STATUS:%{http_code}" \
             --request GET \
             --header "Authorization: Bearer $CRON_SECRET" \
-            "${SITE_URL%/}/api/cleanup-feed"
+            "${SITE_URL%/}/api/cleanup-feed")
+
+          echo "$RESPONSE"
+
+          if ! echo "$RESPONSE" | grep -q "HTTP_STATUS:200"; then
+            exit 1
+          fi
