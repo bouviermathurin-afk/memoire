@@ -444,22 +444,32 @@ export default function CompteMesForums() {
           font: 10px "DM Mono", monospace;
         }
 
-        .forumCreatorLink,
-        .forumCreatorLink:link,
-        .forumCreatorLink:visited,
-        .forumCreatorLink:hover,
-        .forumCreatorLink:focus,
-        .forumCreatorLink:active {
+        :global(a.forumCreatorLink) {
+          display: inline !important;
           color: var(--creator-color) !important;
           font-family: "DM Mono", monospace !important;
           font-size: 10px !important;
           font-weight: 700 !important;
           text-decoration: none !important;
-          border: none !important;
-          border-bottom: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
           box-shadow: none !important;
-          outline: none;
+          outline: none !important;
           cursor: pointer;
+          transition: none !important;
+        }
+
+        :global(a.forumCreatorLink:link),
+        :global(a.forumCreatorLink:visited),
+        :global(a.forumCreatorLink:hover),
+        :global(a.forumCreatorLink:focus),
+        :global(a.forumCreatorLink:active) {
+          color: var(--creator-color) !important;
+          text-decoration: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          box-shadow: none !important;
+          outline: none !important;
         }
 
         .createdByYou {
