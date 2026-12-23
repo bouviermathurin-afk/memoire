@@ -1,14 +1,13 @@
+
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import TopBar from "@/components/TopBar";
 
 export default function Connexion() {
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
-  const [mode, setMode] = useState<"login" | "signup">("signup");
+  const [mode, setMode] = useState<"login" | "signup">("login");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -20,105 +19,60 @@ export default function Connexion() {
     setLoading(true);
     setMessage("Chargement…");
 
-    const supabase = createClient();
-
-    const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = username.trim().toLowerCase();
 
-    if (mode === "signup") {
-      if (!/^[a-z0-9._]{3,20}$/.test(cleanUsername)) {
-        setMessage(
-          "Le pseudo doit contenir entre 3 et 20 caractères : lettres, chiffres, points ou tirets bas."
-        );
-        setLoading(false);
-        return;
-      }
+    if (!/^[a-z0-9._]{3,20}$/.test(cleanUsername)) {
+      setMessage(
+        "Le pseudo doit contenir entre 3 et 20 caractères : lettres minuscules, chiffres, points ou tirets bas."
+      );
+      setLoading(false);
+      return;
+    }
 
-      const { data: existingUser, error: searchError } = await supabase
-        .from("profiles")
-        .select("id")
-        .ilike("username", cleanUsername)
-        .maybeSingle();
+    if (password.length < 8 || password.length > 128) {
+      setMessage("Le mot de passe doit contenir entre 8 et 128 caractères.");
+      setLoading(false);
+      return;
+    }
 
-      if (searchError) {
-        setMessage("Impossible de vérifier le pseudo : " + searchError.message);
-        setLoading(false);
-        return;
-      }
-
-      if (existingUser) {
-        setMessage("Ce pseudo est déjà utilisé. Choisis-en un autre.");
-        setLoading(false);
-        return;
-      }
-
-      const result = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
-        options: {
-          data: {
-            username: cleanUsername,
+    try {
+      const response = await fetch(
+        mode === "signup" ? "/api/signup" : "/api/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
           },
-        },
-      });
-
-      if (result.error) {
-        setMessage(result.error.message);
-        setLoading(false);
-        return;
-      }
-
-      if (!result.data.user) {
-        setMessage("Impossible de créer le compte.");
-        setLoading(false);
-        return;
-      }
-
-      if (!result.data.session) {
-        setMessage(
-          "Compte créé ! Consulte ta boîte mail pour confirmer ton adresse."
-        );
-        setLoading(false);
-        return;
-      }
-
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .upsert(
-          {
-            id: result.data.user.id,
+          body: JSON.stringify({
             username: cleanUsername,
-          },
-          {
-            onConflict: "id",
-          }
-        );
+            password,
+          }),
+        }
+      );
 
-      if (profileError) {
+      const data = await response.json();
+
+      if (!response.ok) {
+        setMessage(data.error || "Une erreur est survenue.");
+        setLoading(false);
+        return;
+      }
+
+      if (mode === "signup") {
         setMessage(
-          "Compte créé, mais le pseudo n'a pas pu être enregistré : " +
-            profileError.message
+          "Ton compte a été créé. Tu peux maintenant te connecter."
         );
+        setPassword("");
+        setMode("login");
         setLoading(false);
         return;
       }
 
       window.location.href = "/";
-      return;
-    }
-
-    const result = await supabase.auth.signInWithPassword({
-      email: cleanEmail,
-      password,
-    });
-
-    if (result.error) {
-      setMessage(result.error.message);
+    } catch {
+      setMessage("Impossible de contacter le serveur. Réessaie.");
       setLoading(false);
-      return;
     }
-
-    window.location.href = "/";
   }
 
   return (
@@ -126,36 +80,26 @@ export default function Connexion() {
       <TopBar isLoggedIn={false} />
 
       <section className="authContent">
-        <h1>{mode === "signup" ? "Créer un compte" : "Connexion"}</h1>
+        <h1>{mode === "login" ? "Connexion" : "Créer un compte"}</h1>
 
         <form onSubmit={submit}>
-          {mode === "signup" && (
-            <input
-              required
-              type="text"
-              minLength={3}
-              maxLength={20}
-              placeholder="Choisis ton pseudo"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-            />
-          )}
-
           <input
             required
-            type="email"
-            placeholder="Adresse e-mail"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
+            type="text"
+            minLength={3}
+            maxLength={20}
+            placeholder="Ton pseudo"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
           />
 
           <input
             required
             minLength={8}
+            maxLength={128}
             type="password"
-            placeholder="Mot de passe (8 caractères minimum)"
+            placeholder="Mot de passe"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={
@@ -164,7 +108,11 @@ export default function Connexion() {
           />
 
           <button className="button" disabled={loading}>
-            {loading ? "CHARGEMENT..." : "CONTINUER"}
+            {loading
+              ? "CHARGEMENT..."
+              : mode === "login"
+                ? "SE CONNECTER"
+                : "CRÉER MON COMPTE"}
           </button>
         </form>
 
@@ -172,13 +120,14 @@ export default function Connexion() {
           type="button"
           className="textButton"
           onClick={() => {
-            setMode(mode === "signup" ? "login" : "signup");
+            setMode(mode === "login" ? "signup" : "login");
             setMessage("");
+            setPassword("");
           }}
         >
-          {mode === "signup"
-            ? "Déjà inscrit·e ? Connexion"
-            : "Créer un compte"}
+          {mode === "login"
+            ? "Pas encore de compte ? Créer un compte"
+            : "Déjà inscrit·e ? Se connecter"}
         </button>
 
         <p className="notice">{message}</p>
@@ -188,6 +137,7 @@ export default function Connexion() {
         .auth {
           min-height: 100vh;
           box-sizing: border-box;
+          background: #090909;
         }
 
         .authContent {
@@ -233,7 +183,7 @@ export default function Connexion() {
         }
 
         .button:disabled {
-          opacity: .5;
+          opacity: 0.5;
           cursor: wait;
         }
 
