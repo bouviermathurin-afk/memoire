@@ -232,18 +232,6 @@ export default function CompteMesForums() {
         </button>
       </div>
 
-      <div className="forumsTopline">
-        <span>
-          {sousOnglet === "createur"
-            ? "LES FORUMS QUE J'AI CRÉÉS"
-            : "LES FORUMS QUE J'AI REJOINTS"}
-        </span>
-
-        <span>
-          {forums.length} FORUM{forums.length > 1 ? "S" : ""}
-        </span>
-      </div>
-
       {message && (
         <p className="forumsMessage">{message}</p>
       )}
@@ -319,6 +307,8 @@ export default function CompteMesForums() {
                             forum.created_by
                           ),
                           textDecoration: "none",
+                          fontFamily: '"DM Mono", monospace',
+                          fontWeight: 700,
                         }}
                       >
                         @{item.creatorUsername}
@@ -390,18 +380,6 @@ export default function CompteMesForums() {
 
         .subTabs button.active span {
           color: #e43b36;
-        }
-
-        .forumsTopline {
-          display: flex;
-          justify-content: space-between;
-          gap: 15px;
-          padding: 15px 0;
-          margin-bottom: 10px;
-          border-bottom: 1px solid #292929;
-          color: #888;
-          font: 10px "DM Mono", monospace;
-          letter-spacing: 1px;
         }
 
         .forumsList {
@@ -476,6 +454,9 @@ export default function CompteMesForums() {
         .forumCreatorLink:global(a:hover),
         .forumCreatorLink:global(a:focus),
         .forumCreatorLink:global(a:active) {
+          font-family: "DM Mono", monospace;
+          font-size: 10px;
+          font-weight: 700;
           text-decoration: none !important;
           border: 0 !important;
           border-bottom: 0 !important;
