@@ -13,6 +13,7 @@ export default function Connexion() {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
     if (loading) return;
 
     setLoading(true);
@@ -39,7 +40,9 @@ export default function Connexion() {
         mode === "signup" ? "/api/signup" : "/api/login",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
             username: cleanUsername,
             password,
@@ -73,7 +76,7 @@ export default function Connexion() {
   }
 
   return (
-    <main className="auth">
+    <main className="authPage">
       <TopBar isLoggedIn={false} />
 
       <section className="authContent">
@@ -131,11 +134,13 @@ export default function Connexion() {
       </section>
 
       <style jsx>{`
-        .auth {
+        .authPage {
           min-height: 100vh;
           width: 100%;
           box-sizing: border-box;
           background: #090909;
+          margin: 0;
+          padding: 0;
         }
 
         .authContent {
@@ -148,6 +153,8 @@ export default function Connexion() {
           color: #eee;
           font-size: 32px;
           font-weight: 400;
+          letter-spacing: -1px;
+          line-height: 1.2;
         }
 
         form {
@@ -164,7 +171,7 @@ export default function Connexion() {
           outline: none;
           background: #111;
           color: white;
-          font: inherit;
+          font: 13px Manrope, Arial, sans-serif;
         }
 
         input:focus {
@@ -192,6 +199,7 @@ export default function Connexion() {
           background: transparent;
           color: #aaa;
           font: 12px "DM Mono", monospace;
+          text-decoration: none;
           cursor: pointer;
         }
 
@@ -205,6 +213,7 @@ export default function Connexion() {
           color: #aaa;
           font-size: 12px;
           line-height: 1.6;
+          overflow-wrap: anywhere;
         }
 
         @media (max-width: 600px) {
