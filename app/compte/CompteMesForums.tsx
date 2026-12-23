@@ -300,11 +300,10 @@ export default function CompteMesForums() {
                       <Link
                         href={`/profil/${forum.created_by}`}
                         className="forumCreatorLink"
-                        style={
-                          {
-                            "--creator-color": creatorColor,
-                          } as React.CSSProperties
-                        }
+                        style={{
+                          color: creatorColor,
+                          textDecoration: "none",
+                        }}
                       >
                         @{item.creatorUsername}
                       </Link>
@@ -408,7 +407,6 @@ export default function CompteMesForums() {
         .forumName:global(a),
         .forumName:global(a:link),
         .forumName:global(a:visited),
-        .forumName:global(a:hover),
         .forumName:global(a:active),
         .forumName:global(a:focus) {
           display: inline-block;
