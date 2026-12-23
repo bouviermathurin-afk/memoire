@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { getUsernameColor } from "@/lib/usernameColor";
 import ForumActions from "../discussions/ForumActions";
 
 type Forum = {
@@ -308,7 +309,16 @@ export default function CompteMesForums() {
                     {isOwnForum ? (
                       <span className="createdByYou">vous</span>
                     ) : (
-                      <Link href={`/profil/${forum.created_by}`}>
+                      <Link
+                        href={`/profil/${forum.created_by}`}
+                        className="creatorUsername"
+                        style={{
+                          color: getUsernameColor(
+                            userId ?? "",
+                            forum.created_by
+                          ),
+                        }}
+                      >
                         @{item.creatorUsername}
                       </Link>
                     )}
@@ -424,17 +434,42 @@ export default function CompteMesForums() {
           min-width: 0;
         }
 
-        .forumName {
-          color: white;
-          text-decoration: none;
+        .forumName,
+        .forumName:link,
+        .forumName:visited,
+        .forumName:hover,
+        .forumName:active,
+        .forumName:focus {
+          display: inline-block;
+          color: white !important;
+          text-decoration: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          box-shadow: none !important;
           font-size: 19px;
           font-weight: 700;
           letter-spacing: -0.5px;
           overflow-wrap: anywhere;
+          outline: none;
         }
 
         .forumName:hover {
-          color: #e43b36;
+          color: #e43b36 !important;
+        }
+
+        .creatorUsername,
+        .creatorUsername:link,
+        .creatorUsername:visited,
+        .creatorUsername:hover,
+        .creatorUsername:active,
+        .creatorUsername:focus {
+          color: inherit;
+          text-decoration: none !important;
+          border: 0 !important;
+          border-bottom: 0 !important;
+          box-shadow: none !important;
+          outline: none;
+          cursor: pointer;
         }
 
         .forumDescription {
@@ -449,15 +484,6 @@ export default function CompteMesForums() {
           margin: 8px 0 0;
           color: #888;
           font: 10px "DM Mono", monospace;
-        }
-
-        .forumCreator a {
-          color: #bbb;
-          text-decoration: none;
-        }
-
-        .forumCreator a:hover {
-          color: white;
         }
 
         .createdByYou {
@@ -549,7 +575,12 @@ export default function CompteMesForums() {
             padding-top: 8px;
           }
 
-          .forumName {
+          .forumName,
+          .forumName:link,
+          .forumName:visited,
+          .forumName:hover,
+          .forumName:active,
+          .forumName:focus {
             font-size: 17px;
           }
 
