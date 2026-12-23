@@ -405,30 +405,32 @@ export default function CompteMesForums() {
           min-width: 0;
         }
 
-        .forumName {
-          display: inline-block;
-          color: white;
-          font-size: 28px;
-          line-height: 1.3;
-          font-weight: 700;
-          letter-spacing: -0.5px;
+        :global(a.forumName) {
+          display: inline-block !important;
+          color: white !important;
+          font-family: Manrope, Arial, sans-serif !important;
+          font-size: 28px !important;
+          line-height: 1.3 !important;
+          font-weight: 700 !important;
+          letter-spacing: -0.5px !important;
           text-decoration: none !important;
-          border: none !important;
+          overflow-wrap: anywhere;
+          border: 0 !important;
           box-shadow: none !important;
           outline: none;
-          overflow-wrap: anywhere;
-          transition: color 0.2s;
+          transition: color 0.2s ease;
         }
 
-        .forumName:hover,
-        .forumName:focus,
-        .forumName:visited,
-        .forumName:active {
-          color: white;
+        :global(a.forumName:hover) {
+          color: #e43b36 !important;
           text-decoration: none !important;
-          border: none !important;
-          box-shadow: none !important;
-          outline: none;
+        }
+
+        :global(a.forumName:visited),
+        :global(a.forumName:focus),
+        :global(a.forumName:active) {
+          color: white !important;
+          text-decoration: none !important;
         }
 
         .forumDescription {
@@ -554,8 +556,8 @@ export default function CompteMesForums() {
             padding-top: 8px;
           }
 
-          .forumName {
-            font-size: 24px;
+          :global(a.forumName) {
+            font-size: 24px !important;
           }
 
           .forumMembers {
