@@ -44,19 +44,32 @@ export default async function DiscussionsPage({ searchParams }: Props) {
     ...new Set((forums || []).map((forum) => forum.created_by)),
   ];
 
-  const [{ data: profiles }, { data: members }] = forumIds.length
-    ? await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, username")
-          .in("id", creatorIds),
+  const [{ data: profiles }, { data: members }, { data: creationLimit }] =
+    await Promise.all([
+      forumIds.length
+        ? supabase
+            .from("profiles")
+            .select("id, username")
+            .in("id", creatorIds)
+        : Promise.resolve({ data: [] }),
 
-        supabase
-          .from("forum_members")
-          .select("forum_id, user_id")
-          .in("forum_id", forumIds),
-      ])
-    : [{ data: [] }, { data: [] }];
+      forumIds.length
+        ? supabase
+            .from("forum_members")
+            .select("forum_id, user_id")
+            .in("forum_id", forumIds)
+        : Promise.resolve({ data: [] }),
+
+      user
+        ? supabase
+            .from("forum_creation_limits")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+  const hasReachedLimit = !!creationLimit;
 
   const usernames = new Map(
     (profiles || []).map((profile) => [profile.id, profile.username])
@@ -78,8 +91,6 @@ export default async function DiscussionsPage({ searchParams }: Props) {
     (a, b) => (memberCounts[b.id] || 0) - (memberCounts[a.id] || 0)
   );
 
-  // Sans recherche : uniquement les 10 forums les plus actifs.
-  // Avec recherche : tous les résultats correspondants.
   const displayedForums = search
     ? sortedForums
     : sortedForums.slice(0, 10);
@@ -92,13 +103,15 @@ export default async function DiscussionsPage({ searchParams }: Props) {
         <TopBar isLoggedIn={!!user} />
 
         <section className="forumsIntro">
-          <div>
-            <h1>
-              Forums<span>.</span>
-            </h1>
-
-            <p className="forumsSubtitle">
-              Rejoins des espaces d'échange et participe aux discussions.
+          <div className="introMessage">
+            <p>
+              Les forums de TRIBUNE sont des espaces de discussion
+              autour de sujets collectifs.
+            </p>
+            <p>
+              Chaque membre peut créer un seul forum afin de préserver
+              la qualité des échanges et d'éviter la multiplication
+              des espaces.
             </p>
           </div>
 
@@ -128,12 +141,22 @@ export default async function DiscussionsPage({ searchParams }: Props) {
               </button>
             </form>
 
-            <Link
-              className="createForumButton"
-              href={user ? "/discussions/nouveau-forum" : "/inscription"}
-            >
-              {user ? "+ CRÉER UN FORUM" : "CRÉER UN COMPTE"}
-            </Link>
+            {hasReachedLimit ? (
+              <button
+                className="createForumButton limitReached"
+                type="button"
+                disabled
+              >
+                LIMITE ATTEINTE
+              </button>
+            ) : (
+              <Link
+                className="createForumButton"
+                href={user ? "/discussions/nouveau-forum" : "/inscription"}
+              >
+                {user ? "+ CRÉER UN FORUM" : "CRÉER UN COMPTE"}
+              </Link>
+            )}
           </div>
         </section>
 
@@ -266,21 +289,15 @@ export default async function DiscussionsPage({ searchParams }: Props) {
           gap: 25px;
         }
 
-        .forumsIntro h1 {
-          margin: 12px 0;
-          font-size: clamp(42px, 7vw, 72px);
-          line-height: 1;
-          letter-spacing: -4px;
-        }
-
-        .forumsIntro h1 span {
-          color: #e43b36;
-        }
-
-        .forumsSubtitle {
+        .introMessage {
+          max-width: 470px;
           color: #aaa;
-          line-height: 1.7;
-          max-width: 500px;
+          font-size: 13px;
+          line-height: 1.8;
+        }
+
+        .introMessage p {
+          margin: 0 0 10px;
         }
 
         .forumHeaderActions {
@@ -345,6 +362,7 @@ export default async function DiscussionsPage({ searchParams }: Props) {
           justify-content: center;
           padding: 13px 17px;
           border: 1px solid #e43b36;
+          background: transparent;
           color: white;
           text-decoration: none;
           font: 11px "DM Mono", monospace;
@@ -355,6 +373,14 @@ export default async function DiscussionsPage({ searchParams }: Props) {
 
         .createForumButton:hover {
           background: #e43b36;
+        }
+
+        .createForumButton.limitReached {
+          border-color: #555;
+          background: #222;
+          color: #888;
+          cursor: not-allowed;
+          opacity: 1;
         }
 
         .forumsContent {
