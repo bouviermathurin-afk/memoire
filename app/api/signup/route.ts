@@ -1,10 +1,5 @@
-
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import {
-  encryptRecoveryKey,
-  generateRecoveryKey,
-} from "@/lib/supabase/recovery";
 
 export const runtime = "nodejs";
 
@@ -78,33 +73,6 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Impossible de créer ce compte." },
         { status: 400 }
-      );
-    }
-
-    const userId = authData.user.id;
-
-    try {
-      const recoveryKey = generateRecoveryKey();
-      const encryptedKey = encryptRecoveryKey(recoveryKey);
-
-      const { error: recoveryError } = await admin
-        .from("recovery_keys")
-        .insert({
-          user_id: userId,
-          ...encryptedKey,
-        });
-
-      if (recoveryError) {
-        throw recoveryError;
-      }
-    } catch (error) {
-      console.error("Erreur création clé de récupération :", error);
-
-      await admin.auth.admin.deleteUser(userId);
-
-      return NextResponse.json(
-        { error: "Impossible de sécuriser le nouveau compte." },
-        { status: 500 }
       );
     }
 
