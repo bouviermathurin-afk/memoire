@@ -74,9 +74,7 @@ export default function Connexion() {
 
   return (
     <main className="auth">
-      <div className="fixedTopBar">
-        <TopBar isLoggedIn={false} />
-      </div>
+      <TopBar isLoggedIn={false} />
 
       <section className="authContent">
         <h1>{mode === "login" ? "Connexion" : "Créer un compte"}</h1>
@@ -135,15 +133,9 @@ export default function Connexion() {
       <style jsx>{`
         .auth {
           min-height: 100vh;
+          width: 100%;
           box-sizing: border-box;
           background: #090909;
-        }
-
-        .fixedTopBar {
-          position: sticky;
-          top: 0;
-          z-index: 100;
-          width: 100%;
         }
 
         .authContent {
