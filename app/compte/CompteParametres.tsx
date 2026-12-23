@@ -4,22 +4,20 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type ProfileField = "username" | "password";
-
 export default function CompteParametres() {
-  const [userId, setUserId] = useState("");
   const [username, setUsername] = useState("");
+  const [activeEditor, setActiveEditor] = useState(false);
 
-  const [activeField, setActiveField] = useState<ProfileField | null>(null);
-  const [newValue, setNewValue] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
   const [profileMessage, setProfileMessage] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [recoveryKey, setRecoveryKey] = useState("");
-  const [loadingRecoveryKey, setLoadingRecoveryKey] = useState(true);
   const [showRecoveryKey, setShowRecoveryKey] = useState(false);
+  const [loadingRecoveryKey, setLoadingRecoveryKey] = useState(true);
   const [recoveryMessage, setRecoveryMessage] = useState("");
 
   useEffect(() => {
@@ -35,8 +33,6 @@ export default function CompteParametres() {
         window.location.href = "/connexion";
         return;
       }
-
-      setUserId(user.id);
 
       const { data } = await supabase
         .from("profiles")
@@ -62,17 +58,18 @@ export default function CompteParametres() {
 
         const data = await response.json();
 
-        if (!response.ok) {
-          setRecoveryMessage(
+        if (!response.ok || !data.success || !data.recoveryKey) {
+          throw new Error(
             data.error || "Impossible de charger la clé de récupération."
           );
-          return;
         }
 
-        setRecoveryKey(data.recoveryKey || "");
-      } catch {
+        setRecoveryKey(data.recoveryKey);
+      } catch (error) {
         setRecoveryMessage(
-          "Impossible de contacter le serveur pour récupérer ta clé."
+          error instanceof Error
+            ? error.message
+            : "Impossible de charger la clé de récupération."
         );
       } finally {
         setLoadingRecoveryKey(false);
@@ -82,98 +79,50 @@ export default function CompteParametres() {
     loadProfile();
   }, []);
 
-  function openEditor(field: ProfileField) {
-    setActiveField(field);
+  function openEditor() {
+    setActiveEditor(true);
     setProfileMessage("");
-    setNewValue(field === "username" ? username : "");
+    setNewPassword("");
     setConfirmPassword("");
   }
 
-  async function saveProfile() {
-    if (!activeField || !userId) return;
-
-    const supabase = createClient();
+  async function savePassword() {
+    if (savingProfile) return;
 
     setSavingProfile(true);
     setProfileMessage("");
 
-    if (activeField === "username") {
-      const cleanUsername = newValue.trim();
-
-      if (!/^[a-z0-9._]{3,20}$/.test(cleanUsername)) {
-        setProfileMessage(
-          "Le pseudo doit contenir 3 à 20 caractères : lettres minuscules, chiffres, points ou tirets bas."
-        );
-        setSavingProfile(false);
-        return;
-      }
-
-      const { data: existing } = await supabase
-        .from("profiles")
-        .select("id")
-        .ilike("username", cleanUsername)
-        .neq("id", userId)
-        .maybeSingle();
-
-      if (existing) {
-        setProfileMessage("Ce pseudo est déjà utilisé.");
-        setSavingProfile(false);
-        return;
-      }
-
-      const { error } = await supabase
-        .from("profiles")
-        .upsert(
-          { id: userId, username: cleanUsername },
-          { onConflict: "id" }
-        );
-
-      if (error) {
-        setProfileMessage("Erreur : " + error.message);
-        setSavingProfile(false);
-        return;
-      }
-
-      await supabase.auth.updateUser({
-        data: { username: cleanUsername },
-      });
-
-      setUsername(cleanUsername);
-      setProfileMessage("Pseudo modifié.");
+    if (newPassword.length < 8) {
+      setProfileMessage(
+        "Le mot de passe doit contenir au moins 8 caractères."
+      );
+      setSavingProfile(false);
+      return;
     }
 
-    if (activeField === "password") {
-      if (newValue.length < 8 || newValue.length > 128) {
-        setProfileMessage(
-          "Le mot de passe doit contenir entre 8 et 128 caractères."
-        );
-        setSavingProfile(false);
-        return;
-      }
-
-      if (newValue !== confirmPassword) {
-        setProfileMessage("Les deux mots de passe ne correspondent pas.");
-        setSavingProfile(false);
-        return;
-      }
-
-      const { error } = await supabase.auth.updateUser({
-        password: newValue,
-      });
-
-      if (error) {
-        setProfileMessage("Erreur : " + error.message);
-        setSavingProfile(false);
-        return;
-      }
-
-      setProfileMessage("Mot de passe modifié.");
+    if (newPassword !== confirmPassword) {
+      setProfileMessage("Les deux mots de passe ne correspondent pas.");
+      setSavingProfile(false);
+      return;
     }
 
-    setSavingProfile(false);
-    setNewValue("");
+    const supabase = createClient();
+
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    if (error) {
+      setProfileMessage("Erreur : " + error.message);
+      setSavingProfile(false);
+      return;
+    }
+
+    setProfileMessage("Mot de passe modifié avec succès.");
+    setNewPassword("");
     setConfirmPassword("");
-    setActiveField(null);
+    setActiveEditor(false);
+    setSavingProfile(false);
   }
 
   async function copyRecoveryKey() {
@@ -206,10 +155,6 @@ export default function CompteParametres() {
               <span className="eyebrow">PSEUDO</span>
               <p>{username || "Aucun pseudo renseigné"}</p>
             </div>
-
-            <button onClick={() => openEditor("username")}>
-              MODIFIER
-            </button>
           </div>
 
           <div className="settingRow">
@@ -218,7 +163,7 @@ export default function CompteParametres() {
               <p>••••••••••••</p>
             </div>
 
-            <button onClick={() => openEditor("password")}>
+            <button onClick={openEditor}>
               MODIFIER
             </button>
           </div>
@@ -227,61 +172,61 @@ export default function CompteParametres() {
         {profileMessage && (
           <p className="profileMessage">{profileMessage}</p>
         )}
+      </section>
 
-        <div className="recoverySection">
-          <span className="eyebrow">SÉCURITÉ DU COMPTE</span>
+      <section className="recoverySection">
+        <h2 className="recoveryTitle">
+          CLÉ DE RÉCUPÉRATION TRIBUNE
+        </h2>
 
-          <h3>CLÉ DE RÉCUPÉRATION TRIBUNE</h3>
+        <p className="recoveryDescription">
+          Cette clé permet de récupérer ton compte si tu oublies ton mot de
+          passe. Conserve-la dans un endroit sûr et ne la communique à personne.
+        </p>
 
-          <p className="recoveryDescription">
-            Cette clé te permet de récupérer ton compte si tu oublies ton
-            mot de passe. Conserve-la dans un endroit sûr et ne la partage
-            avec personne.
-          </p>
-
-          <div className="recoveryKeyBox">
-            {loadingRecoveryKey ? (
-              <p>Chargement de ta clé...</p>
-            ) : recoveryKey ? (
+        {loadingRecoveryKey ? (
+          <p className="recoveryStatus">Chargement de ta clé...</p>
+        ) : recoveryKey ? (
+          <>
+            <div className="recoveryKeyBox">
               <span>
                 {showRecoveryKey
                   ? recoveryKey
                   : "••••-••••-••••-••••-••••"}
               </span>
-            ) : (
-              <p>Clé indisponible.</p>
-            )}
-          </div>
+            </div>
 
-          {recoveryKey && (
             <div className="recoveryActions">
               <button
+                type="button"
                 onClick={() => setShowRecoveryKey(!showRecoveryKey)}
               >
                 {showRecoveryKey ? "MASQUER" : "AFFICHER"}
               </button>
 
-              <button onClick={copyRecoveryKey}>
-                COPIER LA CLÉ
+              <button
+                type="button"
+                onClick={copyRecoveryKey}
+              >
+                COPIER
               </button>
             </div>
-          )}
-
-          {recoveryMessage && (
-            <p className="profileMessage">{recoveryMessage}</p>
-          )}
-
-          <p className="recoveryWarning">
-            ATTENTION : si tu perds cette clé et ton mot de passe, tu ne
-            pourras plus récupérer ton compte.
+          </>
+        ) : (
+          <p className="recoveryStatus">
+            {recoveryMessage || "Clé de récupération indisponible."}
           </p>
-        </div>
+        )}
+
+        {recoveryMessage && recoveryKey && (
+          <p className="recoveryStatus">{recoveryMessage}</p>
+        )}
       </section>
 
-      {activeField && (
+      {activeEditor && (
         <div
           className="settingsOverlay"
-          onClick={() => setActiveField(null)}
+          onClick={() => setActiveEditor(false)}
         >
           <div
             className="settingsModal"
@@ -289,50 +234,32 @@ export default function CompteParametres() {
           >
             <button
               className="settingsClose"
-              onClick={() => setActiveField(null)}
+              onClick={() => setActiveEditor(false)}
             >
               ×
             </button>
 
             <p className="eyebrow">PARAMÈTRES DU COMPTE</p>
 
-            <h2>
-              {activeField === "username"
-                ? "Modifier mon pseudo"
-                : "Modifier mon mot de passe"}
-            </h2>
+            <h2>Modifier mon mot de passe</h2>
 
-            <label>
-              {activeField === "username"
-                ? "NOUVEAU PSEUDO"
-                : "NOUVEAU MOT DE PASSE"}
-            </label>
-
+            <label>NOUVEAU MOT DE PASSE</label>
             <input
-              type={activeField === "password" ? "password" : "text"}
-              value={newValue}
-              onChange={(event) => setNewValue(event.target.value)}
-              placeholder={
-                activeField === "username"
-                  ? "Mon pseudo"
-                  : "Nouveau mot de passe"
-              }
+              type="password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              placeholder="Nouveau mot de passe"
             />
 
-            {activeField === "password" && (
-              <>
-                <label>CONFIRMER LE MOT DE PASSE</label>
-
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(event) =>
-                    setConfirmPassword(event.target.value)
-                  }
-                  placeholder="Confirmer le mot de passe"
-                />
-              </>
-            )}
+            <label>CONFIRMER LE MOT DE PASSE</label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(event) =>
+                setConfirmPassword(event.target.value)
+              }
+              placeholder="Confirmer le mot de passe"
+            />
 
             {profileMessage && (
               <p className="profileMessage">{profileMessage}</p>
@@ -340,7 +267,7 @@ export default function CompteParametres() {
 
             <button
               className="saveProfileButton"
-              onClick={saveProfile}
+              onClick={savePassword}
               disabled={savingProfile}
             >
               {savingProfile ? "ENREGISTREMENT..." : "ENREGISTRER"}
@@ -351,7 +278,7 @@ export default function CompteParametres() {
 
       <style jsx>{`
         .accountSettings {
-          padding: 20px 6vw 45px;
+          padding: 20px 6vw 25px;
         }
 
         .settingsTitle {
@@ -385,7 +312,7 @@ export default function CompteParametres() {
           color: white;
           border: 1px solid #555;
           padding: 10px 15px;
-          font: 10px 'DM Mono', monospace;
+          font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
           cursor: pointer;
         }
@@ -398,16 +325,15 @@ export default function CompteParametres() {
         }
 
         .recoverySection {
+          padding: 20px 6vw 45px;
           max-width: 850px;
-          margin-top: 45px;
-          padding-top: 25px;
-          border-top: 1px solid #333;
         }
 
-        .recoverySection h3 {
-          font-size: 14px;
+        .recoveryTitle {
+          color: #e53935;
+          font-size: 16px;
           letter-spacing: 1px;
-          margin: 15px 0;
+          margin-bottom: 15px;
         }
 
         .recoveryDescription {
@@ -415,31 +341,23 @@ export default function CompteParametres() {
           font-size: 13px;
           line-height: 1.7;
           max-width: 600px;
+          margin-bottom: 20px;
         }
 
         .recoveryKeyBox {
-          margin-top: 20px;
-          padding: 18px;
+          padding: 17px;
           background: #111;
           border: 1px solid #444;
           color: white;
-          font: 15px 'DM Mono', monospace;
-          letter-spacing: 2px;
+          font: 14px "DM Mono", monospace;
+          letter-spacing: 1px;
           overflow-wrap: anywhere;
-        }
-
-        .recoveryKeyBox p {
-          margin: 0;
-          color: #aaa;
-          font: 13px Arial, sans-serif;
-          letter-spacing: normal;
         }
 
         .recoveryActions {
           display: flex;
-          flex-wrap: wrap;
           gap: 10px;
-          margin-top: 15px;
+          margin-top: 12px;
         }
 
         .recoveryActions button {
@@ -447,17 +365,16 @@ export default function CompteParametres() {
           color: white;
           border: 1px solid #555;
           padding: 10px 15px;
-          font: 10px 'DM Mono', monospace;
+          font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
           cursor: pointer;
         }
 
-        .recoveryWarning {
-          margin-top: 20px;
-          color: #c98b70;
-          font-size: 11px;
-          line-height: 1.7;
-          max-width: 600px;
+        .recoveryStatus {
+          color: #bbb;
+          font-size: 12px;
+          line-height: 1.6;
+          margin-top: 12px;
         }
 
         .settingsOverlay {
@@ -525,18 +442,19 @@ export default function CompteParametres() {
           color: white;
           background: #222;
           border: 1px solid #666;
-          font: 11px 'DM Mono', monospace;
+          font: 11px "DM Mono", monospace;
           letter-spacing: 1px;
           cursor: pointer;
+        }
+
+        .saveProfileButton:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
         }
 
         @media (max-width: 600px) {
           .settingsModal {
             padding: 25px;
-          }
-
-          .settingRow {
-            gap: 12px;
           }
         }
       `}</style>
