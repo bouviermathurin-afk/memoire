@@ -92,21 +92,21 @@ export default async function FilPage() {
         <header className="feedHeader">
           <div className="feedWarning">
             <p className="feedIntro">
-              Le Fil n'est pas un forum.
+              Le Fil n'est pas un forum
             </p>
 
             <p className="feedDescription">
-              C'est un espace d'information et de partage.
-              Évite les messages inutiles ou répétitifs afin de
+              C'est un espace d'information générale.
+              Évite les messages inutiles, répétitifs ou personnels afin de
               préserver la qualité des publications.
             </p>
 
             <div className="feedRules">
               <p>
-                <span>01.</span> Une publication toutes les 5 minutes maximum.
+                <span>•</span> Une publication toutes les 5 minutes maximum.
               </p>
               <p>
-                <span>02.</span> Chaque publication est supprimée automatiquement après 24 heures.
+                <span>•</span> Chaque publication est supprimée automatiquement après 24 heures.
               </p>
             </div>
           </div>
@@ -207,7 +207,6 @@ export default async function FilPage() {
           flex-direction: column;
           gap: 6px;
           padding-top: 12px;
-          border-top: 1px solid #292929;
           color: #ccc;
           font-size: 11px;
         }
@@ -218,7 +217,7 @@ export default async function FilPage() {
 
         .feedRules span {
           margin-right: 7px;
-          color: #e43b36;
+          color: white;
           font-weight: 700;
         }
 
