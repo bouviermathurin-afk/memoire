@@ -34,7 +34,7 @@ export default function TopBar({ isLoggedIn }: Props) {
             href="/discussions"
             className={active("/discussions") ? "active" : ""}
           >
-            DISCUSSIONS
+            FORUM
           </Link>
 
           <Link
