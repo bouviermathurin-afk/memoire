@@ -2,11 +2,28 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
+    const rateLimit = await checkRateLimit(request, "login", 10, 900);
+
+    if (rateLimit.unavailable) {
+      return NextResponse.json(
+        { error: "Le service est temporairement indisponible. Réessaie plus tard." },
+        { status: 503 }
+      );
+    }
+
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: "Trop de tentatives de connexion. Réessaie dans 15 minutes." },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
 
     const username =
