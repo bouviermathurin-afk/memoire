@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { getUsernameColor } from "@/lib/usernameColor";
@@ -298,17 +298,12 @@ export default function CompteMesForums() {
                     {isOwnForum ? (
                       <span className="createdByYou">vous</span>
                     ) : (
-                      <Link
-                        href={`/profil/${forum.created_by}`}
+                      <span
                         className="forumCreatorLink"
-                        style={
-                          {
-                            "--creator-color": creatorColor,
-                          } as CSSProperties
-                        }
+                        style={{ color: creatorColor }}
                       >
                         @{item.creatorUsername}
-                      </Link>
+                      </span>
                     )}
                   </p>
                 </div>
@@ -444,32 +439,13 @@ export default function CompteMesForums() {
           font: 10px "DM Mono", monospace;
         }
 
-        :global(a.forumCreatorLink) {
-          display: inline !important;
-          color: var(--creator-color) !important;
-          font-family: "DM Mono", monospace !important;
-          font-size: 10px !important;
-          font-weight: 700 !important;
-          text-decoration: none !important;
-          border: 0 !important;
-          border-bottom: 0 !important;
-          box-shadow: none !important;
-          outline: none !important;
-          cursor: pointer;
-          transition: none !important;
-        }
-
-        :global(a.forumCreatorLink:link),
-        :global(a.forumCreatorLink:visited),
-        :global(a.forumCreatorLink:hover),
-        :global(a.forumCreatorLink:focus),
-        :global(a.forumCreatorLink:active) {
-          color: var(--creator-color) !important;
-          text-decoration: none !important;
-          border: 0 !important;
-          border-bottom: 0 !important;
-          box-shadow: none !important;
-          outline: none !important;
+        .forumCreatorLink {
+          display: inline;
+          font-family: "DM Mono", monospace;
+          font-size: 10px;
+          font-weight: 700;
+          text-decoration: none;
+          cursor: default;
         }
 
         .createdByYou {
