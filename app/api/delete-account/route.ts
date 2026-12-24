@@ -12,10 +12,37 @@ function checkError(error: { message: string } | null) {
   }
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   let stage = "initialisation";
 
   try {
+    // Protection contre les requêtes provenant d'autres sites
+    stage = "vérification de l'origine";
+
+    const origin = request.headers.get("origin");
+    const host = request.headers.get("host");
+
+    if (!origin || !host) {
+      return NextResponse.json(
+        { error: "Requête non autorisée." },
+        { status: 403 }
+      );
+    }
+
+    const originUrl = new URL(origin);
+
+    if (
+      originUrl.host !== host ||
+      (originUrl.protocol !== "https:" &&
+        originUrl.hostname !== "localhost")
+    ) {
+      return NextResponse.json(
+        { error: "Requête non autorisée." },
+        { status: 403 }
+      );
+    }
+
+    // Vérification de la session utilisateur
     stage = "vérification de la connexion";
 
     const supabase = await createClient();
@@ -37,6 +64,7 @@ export async function POST() {
     const admin = createAdminClient();
     const userId = user.id;
 
+    // Récupération des forums créés par l'utilisateur
     stage = "récupération des forums";
 
     const { data: ownedForums, error: forumsError } = await admin
@@ -48,6 +76,7 @@ export async function POST() {
 
     const forumIds = (ownedForums ?? []).map((forum) => forum.id);
 
+    // Récupération de ses publications
     stage = "récupération des publications";
 
     const { data: ownedPosts, error: postsSelectError } = await admin
@@ -59,6 +88,7 @@ export async function POST() {
 
     const postIds = (ownedPosts ?? []).map((post) => post.id);
 
+    // Suppression des réponses aux publications
     stage = "suppression des réponses aux publications";
 
     if (postIds.length > 0) {
@@ -70,6 +100,7 @@ export async function POST() {
       checkError(error);
     }
 
+    // Suppression des likes sur ses publications
     stage = "suppression des likes des publications";
 
     if (postIds.length > 0) {
@@ -81,6 +112,7 @@ export async function POST() {
       checkError(error);
     }
 
+    // Suppression des réponses écrites par l'utilisateur
     stage = "suppression des réponses écrites par le compte";
 
     const { error: ownRepliesError } = await admin
@@ -90,6 +122,7 @@ export async function POST() {
 
     checkError(ownRepliesError);
 
+    // Suppression de ses likes
     stage = "suppression des likes écrits par le compte";
 
     const { error: ownLikesError } = await admin
@@ -99,6 +132,7 @@ export async function POST() {
 
     checkError(ownLikesError);
 
+    // Suppression de ses publications
     stage = "suppression des publications";
 
     if (postIds.length > 0) {
@@ -110,6 +144,7 @@ export async function POST() {
       checkError(error);
     }
 
+    // Récupération de ses messages de forum
     stage = "récupération des messages du forum";
 
     const { data: ownMessages, error: ownMessagesError } = await admin
@@ -121,6 +156,7 @@ export async function POST() {
 
     const ownMessageIds = (ownMessages ?? []).map((message) => message.id);
 
+    // Suppression des messages des forums créés
     stage = "suppression des messages des forums créés";
 
     if (forumIds.length > 0) {
@@ -139,6 +175,7 @@ export async function POST() {
       checkError(deleteMessagesError);
     }
 
+    // Suppression des réponses aux messages de l'utilisateur
     stage = "suppression des réponses aux messages du compte";
 
     if (ownMessageIds.length > 0) {
@@ -157,6 +194,7 @@ export async function POST() {
       checkError(deleteOwnMessagesError);
     }
 
+    // Suppression des adhésions
     stage = "suppression des adhésions";
 
     const { error: ownMembershipError } = await admin
@@ -175,6 +213,7 @@ export async function POST() {
       checkError(error);
     }
 
+    // Suppression des forums créés
     stage = "suppression des forums";
 
     if (forumIds.length > 0) {
@@ -186,6 +225,7 @@ export async function POST() {
       checkError(error);
     }
 
+    // Suppression définitive du compte
     stage = "suppression définitive du compte Supabase";
 
     const { error: deleteUserError } =
