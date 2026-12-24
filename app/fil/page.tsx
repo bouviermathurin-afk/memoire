@@ -146,7 +146,7 @@ export default async function FilPage({ searchParams }: PageProps) {
         </header>
 
         <div className="feedFilters">
-          <span className="feedFilterLabel">AFFICHER :</span>
+          
 
           <a
             href="/fil"
