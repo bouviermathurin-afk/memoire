@@ -259,16 +259,14 @@ export default function FeedPost({
         {isOwnPost ? (
           <span className="postAuthor ownAuthor">VOUS</span>
         ) : (
-          <Link
-            href={`/profil/${post.user_id}`}
+          <span
             className="postAuthor usernameLink"
             style={{
               color: getUsernameColor(currentUserId ?? "", post.user_id),
-              textDecoration: "none",
             }}
           >
             @{username}
-          </Link>
+          </span>
         )}
 
         <time dateTime={post.created_at}>
@@ -323,19 +321,17 @@ export default function FeedPost({
                   {isOwnReply ? (
                     <span className="replyAuthor ownAuthor">VOUS</span>
                   ) : (
-                    <Link
-                      href={`/profil/${reply.user_id}`}
+                    <span
                       className="replyAuthor usernameLink"
                       style={{
                         color: getUsernameColor(
                           currentUserId ?? "",
                           reply.user_id
                         ),
-                        textDecoration: "none",
                       }}
                     >
                       @{reply.username}
-                    </Link>
+                    </span>
                   )}
 
                   <time dateTime={reply.created_at}>
@@ -422,18 +418,8 @@ export default function FeedPost({
           font-size: 11px;
         }
 
-        .usernameLink,
-        .usernameLink:link,
-        .usernameLink:visited,
-        .usernameLink:hover,
-        .usernameLink:active,
-        .usernameLink:focus {
-          text-decoration: none !important;
-          border: 0 !important;
-          border-bottom: 0 !important;
-          box-shadow: none !important;
-          outline: none;
-          cursor: pointer;
+        .usernameLink {
+          cursor: default;
         }
 
         .ownAuthor {
