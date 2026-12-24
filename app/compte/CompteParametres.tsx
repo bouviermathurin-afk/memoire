@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -13,6 +12,7 @@ export default function CompteParametres() {
 
   const [profileMessage, setProfileMessage] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -88,6 +88,51 @@ export default function CompteParametres() {
     setSavingProfile(false);
   }
 
+  async function deleteAccount() {
+    if (deletingAccount) return;
+
+    const firstConfirmation = window.confirm(
+      "ATTENTION : cette action est définitive.\n\nTon compte, tes publications, tes messages et les forums que tu as créés seront supprimés.\n\nVeux-tu vraiment continuer ?"
+    );
+
+    if (!firstConfirmation) return;
+
+    const secondConfirmation = window.confirm(
+      "Dernière confirmation : veux-tu vraiment supprimer définitivement ton compte TRIBUNE ?"
+    );
+
+    if (!secondConfirmation) return;
+
+    setDeletingAccount(true);
+    setProfileMessage("");
+
+    try {
+      const response = await fetch("/api/delete-account", {
+        method: "POST",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setProfileMessage(
+          result.error || "Impossible de supprimer ton compte."
+        );
+        setDeletingAccount(false);
+        return;
+      }
+
+      const supabase = createClient();
+      await supabase.auth.signOut();
+
+      window.location.replace("/");
+    } catch {
+      setProfileMessage(
+        "Une erreur est survenue pendant la suppression du compte."
+      );
+      setDeletingAccount(false);
+    }
+  }
+
   if (loading) {
     return (
       <section className="accountSettings">
@@ -124,6 +169,28 @@ export default function CompteParametres() {
         {profileMessage && (
           <p className="profileMessage">{profileMessage}</p>
         )}
+
+        <div className="dangerZone">
+          <span className="dangerEyebrow">ZONE DANGEREUSE</span>
+
+          <h3>Supprimer mon compte</h3>
+
+          <p>
+            Cette action supprimera définitivement ton compte, tes
+            publications, tes messages, tes réponses, tes likes et les
+            forums que tu as créés. Cette opération est irréversible.
+          </p>
+
+          <button
+            className="deleteAccountButton"
+            onClick={deleteAccount}
+            disabled={deletingAccount}
+          >
+            {deletingAccount
+              ? "SUPPRESSION EN COURS..."
+              : "SUPPRIMER DÉFINITIVEMENT MON COMPTE"}
+          </button>
+        </div>
       </section>
 
       {activeEditor && (
@@ -227,6 +294,56 @@ export default function CompteParametres() {
           line-height: 1.6;
         }
 
+        .dangerZone {
+          max-width: 850px;
+          margin-top: 65px;
+          padding: 25px;
+          border: 1px solid #572b2b;
+          background: #130b0b;
+        }
+
+        .dangerEyebrow {
+          color: #e43b36;
+          font: 10px "DM Mono", monospace;
+          letter-spacing: 1.5px;
+        }
+
+        .dangerZone h3 {
+          margin: 18px 0 10px;
+          color: white;
+          font-size: 20px;
+          font-weight: 500;
+        }
+
+        .dangerZone p {
+          max-width: 600px;
+          margin: 0 0 22px;
+          color: #aaa;
+          font-size: 13px;
+          line-height: 1.7;
+        }
+
+        .deleteAccountButton {
+          padding: 14px 18px;
+          border: 1px solid #e43b36;
+          background: transparent;
+          color: #e43b36;
+          font: 10px "DM Mono", monospace;
+          letter-spacing: 1px;
+          cursor: pointer;
+          transition: background .2s, color .2s;
+        }
+
+        .deleteAccountButton:hover:not(:disabled) {
+          background: #e43b36;
+          color: white;
+        }
+
+        .deleteAccountButton:disabled {
+          opacity: .5;
+          cursor: wait;
+        }
+
         .settingsOverlay {
           position: fixed;
           inset: 0;
@@ -305,6 +422,15 @@ export default function CompteParametres() {
         @media (max-width: 600px) {
           .settingsModal {
             padding: 25px;
+          }
+
+          .dangerZone {
+            padding: 20px;
+          }
+
+          .deleteAccountButton {
+            width: 100%;
+            line-height: 1.6;
           }
         }
       `}</style>
