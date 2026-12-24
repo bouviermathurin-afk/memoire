@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import Link from "next/link";
 import TopBar from "@/components/TopBar";
 
 export default function NouveauPostPage() {
@@ -127,10 +126,14 @@ export default function NouveauPostPage() {
 
       <section className="newPostContent">
         <div className="pageTop">
-          <Link href="/fil" className="backLink">
+          <button
+            type="button"
+            className="backButton"
+            onClick={() => router.push("/fil")}
+          >
             <span className="backArrow">←</span>
-            <span>RETOUR AU FIL</span>
-          </Link>
+            RETOUR AU FIL
+          </button>
 
           <p className="limitMessage">
             1 PUBLICATION TOUTES LES 5 MIN
@@ -159,6 +162,7 @@ export default function NouveauPostPage() {
           {error && <p className="errorMessage">{error}</p>}
 
           <button
+            className="publishButton"
             type="submit"
             disabled={loading || remaining > 0 || !content.trim()}
           >
@@ -194,39 +198,42 @@ export default function NouveauPostPage() {
           margin-bottom: 48px;
         }
 
-        .backLink {
+        .backButton {
           display: inline-flex;
           align-items: center;
-          gap: 9px;
-          padding: 8px 0;
+          gap: 10px;
+          padding: 0;
+          border: 0;
+          outline: none;
+          background: transparent;
           color: #888;
           font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
-          text-decoration: none;
-          border: 0;
-          background: transparent;
-          transition: color .2s ease;
+          cursor: pointer;
+          appearance: none;
+          transition: none;
         }
 
-        .backLink:hover {
-          color: #fff;
+        .backButton:hover,
+        .backButton:focus,
+        .backButton:active {
+          color: #888;
+          background: transparent;
+          text-decoration: none;
+          outline: none;
+          box-shadow: none;
         }
 
         .backArrow {
           color: #e43b36;
           font-size: 16px;
           line-height: 1;
-          transition: transform .2s ease;
-        }
-
-        .backLink:hover .backArrow {
-          transform: translateX(-4px);
         }
 
         .limitMessage {
           margin: 0;
           color: #e43b36;
-          font: 700 12px "DM Mono", monospace;
+          font: 400 12px "DM Mono", monospace;
           letter-spacing: 1px;
           text-align: right;
         }
@@ -274,7 +281,7 @@ export default function NouveauPostPage() {
           color: #e4a34a;
         }
 
-        button {
+        .publishButton {
           width: 100%;
           padding: 16px;
           border: 0;
@@ -287,11 +294,11 @@ export default function NouveauPostPage() {
           transition: background .2s;
         }
 
-        button:hover:not(:disabled) {
+        .publishButton:hover:not(:disabled) {
           background: #c92f2a;
         }
 
-        button:disabled {
+        .publishButton:disabled {
           background: #555;
           color: #aaa;
           cursor: not-allowed;
