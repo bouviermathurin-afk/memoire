@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -130,7 +129,7 @@ export default function NouveauPostPage() {
         <div className="pageTop">
           <Link href="/fil" className="backLink">
             <span className="backArrow">←</span>
-            RETOUR AU FIL
+            <span>RETOUR AU FIL</span>
           </Link>
 
           <p className="limitMessage">
@@ -199,22 +198,24 @@ export default function NouveauPostPage() {
           display: inline-flex;
           align-items: center;
           gap: 9px;
-          padding: 10px 0;
-          color: #aaa;
-          text-decoration: none !important;
-          border: 0;
+          padding: 8px 0;
+          color: #888;
           font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
+          text-decoration: none;
+          border: 0;
+          background: transparent;
           transition: color .2s ease;
         }
 
         .backLink:hover {
-          color: white;
+          color: #fff;
         }
 
         .backArrow {
           color: #e43b36;
-          font-size: 15px;
+          font-size: 16px;
+          line-height: 1;
           transition: transform .2s ease;
         }
 
@@ -223,17 +224,11 @@ export default function NouveauPostPage() {
         }
 
         .limitMessage {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
           margin: 0;
-          padding: 12px 16px;
-          border: 1px solid #494949;
-          background: #171717;
-          color: white;
-          font: 700 11px "DM Mono", monospace;
+          color: #e43b36;
+          font: 700 12px "DM Mono", monospace;
           letter-spacing: 1px;
-          text-align: center;
+          text-align: right;
         }
 
         form {
@@ -325,11 +320,11 @@ export default function NouveauPostPage() {
             align-items: flex-start;
             flex-direction: column;
             gap: 17px;
-            margin-bottom: 30px;
+            margin-bottom: 38px;
           }
 
           .limitMessage {
-            font-size: 10px;
+            text-align: left;
           }
         }
       `}</style>
