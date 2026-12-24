@@ -6,19 +6,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function checkError(error: { message: string } | null) {
-  if (error) {
-    throw new Error(error.message);
-  }
-}
-
 export async function POST(request: Request) {
-  let stage = "initialisation";
-
   try {
-    // Protection contre les requêtes provenant d'autres sites
-    stage = "vérification de l'origine";
-
+    // Vérification de l'origine de la requête
     const origin = request.headers.get("origin");
     const host = request.headers.get("host");
 
@@ -42,9 +32,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Vérification de la session utilisateur
-    stage = "vérification de la connexion";
-
+    // Vérification de l'utilisateur connecté
     const supabase = await createClient();
 
     const {
@@ -59,194 +47,33 @@ export async function POST(request: Request) {
       );
     }
 
-    stage = "connexion administrateur";
-
+    // Suppression du compte et de ses données associées
     const admin = createAdminClient();
-    const userId = user.id;
 
-    // Récupération des forums créés par l'utilisateur
-    stage = "récupération des forums";
+    const { error: deleteError } =
+      await admin.auth.admin.deleteUser(user.id);
 
-    const { data: ownedForums, error: forumsError } = await admin
-      .from("forums")
-      .select("id")
-      .eq("created_by", userId);
+    if (deleteError) {
+      console.error(
+        "Erreur suppression du compte :",
+        deleteError.message
+      );
 
-    checkError(forumsError);
-
-    const forumIds = (ownedForums ?? []).map((forum) => forum.id);
-
-    // Récupération de ses publications
-    stage = "récupération des publications";
-
-    const { data: ownedPosts, error: postsSelectError } = await admin
-      .from("feed_posts")
-      .select("id")
-      .eq("user_id", userId);
-
-    checkError(postsSelectError);
-
-    const postIds = (ownedPosts ?? []).map((post) => post.id);
-
-    // Suppression des réponses aux publications
-    stage = "suppression des réponses aux publications";
-
-    if (postIds.length > 0) {
-      const { error } = await admin
-        .from("feed_replies")
-        .delete()
-        .in("post_id", postIds);
-
-      checkError(error);
+      return NextResponse.json(
+        { error: "Impossible de supprimer le compte." },
+        { status: 500 }
+      );
     }
-
-    // Suppression des likes sur ses publications
-    stage = "suppression des likes des publications";
-
-    if (postIds.length > 0) {
-      const { error } = await admin
-        .from("feed_post_likes")
-        .delete()
-        .in("post_id", postIds);
-
-      checkError(error);
-    }
-
-    // Suppression des réponses écrites par l'utilisateur
-    stage = "suppression des réponses écrites par le compte";
-
-    const { error: ownRepliesError } = await admin
-      .from("feed_replies")
-      .delete()
-      .eq("user_id", userId);
-
-    checkError(ownRepliesError);
-
-    // Suppression de ses likes
-    stage = "suppression des likes écrits par le compte";
-
-    const { error: ownLikesError } = await admin
-      .from("feed_post_likes")
-      .delete()
-      .eq("user_id", userId);
-
-    checkError(ownLikesError);
-
-    // Suppression de ses publications
-    stage = "suppression des publications";
-
-    if (postIds.length > 0) {
-      const { error } = await admin
-        .from("feed_posts")
-        .delete()
-        .in("id", postIds);
-
-      checkError(error);
-    }
-
-    // Récupération de ses messages de forum
-    stage = "récupération des messages du forum";
-
-    const { data: ownMessages, error: ownMessagesError } = await admin
-      .from("forum_messages")
-      .select("id")
-      .eq("user_id", userId);
-
-    checkError(ownMessagesError);
-
-    const ownMessageIds = (ownMessages ?? []).map((message) => message.id);
-
-    // Suppression des messages des forums créés
-    stage = "suppression des messages des forums créés";
-
-    if (forumIds.length > 0) {
-      const { error } = await admin
-        .from("forum_messages")
-        .update({ parent_id: null })
-        .in("forum_id", forumIds);
-
-      checkError(error);
-
-      const { error: deleteMessagesError } = await admin
-        .from("forum_messages")
-        .delete()
-        .in("forum_id", forumIds);
-
-      checkError(deleteMessagesError);
-    }
-
-    // Suppression des réponses aux messages de l'utilisateur
-    stage = "suppression des réponses aux messages du compte";
-
-    if (ownMessageIds.length > 0) {
-      const { error } = await admin
-        .from("forum_messages")
-        .update({ parent_id: null })
-        .in("parent_id", ownMessageIds);
-
-      checkError(error);
-
-      const { error: deleteOwnMessagesError } = await admin
-        .from("forum_messages")
-        .delete()
-        .eq("user_id", userId);
-
-      checkError(deleteOwnMessagesError);
-    }
-
-    // Suppression des adhésions
-    stage = "suppression des adhésions";
-
-    const { error: ownMembershipError } = await admin
-      .from("forum_members")
-      .delete()
-      .eq("user_id", userId);
-
-    checkError(ownMembershipError);
-
-    if (forumIds.length > 0) {
-      const { error } = await admin
-        .from("forum_members")
-        .delete()
-        .in("forum_id", forumIds);
-
-      checkError(error);
-    }
-
-    // Suppression des forums créés
-    stage = "suppression des forums";
-
-    if (forumIds.length > 0) {
-      const { error } = await admin
-        .from("forums")
-        .delete()
-        .in("id", forumIds);
-
-      checkError(error);
-    }
-
-    // Suppression définitive du compte
-    stage = "suppression définitive du compte Supabase";
-
-    const { error: deleteUserError } =
-      await admin.auth.admin.deleteUser(userId);
-
-    checkError(deleteUserError);
 
     return NextResponse.json({
       success: true,
       message: "Ton compte et ses données ont été supprimés.",
     });
   } catch (error) {
-    console.error("Erreur suppression du compte :", {
-      etape: stage,
-      detail: error instanceof Error ? error.message : String(error),
-    });
+    console.error("Erreur suppression du compte :", error);
 
     return NextResponse.json(
-      {
-        error: `La suppression a échoué à l'étape : ${stage}.`,
-      },
+      { error: "Une erreur est survenue pendant la suppression." },
       { status: 500 }
     );
   }
