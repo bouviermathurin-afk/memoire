@@ -257,23 +257,17 @@ export default function CompteParametres() {
               ×
             </button>
 
-            <p className="eyebrow">ZONE DE SUPPRESSION</p>
-
             {deleteStep === 1 ? (
               <>
                 <h2>Supprimer mon compte ?</h2>
 
-                <p className="deleteDescription">
+                <p className="deleteWarning">
                   Attention : cette action est définitive.
                 </p>
 
                 <p className="deleteDescription">
                   Ton compte, tes publications, tes messages, tes réponses,
                   tes likes et les forums que tu as créés seront supprimés.
-                </p>
-
-                <p className="deleteWarning">
-                  Cette opération est irréversible.
                 </p>
 
                 <div className="confirmationActions">
