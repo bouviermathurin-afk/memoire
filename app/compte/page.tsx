@@ -5,12 +5,10 @@ import TopBar from "@/components/TopBar";
 import CompteParametres from "./CompteParametres";
 import CompteMesForums from "./CompteMesForums";
 import CompteMesPublications from "./CompteMesPublications";
-import CompteAbonnements from "./CompteAbonnements";
 
 type Onglet =
   | "forums"
   | "mes-publications"
-  | "abonnements"
   | "parametres";
 
 export default function ComptePage() {
@@ -42,7 +40,7 @@ export default function ComptePage() {
         <p className="eyebrow">ESPACE PERSONNEL</p>
         <h1>Mon compte.</h1>
         <p className="muted">
-          Retrouver mes forums, mes publications, gérer mes abonnements et mes informations.
+          Retrouver mes forums, mes publications et gérer mes informations.
         </p>
       </section>
 
@@ -65,14 +63,6 @@ export default function ComptePage() {
 
         <button
           type="button"
-          className={onglet === "abonnements" ? "selected" : ""}
-          onClick={() => setOnglet("abonnements")}
-        >
-          ABONNEMENTS
-        </button>
-
-        <button
-          type="button"
           className={onglet === "parametres" ? "selected" : ""}
           onClick={() => setOnglet("parametres")}
         >
@@ -84,8 +74,6 @@ export default function ComptePage() {
         {onglet === "forums" && <CompteMesForums />}
 
         {onglet === "mes-publications" && <CompteMesPublications />}
-
-        {onglet === "abonnements" && <CompteAbonnements />}
 
         {onglet === "parametres" && <CompteParametres />}
       </section>
