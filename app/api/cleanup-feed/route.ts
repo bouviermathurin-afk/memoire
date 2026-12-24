@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -55,41 +56,13 @@ export async function GET(request: Request) {
 
     const postIds = expiredPosts.map((post) => post.id);
 
-    const { error: repliesError } = await admin
-      .from("feed_replies")
-      .delete()
-      .in("post_id", postIds);
-
-    if (repliesError) {
-      console.error("Erreur suppression réponses :", repliesError);
-
-      return NextResponse.json(
-        { error: "Impossible de supprimer les réponses." },
-        { status: 500 }
-      );
-    }
-
-    const { error: likesError } = await admin
-      .from("feed_post_likes")
-      .delete()
-      .in("post_id", postIds);
-
-    if (likesError) {
-      console.error("Erreur suppression likes :", likesError);
-
-      return NextResponse.json(
-        { error: "Impossible de supprimer les likes." },
-        { status: 500 }
-      );
-    }
-
-    const { error: postsError } = await admin
+    const { error: deleteError } = await admin
       .from("feed_posts")
       .delete()
       .in("id", postIds);
 
-    if (postsError) {
-      console.error("Erreur suppression publications :", postsError);
+    if (deleteError) {
+      console.error("Erreur suppression publications :", deleteError);
 
       return NextResponse.json(
         { error: "Impossible de supprimer les publications." },
