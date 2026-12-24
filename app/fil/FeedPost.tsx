@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -31,6 +32,23 @@ type Props = {
   initialReplies: Reply[];
   usernames: Record<string, string>;
 };
+
+function formatPublicationDate(date: string, includeYear = true) {
+  const value = new Date(date);
+
+  const formattedDate = value.toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    ...(includeYear ? { year: "numeric" } : {}),
+  });
+
+  const formattedTime = value.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return `${formattedDate} · ${formattedTime}`;
+}
 
 function TextWithHashtags({ content }: { content: string }) {
   const parts = content.split(/(#[\p{L}\p{N}_]+)/gu);
@@ -253,12 +271,8 @@ export default function FeedPost({
           </Link>
         )}
 
-        <time>
-          {new Date(post.created_at).toLocaleDateString("fr-FR", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
+        <time dateTime={post.created_at}>
+          {formatPublicationDate(post.created_at)}
         </time>
       </div>
 
@@ -324,11 +338,8 @@ export default function FeedPost({
                     </Link>
                   )}
 
-                  <time>
-                    {new Date(reply.created_at).toLocaleDateString("fr-FR", {
-                      day: "2-digit",
-                      month: "short",
-                    })}
+                  <time dateTime={reply.created_at}>
+                    {formatPublicationDate(reply.created_at, false)}
                   </time>
                 </div>
 
