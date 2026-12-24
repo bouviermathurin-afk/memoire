@@ -1,3 +1,4 @@
+
 import { createClient } from "@/lib/supabase/server";
 import FeedPost from "./FeedPost";
 import FeedPublishButton from "./FeedPublishButton";
@@ -12,7 +13,14 @@ type FeedPostData = {
   created_at: string;
 };
 
-export default async function FilPage() {
+type PageProps = {
+  searchParams: Promise<{ tri?: string }>;
+};
+
+export default async function FilPage({ searchParams }: PageProps) {
+  const { tri } = await searchParams;
+  const sortByLikes = tri === "likes";
+
   const supabase = await createClient();
 
   const {
@@ -84,6 +92,26 @@ export default async function FilPage() {
     usernames[profile.id] = profile.username || "Utilisateur";
   }
 
+  const sortedPosts = [...(posts || [])];
+
+  if (sortByLikes) {
+    sortedPosts.sort((a, b) => {
+      const likesA = (likes || []).filter(
+        (like) => like.post_id === a.id
+      ).length;
+
+      const likesB = (likes || []).filter(
+        (like) => like.post_id === b.id
+      ).length;
+
+      return (
+        likesB - likesA ||
+        new Date(b.created_at).getTime() -
+          new Date(a.created_at).getTime()
+      );
+    });
+  }
+
   return (
     <main className="feedPage">
       <TopBar isLoggedIn={!!user} />
@@ -117,15 +145,35 @@ export default async function FilPage() {
           />
         </header>
 
+        <div className="feedFilters">
+          <span className="feedFilterLabel">AFFICHER :</span>
+
+          <a
+            href="/fil"
+            className={!sortByLikes ? "feedFilter active" : "feedFilter"}
+            aria-current={!sortByLikes ? "page" : undefined}
+          >
+            PLUS RÉCENTS
+          </a>
+
+          <a
+            href="/fil?tri=likes"
+            className={sortByLikes ? "feedFilter active" : "feedFilter"}
+            aria-current={sortByLikes ? "page" : undefined}
+          >
+            PLUS AIMÉS
+          </a>
+        </div>
+
         <div className="feedList">
           {error ? (
             <p className="feedEmpty">Impossible de charger le fil.</p>
-          ) : !posts?.length ? (
+          ) : !sortedPosts.length ? (
             <div className="feedEmpty">
               <h2>Le fil est encore vide.</h2>
             </div>
           ) : (
-            (posts as FeedPostData[]).map((post) => {
+            (sortedPosts as FeedPostData[]).map((post) => {
               const postLikes = (likes || []).filter(
                 (like) => like.post_id === post.id
               );
@@ -221,6 +269,39 @@ export default async function FilPage() {
           font-weight: 700;
         }
 
+        .feedFilters {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 18px;
+          margin-bottom: 20px;
+        }
+
+        .feedFilterLabel {
+          color: #777;
+          font: 10px 'DM Mono', monospace;
+          letter-spacing: 1px;
+        }
+
+        .feedFilter {
+          color: #888;
+          font: 10px 'DM Mono', monospace;
+          letter-spacing: 1px;
+          text-decoration: none;
+          transition: color 0.2s ease;
+        }
+
+        .feedFilter:hover,
+        .feedFilter.active {
+          color: white;
+        }
+
+        .feedFilter.active {
+          text-decoration: underline;
+          text-decoration-color: #e43b36;
+          text-underline-offset: 6px;
+        }
+
         .feedList {
           display: flex;
           flex-direction: column;
@@ -271,6 +352,10 @@ export default async function FilPage() {
 
           .feedRules {
             font-size: 10px;
+          }
+
+          .feedFilters {
+            gap: 13px;
           }
         }
       `}</style>
