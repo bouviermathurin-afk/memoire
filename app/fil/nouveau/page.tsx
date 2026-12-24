@@ -225,7 +225,7 @@ export default function NouveauPostPage() {
         }
 
         .backArrow {
-          color: #e43b36;
+          color: #888;
           font-size: 16px;
           line-height: 1;
         }
