@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import ForumActions from "./ForumActions";
@@ -225,19 +226,17 @@ export default async function DiscussionsPage({ searchParams }: Props) {
                         {isOwnForum ? (
                           <span className="createdByYou">vous</span>
                         ) : (
-                          <Link
-                            href={`/profil/${forum.created_by}`}
+                          <span
                             className="forumCreatorLink"
                             style={{
                               color: getUsernameColor(
                                 user?.id ?? "",
                                 forum.created_by
                               ),
-                              textDecoration: "none",
                             }}
                           >
                             @{usernames.get(forum.created_by) || "Utilisateur"}
-                          </Link>
+                          </span>
                         )}
                       </p>
                     </div>
