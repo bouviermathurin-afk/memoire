@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,8 +13,11 @@ function checkError(error: { message: string } | null) {
 }
 
 export async function POST() {
+  let stage = "initialisation";
+
   try {
-    // Vérifier l'identité de la personne connectée.
+    stage = "vérification de la connexion";
+
     const supabase = await createClient();
 
     const {
@@ -28,11 +32,13 @@ export async function POST() {
       );
     }
 
-    // Client administrateur utilisé uniquement côté serveur.
+    stage = "connexion administrateur";
+
     const admin = createAdminClient();
     const userId = user.id;
 
-    // Récupérer les forums créés par ce compte.
+    stage = "récupération des forums";
+
     const { data: ownedForums, error: forumsError } = await admin
       .from("forums")
       .select("id")
@@ -42,7 +48,8 @@ export async function POST() {
 
     const forumIds = (ownedForums ?? []).map((forum) => forum.id);
 
-    // Récupérer les publications du Fil.
+    stage = "récupération des publications";
+
     const { data: ownedPosts, error: postsSelectError } = await admin
       .from("feed_posts")
       .select("id")
@@ -52,30 +59,38 @@ export async function POST() {
 
     const postIds = (ownedPosts ?? []).map((post) => post.id);
 
-    // Supprimer les réponses et likes liés aux publications du compte.
+    stage = "suppression des réponses aux publications";
+
     if (postIds.length > 0) {
-      const { error: repliesError } = await admin
+      const { error } = await admin
         .from("feed_replies")
         .delete()
         .in("post_id", postIds);
 
-      checkError(repliesError);
+      checkError(error);
+    }
 
-      const { error: likesError } = await admin
+    stage = "suppression des likes des publications";
+
+    if (postIds.length > 0) {
+      const { error } = await admin
         .from("feed_post_likes")
         .delete()
         .in("post_id", postIds);
 
-      checkError(likesError);
+      checkError(error);
     }
 
-    // Supprimer aussi les réponses et likes laissés sur les publications d'autres membres.
+    stage = "suppression des réponses écrites par le compte";
+
     const { error: ownRepliesError } = await admin
       .from("feed_replies")
       .delete()
       .eq("user_id", userId);
 
     checkError(ownRepliesError);
+
+    stage = "suppression des likes écrits par le compte";
 
     const { error: ownLikesError } = await admin
       .from("feed_post_likes")
@@ -84,17 +99,19 @@ export async function POST() {
 
     checkError(ownLikesError);
 
-    // Supprimer les publications du compte.
+    stage = "suppression des publications";
+
     if (postIds.length > 0) {
-      const { error: deletePostsError } = await admin
+      const { error } = await admin
         .from("feed_posts")
         .delete()
         .in("id", postIds);
 
-      checkError(deletePostsError);
+      checkError(error);
     }
 
-    // Récupérer les messages écrits par le compte.
+    stage = "récupération des messages du forum";
+
     const { data: ownMessages, error: ownMessagesError } = await admin
       .from("forum_messages")
       .select("id")
@@ -104,42 +121,44 @@ export async function POST() {
 
     const ownMessageIds = (ownMessages ?? []).map((message) => message.id);
 
-    // Supprimer les messages des forums créés par le compte.
+    stage = "suppression des messages des forums créés";
+
     if (forumIds.length > 0) {
-      const { error: detachForumRepliesError } = await admin
+      const { error } = await admin
         .from("forum_messages")
         .update({ parent_id: null })
         .in("forum_id", forumIds);
 
-      checkError(detachForumRepliesError);
+      checkError(error);
 
-      const { error: forumMessagesError } = await admin
+      const { error: deleteMessagesError } = await admin
         .from("forum_messages")
         .delete()
         .in("forum_id", forumIds);
 
-      checkError(forumMessagesError);
+      checkError(deleteMessagesError);
     }
 
-    // Détacher les éventuelles réponses aux messages du compte.
+    stage = "suppression des réponses aux messages du compte";
+
     if (ownMessageIds.length > 0) {
-      const { error: detachRepliesError } = await admin
+      const { error } = await admin
         .from("forum_messages")
         .update({ parent_id: null })
         .in("parent_id", ownMessageIds);
 
-      checkError(detachRepliesError);
+      checkError(error);
 
-      // Supprimer les messages du compte dans les autres forums.
-      const { error: ownForumMessagesError } = await admin
+      const { error: deleteOwnMessagesError } = await admin
         .from("forum_messages")
         .delete()
         .eq("user_id", userId);
 
-      checkError(ownForumMessagesError);
+      checkError(deleteOwnMessagesError);
     }
 
-    // Supprimer les adhésions du compte et celles liées à ses forums.
+    stage = "suppression des adhésions";
+
     const { error: ownMembershipError } = await admin
       .from("forum_members")
       .delete()
@@ -148,23 +167,27 @@ export async function POST() {
     checkError(ownMembershipError);
 
     if (forumIds.length > 0) {
-      const { error: forumMembershipsError } = await admin
+      const { error } = await admin
         .from("forum_members")
         .delete()
         .in("forum_id", forumIds);
 
-      checkError(forumMembershipsError);
+      checkError(error);
+    }
 
-      // Supprimer les forums créés par le compte.
-      const { error: deleteForumsError } = await admin
+    stage = "suppression des forums";
+
+    if (forumIds.length > 0) {
+      const { error } = await admin
         .from("forums")
         .delete()
         .in("id", forumIds);
 
-      checkError(deleteForumsError);
+      checkError(error);
     }
 
-    // Supprimer définitivement le compte Supabase.
+    stage = "suppression définitive du compte Supabase";
+
     const { error: deleteUserError } =
       await admin.auth.admin.deleteUser(userId);
 
@@ -175,12 +198,14 @@ export async function POST() {
       message: "Ton compte et ses données ont été supprimés.",
     });
   } catch (error) {
-    console.error("Erreur suppression du compte :", error);
+    console.error("Erreur suppression du compte :", {
+      etape: stage,
+      detail: error instanceof Error ? error.message : String(error),
+    });
 
     return NextResponse.json(
       {
-        error:
-          "La suppression n'a pas pu être terminée. Certaines données peuvent déjà avoir été supprimées. Vérifie les journaux du serveur avant de réessayer.",
+        error: `La suppression a échoué à l'étape : ${stage}.`,
       },
       { status: 500 }
     );
