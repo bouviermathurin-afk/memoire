@@ -33,6 +33,11 @@ type Props = {
   usernames: Record<string, string>;
 };
 
+type DeleteTarget =
+  | { type: "post" }
+  | { type: "reply"; replyId: string }
+  | null;
+
 function formatPublicationDate(date: string, includeYear = true) {
   const value = new Date(date);
 
@@ -108,6 +113,7 @@ export default function FeedPost({
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [error, setError] = useState("");
 
   const isOwnPost = currentUserId === post.user_id;
@@ -202,10 +208,6 @@ export default function FeedPost({
   async function deleteReply(replyId: string) {
     if (!currentUserId || deletingReplyId) return;
 
-    if (!window.confirm("Supprimer cette réponse ?")) {
-      return;
-    }
-
     setDeletingReplyId(replyId);
     setError("");
 
@@ -218,6 +220,7 @@ export default function FeedPost({
     if (error) {
       setError("Impossible de supprimer cette réponse.");
       setDeletingReplyId(null);
+      setDeleteTarget(null);
       return;
     }
 
@@ -226,14 +229,11 @@ export default function FeedPost({
     );
 
     setDeletingReplyId(null);
+    setDeleteTarget(null);
   }
 
   async function deletePost() {
     if (!currentUserId || deleting) return;
-
-    if (!window.confirm("Supprimer cette publication et ses réponses ?")) {
-      return;
-    }
 
     setDeleting(true);
     setError("");
@@ -247,11 +247,24 @@ export default function FeedPost({
     if (error) {
       setError("Impossible de supprimer cette publication.");
       setDeleting(false);
+      setDeleteTarget(null);
       return;
     }
 
     router.refresh();
   }
+
+  async function confirmDeletion() {
+    if (!deleteTarget) return;
+
+    if (deleteTarget.type === "post") {
+      await deletePost();
+    } else {
+      await deleteReply(deleteTarget.replyId);
+    }
+  }
+
+  const isDeleting = deleting || deletingReplyId !== null;
 
   return (
     <article className="feedPost">
@@ -301,7 +314,7 @@ export default function FeedPost({
           <button
             type="button"
             className="deletePost"
-            onClick={deletePost}
+            onClick={() => setDeleteTarget({ type: "post" })}
             disabled={deleting}
           >
             {deleting ? "SUPPRESSION..." : "SUPPRIMER"}
@@ -347,7 +360,12 @@ export default function FeedPost({
                   <button
                     type="button"
                     className="deleteReply"
-                    onClick={() => deleteReply(reply.id)}
+                    onClick={() =>
+                      setDeleteTarget({
+                        type: "reply",
+                        replyId: reply.id,
+                      })
+                    }
                     disabled={!!deletingReplyId}
                   >
                     {isDeletingThisReply ? "SUPPRESSION..." : "SUPPRIMER"}
@@ -384,6 +402,65 @@ export default function FeedPost({
       )}
 
       {error && <p className="postError">{error}</p>}
+
+      {deleteTarget && (
+        <div
+          className="confirmationOverlay"
+          onClick={() => {
+            if (!isDeleting) setDeleteTarget(null);
+          }}
+        >
+          <div
+            className="confirmationModal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="confirmationClose"
+              onClick={() => setDeleteTarget(null)}
+              disabled={isDeleting}
+            >
+              ×
+            </button>
+
+            <h2>
+              {deleteTarget.type === "post"
+                ? "Supprimer cette publication ?"
+                : "Supprimer cette réponse ?"}
+            </h2>
+
+            <p className="deleteWarning">
+              Attention : cette action est définitive.
+            </p>
+
+            <p className="deleteDescription">
+              {deleteTarget.type === "post"
+                ? "Cette publication et toutes ses réponses seront supprimées."
+                : "Cette réponse sera définitivement supprimée."}
+            </p>
+
+            <div className="confirmationActions">
+              <button
+                type="button"
+                className="cancelButton"
+                onClick={() => setDeleteTarget(null)}
+                disabled={isDeleting}
+              >
+                ANNULER
+              </button>
+
+              <button
+                type="button"
+                className="confirmDeleteButton"
+                onClick={confirmDeletion}
+                disabled={isDeleting}
+              >
+                {isDeleting ? "SUPPRESSION..." : "SUPPRIMER"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style jsx>{`
         .feedPost {
@@ -573,6 +650,140 @@ export default function FeedPost({
         .postError {
           color: #ff7770;
           font-size: 12px;
+        }
+
+        .confirmationOverlay {
+          position: fixed;
+          inset: 0;
+          z-index: 1200;
+          background: rgba(0, 0, 0, .94);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          padding: 20px;
+          animation: fadeIn .2s ease;
+        }
+
+        .confirmationModal {
+          position: relative;
+          width: 100%;
+          max-width: 480px;
+          box-sizing: border-box;
+          background: #111;
+          border: 1px solid #572b2b;
+          padding: 35px;
+          animation: modalIn .25s ease;
+        }
+
+        .confirmationModal h2 {
+          color: white;
+          font-size: 22px;
+          font-weight: 400;
+          margin: 15px 0 22px;
+        }
+
+        .confirmationClose {
+          position: absolute;
+          right: 18px;
+          top: 12px;
+          color: white;
+          background: transparent;
+          border: none;
+          font-size: 26px;
+          cursor: pointer;
+        }
+
+        .confirmationClose:disabled {
+          opacity: .5;
+          cursor: wait;
+        }
+
+        .deleteWarning {
+          color: #e43b36;
+          font-size: 11px;
+          line-height: 1.7;
+          letter-spacing: .5px;
+          margin: 20px 0;
+        }
+
+        .deleteDescription {
+          color: #aaa;
+          font-size: 13px;
+          line-height: 1.8;
+          margin: 0;
+        }
+
+        .confirmationActions {
+          display: flex;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: 12px;
+          margin-top: 30px;
+        }
+
+        .confirmationActions button {
+          padding: 13px 16px;
+          font: 10px "DM Mono", monospace;
+          letter-spacing: 1px;
+          cursor: pointer;
+          transition: background .2s, color .2s;
+        }
+
+        .cancelButton {
+          color: #aaa;
+          background: transparent;
+          border: 1px solid #555;
+        }
+
+        .cancelButton:hover:not(:disabled) {
+          color: white;
+          border-color: white;
+        }
+
+        .confirmDeleteButton {
+          color: #e43b36;
+          background: transparent;
+          border: 1px solid #e43b36;
+        }
+
+        .confirmDeleteButton:hover:not(:disabled) {
+          color: white;
+          background: #e43b36;
+        }
+
+        .confirmationActions button:disabled {
+          opacity: .5;
+          cursor: wait;
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @keyframes modalIn {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @media (max-width: 600px) {
+          .confirmationModal {
+            padding: 25px;
+          }
+
+          .confirmationActions {
+            flex-direction: column-reverse;
+          }
+
+          .confirmationActions button {
+            width: 100%;
+          }
         }
       `}</style>
     </article>
