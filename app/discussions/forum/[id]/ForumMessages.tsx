@@ -138,11 +138,6 @@ export default function ForumMessages({
 
   return (
     <section className="messagesSection">
-      <div className="messagesHeader">
-        <h2>MESSAGES</h2>
-        <span>{messages.length} messages</span>
-      </div>
-
       {error && <p className="messageError">{error}</p>}
 
       {messages.length === 0 ? (
@@ -244,24 +239,6 @@ export default function ForumMessages({
       <style jsx>{`
         .messagesSection {
           padding-bottom: 110px;
-        }
-
-        .messagesHeader {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 25px 0 15px;
-          border-bottom: 1px solid #292929;
-        }
-
-        .messagesHeader h2 {
-          font: 11px monospace;
-          letter-spacing: 1.5px;
-        }
-
-        .messagesHeader span {
-          color: #777;
-          font: 11px monospace;
         }
 
         .messagesList {
