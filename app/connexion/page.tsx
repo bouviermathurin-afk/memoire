@@ -36,9 +36,9 @@ export default function Connexion() {
     }
 
     try {
-      const response = await fetch(
-        mode === "signup" ? "/api/signup" : "/api/login",
-        {
+      if (mode === "signup") {
+        // Créer le compte.
+        const signupResponse = await fetch("/api/signup", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -47,8 +47,57 @@ export default function Connexion() {
             username: cleanUsername,
             password,
           }),
+        });
+
+        const signupData = await signupResponse.json();
+
+        if (!signupResponse.ok) {
+          setMessage(signupData.error || "Impossible de créer le compte.");
+          setLoading(false);
+          return;
         }
-      );
+
+        // Connecter automatiquement le nouveau compte.
+        setMessage("Compte créé. Connexion en cours…");
+
+        const loginResponse = await fetch("/api/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            username: cleanUsername,
+            password,
+          }),
+        });
+
+        const loginData = await loginResponse.json();
+
+        if (!loginResponse.ok) {
+          setMessage(
+            "Ton compte est créé, mais la connexion automatique a échoué. Connecte-toi avec ton pseudo et ton mot de passe."
+          );
+          setMode("login");
+          setLoading(false);
+          return;
+        }
+
+        // Rediriger vers Mon compte.
+        window.location.replace("/compte");
+        return;
+      }
+
+      // Connexion classique.
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: cleanUsername,
+          password,
+        }),
+      });
 
       const data = await response.json();
 
@@ -58,17 +107,7 @@ export default function Connexion() {
         return;
       }
 
-      if (mode === "signup") {
-        setMessage(
-          "Ton compte a été créé. Tu peux maintenant te connecter."
-        );
-        setPassword("");
-        setMode("login");
-        setLoading(false);
-        return;
-      }
-
-      window.location.href = "/";
+      window.location.replace("/");
     } catch {
       setMessage("Impossible de contacter le serveur. Réessaie.");
       setLoading(false);
