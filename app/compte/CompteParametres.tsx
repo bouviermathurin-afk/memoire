@@ -16,6 +16,8 @@ export default function CompteParametres() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const [deleteStep, setDeleteStep] = useState(0);
+
   useEffect(() => {
     async function loadProfile() {
       const supabase = createClient();
@@ -92,18 +94,6 @@ export default function CompteParametres() {
   async function deleteAccount() {
     if (deletingAccount) return;
 
-    const firstConfirmation = window.confirm(
-      "ATTENTION : cette action est définitive.\n\nTon compte, tes publications, tes messages et les forums que tu as créés seront supprimés.\n\nVeux-tu vraiment continuer ?"
-    );
-
-    if (!firstConfirmation) return;
-
-    const secondConfirmation = window.confirm(
-      "Dernière confirmation : veux-tu vraiment supprimer définitivement ton compte TRIBUNE ?"
-    );
-
-    if (!secondConfirmation) return;
-
     setDeletingAccount(true);
     setProfileMessage("");
 
@@ -119,6 +109,7 @@ export default function CompteParametres() {
           result.error || "Impossible de supprimer ton compte."
         );
         setDeletingAccount(false);
+        setDeleteStep(0);
         return;
       }
 
@@ -132,6 +123,7 @@ export default function CompteParametres() {
         "Le compte a peut-être été supprimé, mais la redirection a échoué. Retourne à l'accueil."
       );
       setDeletingAccount(false);
+      setDeleteStep(0);
     }
   }
 
@@ -183,7 +175,7 @@ export default function CompteParametres() {
 
           <button
             className="deleteAccountButton"
-            onClick={deleteAccount}
+            onClick={() => setDeleteStep(1)}
             disabled={deletingAccount}
           >
             {deletingAccount
@@ -242,6 +234,98 @@ export default function CompteParametres() {
             >
               {savingProfile ? "ENREGISTREMENT..." : "ENREGISTRER"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {deleteStep > 0 && (
+        <div
+          className="settingsOverlay"
+          onClick={() => {
+            if (!deletingAccount) setDeleteStep(0);
+          }}
+        >
+          <div
+            className="settingsModal deleteModal"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="settingsClose"
+              onClick={() => setDeleteStep(0)}
+              disabled={deletingAccount}
+            >
+              ×
+            </button>
+
+            <p className="eyebrow">ZONE DE SUPPRESSION</p>
+
+            {deleteStep === 1 ? (
+              <>
+                <h2>Supprimer mon compte ?</h2>
+
+                <p className="deleteDescription">
+                  Attention : cette action est définitive.
+                </p>
+
+                <p className="deleteDescription">
+                  Ton compte, tes publications, tes messages, tes réponses,
+                  tes likes et les forums que tu as créés seront supprimés.
+                </p>
+
+                <p className="deleteWarning">
+                  Cette opération est irréversible.
+                </p>
+
+                <div className="confirmationActions">
+                  <button
+                    className="cancelButton"
+                    onClick={() => setDeleteStep(0)}
+                  >
+                    ANNULER
+                  </button>
+
+                  <button
+                    className="confirmDeleteButton"
+                    onClick={() => setDeleteStep(2)}
+                  >
+                    CONTINUER
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2>Dernière confirmation.</h2>
+
+                <p className="deleteDescription">
+                  Tu es sur le point de supprimer définitivement ton compte
+                  TRIBUNE.
+                </p>
+
+                <p className="deleteWarning">
+                  Tu ne pourras pas récupérer ton compte ni tes données.
+                </p>
+
+                <div className="confirmationActions">
+                  <button
+                    className="cancelButton"
+                    onClick={() => setDeleteStep(0)}
+                    disabled={deletingAccount}
+                  >
+                    ANNULER
+                  </button>
+
+                  <button
+                    className="confirmDeleteButton"
+                    onClick={deleteAccount}
+                    disabled={deletingAccount}
+                  >
+                    {deletingAccount
+                      ? "SUPPRESSION..."
+                      : "SUPPRIMER DÉFINITIVEMENT"}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -347,6 +431,7 @@ export default function CompteParametres() {
           justify-content: center;
           align-items: center;
           padding: 20px;
+          animation: fadeIn .2s ease;
         }
 
         .settingsModal {
@@ -356,6 +441,7 @@ export default function CompteParametres() {
           background: #111;
           border: 1px solid #333;
           padding: 35px;
+          animation: modalIn .25s ease;
         }
 
         .settingsModal h2 {
@@ -396,6 +482,11 @@ export default function CompteParametres() {
           cursor: pointer;
         }
 
+        .settingsClose:disabled {
+          opacity: .5;
+          cursor: not-allowed;
+        }
+
         .saveProfileButton {
           width: 100%;
           margin-top: 25px;
@@ -413,6 +504,89 @@ export default function CompteParametres() {
           cursor: not-allowed;
         }
 
+        .deleteModal {
+          border-color: #572b2b;
+          max-width: 480px;
+        }
+
+        .deleteModal h2 {
+          margin-bottom: 22px;
+        }
+
+        .deleteDescription {
+          color: #aaa;
+          font-size: 13px;
+          line-height: 1.8;
+          margin: 0 0 15px;
+        }
+
+        .deleteWarning {
+          color: #e43b36;
+          font-size: 11px;
+          line-height: 1.7;
+          letter-spacing: .5px;
+          margin: 20px 0 25px;
+        }
+
+        .confirmationActions {
+          display: flex;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: 12px;
+          margin-top: 30px;
+        }
+
+        .confirmationActions button {
+          padding: 13px 16px;
+          font: 10px "DM Mono", monospace;
+          letter-spacing: 1px;
+          cursor: pointer;
+          transition: background .2s, color .2s;
+        }
+
+        .cancelButton {
+          color: #aaa;
+          background: transparent;
+          border: 1px solid #555;
+        }
+
+        .cancelButton:hover:not(:disabled) {
+          color: white;
+          border-color: white;
+        }
+
+        .confirmDeleteButton {
+          color: #e43b36;
+          background: transparent;
+          border: 1px solid #e43b36;
+        }
+
+        .confirmDeleteButton:hover:not(:disabled) {
+          color: white;
+          background: #e43b36;
+        }
+
+        .confirmationActions button:disabled {
+          opacity: .5;
+          cursor: wait;
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @keyframes modalIn {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
         @media (max-width: 600px) {
           .settingsModal {
             padding: 25px;
@@ -425,6 +599,14 @@ export default function CompteParametres() {
           .deleteAccountButton {
             width: 100%;
             line-height: 1.6;
+          }
+
+          .confirmationActions {
+            flex-direction: column-reverse;
+          }
+
+          .confirmationActions button {
+            width: 100%;
           }
         }
       `}</style>
