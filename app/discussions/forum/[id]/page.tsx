@@ -105,8 +105,6 @@ export default async function ForumPage({
 
         <header className="forumHeader">
           <div className="forumHeaderInfo">
-            <p className="eyebrow">DISCUSSION PUBLIQUE</p>
-
             <h1>{forum.name}</h1>
 
             {forum.description && (
@@ -183,13 +181,6 @@ export default async function ForumPage({
         .forumHeaderInfo {
           flex: 1;
           min-width: 0;
-        }
-
-        .eyebrow {
-          margin: 0 0 7px;
-          color: #e43b36;
-          font: 10px monospace;
-          letter-spacing: 1.7px;
         }
 
         .forumHeader h1 {
