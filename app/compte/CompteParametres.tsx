@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -122,12 +123,13 @@ export default function CompteParametres() {
       }
 
       const supabase = createClient();
-      await supabase.auth.signOut();
+
+      await supabase.auth.signOut({ scope: "local" });
 
       window.location.replace("/");
     } catch {
       setProfileMessage(
-        "Une erreur est survenue pendant la suppression du compte."
+        "Le compte a peut-être été supprimé, mais la redirection a échoué. Retourne à l'accueil."
       );
       setDeletingAccount(false);
     }
@@ -171,8 +173,6 @@ export default function CompteParametres() {
         )}
 
         <div className="dangerZone">
-          <span className="dangerEyebrow">ZONE DANGEREUSE</span>
-
           <h3>Supprimer mon compte</h3>
 
           <p>
@@ -302,14 +302,8 @@ export default function CompteParametres() {
           background: #130b0b;
         }
 
-        .dangerEyebrow {
-          color: #e43b36;
-          font: 10px "DM Mono", monospace;
-          letter-spacing: 1.5px;
-        }
-
         .dangerZone h3 {
-          margin: 18px 0 10px;
+          margin: 0 0 10px;
           color: white;
           font-size: 20px;
           font-weight: 500;
