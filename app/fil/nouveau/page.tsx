@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -128,18 +129,14 @@ export default function NouveauPostPage() {
       <section className="newPostContent">
         <div className="pageTop">
           <Link href="/fil" className="backLink">
-            ← RETOUR AU FIL
+            <span className="backArrow">←</span>
+            RETOUR AU FIL
           </Link>
 
           <p className="limitMessage">
-            <span className="limitDot" />
             1 PUBLICATION TOUTES LES 5 MIN
           </p>
         </div>
-
-        <h1>
-          Publier<span>.</span>
-        </h1>
 
         <form onSubmit={handleSubmit}>
           <textarea
@@ -199,45 +196,44 @@ export default function NouveauPostPage() {
         }
 
         .backLink {
-          color: #e43b36;
-          text-decoration: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 9px;
+          padding: 10px 0;
+          color: #aaa;
+          text-decoration: none !important;
+          border: 0;
           font: 10px "DM Mono", monospace;
           letter-spacing: 1px;
-          transition: color .2s;
+          transition: color .2s ease;
         }
 
         .backLink:hover {
           color: white;
         }
 
-        .limitMessage {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          margin: 0;
-          color: #aaa;
-          font: 9px "DM Mono", monospace;
-          letter-spacing: .7px;
-          text-align: right;
-        }
-
-        .limitDot {
-          width: 6px;
-          height: 6px;
-          flex-shrink: 0;
-          border-radius: 50%;
-          background: #e43b36;
-        }
-
-        h1 {
-          margin: 0 0 30px;
-          font-size: clamp(34px, 5vw, 46px);
-          line-height: 1;
-          letter-spacing: -2px;
-        }
-
-        h1 span {
+        .backArrow {
           color: #e43b36;
+          font-size: 15px;
+          transition: transform .2s ease;
+        }
+
+        .backLink:hover .backArrow {
+          transform: translateX(-4px);
+        }
+
+        .limitMessage {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0;
+          padding: 12px 16px;
+          border: 1px solid #494949;
+          background: #171717;
+          color: white;
+          font: 700 11px "DM Mono", monospace;
+          letter-spacing: 1px;
+          text-align: center;
         }
 
         form {
@@ -329,11 +325,11 @@ export default function NouveauPostPage() {
             align-items: flex-start;
             flex-direction: column;
             gap: 17px;
-            margin-bottom: 38px;
+            margin-bottom: 30px;
           }
 
           .limitMessage {
-            text-align: left;
+            font-size: 10px;
           }
         }
       `}</style>
